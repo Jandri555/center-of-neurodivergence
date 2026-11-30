@@ -93,6 +93,35 @@ El registro de aplicaciones externas se guarda en `apps.db` (SQLite), dentro de 
 
 En **Ajustes → Gestionar apps → Configurar inicio automático** puedes activar o desactivar el arranque automático de cada app. Las apps con `autorun_mode = 'YES'` se inician al abrir Center of Neurodivergence, pero la pantalla inicial sigue siendo Inicio.
 
+## Inicio automático de NeuroCenter en segundo plano (Windows)
+
+El lanzador de escritorio admite el argumento **`--background`** para iniciar
+NeuroCenter directamente en la bandeja de notificaciones, sin mostrar la ventana.
+La Agenda integrada, sus recordatorios y su sincronización siguen funcionando.
+El inicio normal, sin argumentos, continúa mostrando la ventana.
+
+```powershell
+& "$env:LOCALAPPDATA\Center of Neurodivergence\Center of Neurodivergence.exe" --background
+```
+
+Para ejecutarlo al iniciar sesión en Windows:
+
+1. Abre `Win + R` y escribe `shell:startup`.
+2. Crea un acceso directo al archivo `Center of Neurodivergence.exe` instalado
+   dentro de `%LOCALAPPDATA%\Center of Neurodivergence\`.
+3. En las propiedades del acceso directo, añade ` --background` al final
+   del campo **Destino**, después de las comillas que encierran la ruta del ejecutable.
+
+Al iniciar Windows, aparecerá únicamente el icono de NeuroCenter en la bandeja.
+Para mostrar la ventana, usa **Abrir** en el icono de bandeja, haz doble clic
+en él o ejecuta el acceso directo normal sin argumentos.
+
+Si ya se está ejecutando NeuroCenter, un segundo lanzamiento con `--background`
+no crea otro proceso ni muestra la ventana existente. Si Windows no permite
+crear el icono de bandeja, se muestra la ventana para evitar dejar al usuario
+sin forma de acceder a NeuroCenter. El argumento no sustituye al inicio
+automático de las apps externas, que se configura por separado.
+
 ## Inicio automático de aplicaciones
 
 En **Ajustes → Gestionar apps → Configurar inicio automático**, aparece una
