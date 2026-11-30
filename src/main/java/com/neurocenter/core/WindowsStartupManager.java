@@ -70,7 +70,7 @@ public final class WindowsStartupManager {
 
     /** Pure helpers permit tests on Linux as well as on Windows. */
     static String startupCommand(Path executable) {
-        return "\\"" + executable + "\\" --background";
+        return "\"" + executable + "\" --background";
     }
 
     static boolean matchesRegistration(String registered, Path executable) {
@@ -82,7 +82,7 @@ public final class WindowsStartupManager {
         if (output == null) return null;
         for (String line : output.split("\\R")) {
             String trimmed = line.trim();
-            if (!trimmed.startsWith(VALUE_NAME + " ") && !trimmed.startsWith(VALUE_NAME + "\\t")) {
+            if (!trimmed.startsWith(VALUE_NAME + " ") && !trimmed.startsWith(VALUE_NAME + "\t")) {
                 continue;
             }
             int type = trimmed.indexOf("REG_SZ");
