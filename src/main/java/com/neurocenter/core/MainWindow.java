@@ -522,7 +522,9 @@ public final class MainWindow extends JFrame {
 
         if (closable) {
             JButton close = new JButton("×");
-            close.setToolTipText("Cerrar " + text);
+            close.setToolTipText("agenda".equals(id)
+                    ? "Quitar Agenda de recientes (seguirá funcionando)"
+                    : "Cerrar " + text);
             close.setFocusable(false);
             close.setOpaque(false);
             close.setContentAreaFilled(false);
@@ -638,6 +640,14 @@ public final class MainWindow extends JFrame {
                 if (activate) statusLabel.setText("La aplicación se está cerrando…");
                 return;
             }
+            // An always-running Agenda can be hidden from recent apps without
+            // stopping reminders, Bluetooth, or its worker. Restore its tab
+            // only when explicitly opened again from Home.
+            if (activate && !navButtons.containsKey(id)) {
+                addNav(openAppsList, id, app.name(), iconFor(app, 24), true);
+                openAppsList.revalidate();
+                openAppsList.repaint();
+            }
             if (activate) {
                 activeAppId = id;
                 cards.show(content, id);
@@ -657,8 +667,8 @@ public final class MainWindow extends JFrame {
         session.panel = loading;
         content.add(loading, id);
 
-        // The Agenda cannot be stopped through the tab's close button.
-        addNav(openAppsList, id, app.name(), iconFor(app, 24), !"agenda".equals(id));
+        // Agenda's X only removes its row: the integrated service keeps running.
+        addNav(openAppsList, id, app.name(), iconFor(app, 24), true);
         if (activate) {
             activeAppId = id;
             cards.show(content, id);
@@ -712,9 +722,10 @@ public final class MainWindow extends JFrame {
     }
 
     private void requestCloseApp(String id) {
-        // The Agenda is a permanent subsystem; selecting Inicio only hides it.
+        // Unlike external apps, Agenda's X hides it from recents but never
+        // calls stop() or destroys the background sync and reminder session.
         if ("agenda".equals(id)) {
-            showApp(HOME);
+            hideAgendaFromRecents();
             return;
         }
         AppSession session = appSessions.get(id);
@@ -740,6 +751,20 @@ public final class MainWindow extends JFrame {
 
     private void closeApp(AppSession session) {
         closeApp(session, null);
+    }
+
+    /** Remove only Agenda's navigation entry, keeping its worker and UI in memory. */
+    private void hideAgendaFromRecents() {
+        if ("agenda".equals(activeAppId)) showApp(HOME);
+        JToggleButton button = navButtons.remove("agenda");
+        if (button != null) navGroup.remove(button);
+        navMarkers.remove("agenda");
+        JPanel row = navRows.remove("agenda");
+        if (row != null) openAppsList.remove(row);
+        openAppsList.revalidate();
+        openAppsList.repaint();
+        updateNavAppearance();
+        statusLabel.setText(" ");
     }
 
     /** Optional callback runs on Swing EDT, after the old app's stop() finishes. */
