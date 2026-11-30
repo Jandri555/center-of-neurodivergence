@@ -92,6 +92,10 @@ final class AgendaPanel extends JPanel {
     private volatile com.fazecast.jSerialComm.SerialPort activeBluetoothPort;
     private volatile Thread activeSyncWorker;
     private volatile JDialog activeConnectionDialog;
+    private javax.swing.Timer reconnectTimer;
+    private volatile boolean autoPortScanRunning;
+    private boolean autoReconnectPaused;
+    private boolean shuttingDown;
 
     private YearMonth month = YearMonth.now();
     private LocalDate selected = LocalDate.now();
@@ -123,6 +127,11 @@ final class AgendaPanel extends JPanel {
         add(buildTopBar(), BorderLayout.NORTH);
         add(views, BorderLayout.CENTER);
         refresh();
+        // The panel is instantiated in the background with the always-on Agenda.
+        // Try immediately, then retry silently every 20 s when a known port exists.
+        reconnectTimer = new javax.swing.Timer(20_000, e -> tryAutoConnectBluetooth());
+        reconnectTimer.setInitialDelay(0);
+        reconnectTimer.start();
     }
 
     // ------------------------------------------------------------------ construcción
@@ -212,7 +221,7 @@ final class AgendaPanel extends JPanel {
         if (remembered != null) {
             for (com.fazecast.jSerialComm.SerialPort port : ports) {
                 if (remembered.equalsIgnoreCase(port.getSystemPortName())) {
-                    performBluetoothSync(port);
+                    performBluetoothSync(port, false);
                     return;
                 }
             }
@@ -233,7 +242,41 @@ final class AgendaPanel extends JPanel {
 
         int portIndex = java.util.Arrays.asList(labels).indexOf(selected);
         if (portIndex < 0) return;
-        performBluetoothSync(ports[portIndex]);
+        performBluetoothSync(ports[portIndex], false);
+    }
+
+    /** Only a previously successful SPP port is trusted for automatic connection. */
+    private void tryAutoConnectBluetooth() {
+        if (shuttingDown || autoReconnectPaused || autoPortScanRunning
+                || !store.isSyncEnabled() || activeSession != null) return;
+        String remembered = BluetoothSerialClient.rememberedPortName();
+        if (remembered == null || remembered.isBlank()) return;
+
+        autoPortScanRunning = true;
+        Thread scan = new Thread(() -> {
+            com.fazecast.jSerialComm.SerialPort matched = null;
+            try {
+                for (com.fazecast.jSerialComm.SerialPort candidate
+                        : BluetoothSerialClient.availablePorts()) {
+                    if (remembered.equalsIgnoreCase(candidate.getSystemPortName())) {
+                        matched = candidate;
+                        break;
+                    }
+                }
+            } catch (RuntimeException ignored) {
+                // Bluetooth can be unavailable at startup: retry quietly later.
+            }
+            com.fazecast.jSerialComm.SerialPort port = matched;
+            SwingUtilities.invokeLater(() -> {
+                autoPortScanRunning = false;
+                if (port != null && !shuttingDown && !autoReconnectPaused
+                        && store.isSyncEnabled() && activeSession == null) {
+                    performBluetoothSync(port, true);
+                }
+            });
+        }, "agenda-bluetooth-port-scan");
+        scan.setDaemon(true);
+        scan.start();
     }
 
     private void syncUsb() {
@@ -327,8 +370,11 @@ final class AgendaPanel extends JPanel {
         progress.setVisible(true);
     }
 
-    private void performBluetoothSync(com.fazecast.jSerialComm.SerialPort port) {
-        if (activeSession != null && activeSession.get()) return;
+    private void performBluetoothSync(com.fazecast.jSerialComm.SerialPort port,
+                                      boolean automatic) {
+        if (shuttingDown || activeSession != null) return;
+        // A manual connection re-enables automatic recovery after disconnection.
+        if (!automatic) autoReconnectPaused = false;
 
         AtomicBoolean running = new AtomicBoolean(true);
         activeSession = running;
@@ -372,7 +418,7 @@ final class AgendaPanel extends JPanel {
                     bluetoothSyncButton.setToolTipText(
                             "Conecta con Android mediante el puerto COM Bluetooth del sistema");
                     refresh();
-                    if (error != null && !stoppedByUser) {
+                    if (error != null && !stoppedByUser && !automatic) {
                         JOptionPane.showMessageDialog(ctx.window(),
                                 "Se perdió la conexión Bluetooth:\n" + error,
                                 "Conexión Bluetooth interrumpida", JOptionPane.ERROR_MESSAGE);
@@ -387,6 +433,9 @@ final class AgendaPanel extends JPanel {
     }
 
     private void disconnectBluetoothSync() {
+        // Respect a manual disconnect; do not reconnect until the user asks
+        // again or NeuroCenter is restarted.
+        autoReconnectPaused = true;
         AtomicBoolean running = activeSession;
         if (running != null) running.set(false);
 
@@ -399,6 +448,8 @@ final class AgendaPanel extends JPanel {
     }
 
     void closeSyncSession() {
+        shuttingDown = true;
+        if (reconnectTimer != null) reconnectTimer.stop();
         AtomicBoolean running = activeSession;
         if (running != null) running.set(false);
         com.fazecast.jSerialComm.SerialPort port = activeBluetoothPort;
@@ -409,11 +460,8 @@ final class AgendaPanel extends JPanel {
         if (dialog != null) dialog.dispose();
     }
 
-    @Override
-    public void removeNotify() {
-        closeSyncSession();
-        super.removeNotify();
-    }
+    // Hiding the Swing panel or minimising NeuroCenter does not stop the
+    // Bluetooth connection. Only the full application shutdown calls stop().
 
     /** Mantiene los controles de Agenda planos y coherentes con la barra de Bionic PDF. */
     private static void styleAgendaButton(AbstractButton button) {

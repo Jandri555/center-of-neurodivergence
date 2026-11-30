@@ -157,6 +157,9 @@ public final class MainActivity extends Activity {
         MobileAppShortcuts.refresh(this);
         refresh();
         updateBluetoothControls(BluetoothSyncService.isRunning());
+        // The built-in Agenda starts listening as soon as NeuroCenter opens.
+        // No need to visit the Agenda screen or manually press Connect again.
+        tryAutoStartAgendaBluetooth();
         handleNcappIntent(getIntent());
     }
 
@@ -1166,6 +1169,7 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("Activar", (dialog, which) -> {
                     try {
                         store.enableSync();
+                        tryAutoStartAgendaBluetooth();
                         Toast.makeText(this, "Historial de sincronización activado.", Toast.LENGTH_LONG).show();
                     } catch (RuntimeException ex) {
                         Toast.makeText(this, "No se pudo activar: " + ex.getMessage(), Toast.LENGTH_LONG).show();
@@ -1369,6 +1373,41 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private static final String SYNC_PREFS = "agenda_background_sync";
+    private static final String AUTO_BT_ENABLED = "bluetooth.autoStart";
+
+    /**
+     * Launch the foreground listener silently after a prior setup. Android
+     * requires Bluetooth grants first; this path must never request permissions
+     * or a discoverability dialog during the Home screen startup.
+     */
+    private void tryAutoStartAgendaBluetooth() {
+        if (store == null || !store.isSyncEnabled() || BluetoothSyncService.isRunning()
+                || usbSyncActive || usbAccessoryDescriptor != null
+                || !getSharedPreferences(SYNC_PREFS, MODE_PRIVATE)
+                        .getBoolean(AUTO_BT_ENABLED, true)) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                && (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                            != PackageManager.PERMISSION_GRANTED
+                    || checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE)
+                            != PackageManager.PERMISSION_GRANTED)) return;
+
+        BluetoothManager manager = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
+        BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
+        try {
+            if (adapter == null || !adapter.isEnabled()) return;
+            Intent service = new Intent(this, BluetoothSyncService.class)
+                    .setAction(BluetoothSyncService.ACTION_START);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(service);
+            } else {
+                startService(service);
+            }
+        } catch (SecurityException | IllegalStateException error) {
+            android.util.Log.w("AgendaSync", "No se pudo reanudar Bluetooth automáticamente", error);
+        }
+    }
+
     private void startBluetoothSync() {
         if (usbSyncActive || usbAccessoryDescriptor != null) {
             Toast.makeText(this, "Cierra primero la sesión USB para usar Bluetooth.",
@@ -1477,6 +1516,8 @@ public final class MainActivity extends Activity {
     }
 
     private void startBluetoothServer() {
+        getSharedPreferences(SYNC_PREFS, MODE_PRIVATE).edit()
+                .putBoolean(AUTO_BT_ENABLED, true).apply();
         Intent serviceIntent = new Intent(this, BluetoothSyncService.class)
                 .setAction(BluetoothSyncService.ACTION_START);
         try {
@@ -1495,6 +1536,9 @@ public final class MainActivity extends Activity {
     }
 
     private void stopBluetoothSync() {
+        // Respect deliberate disconnection when NeuroCenter is opened again.
+        getSharedPreferences(SYNC_PREFS, MODE_PRIVATE).edit()
+                .putBoolean(AUTO_BT_ENABLED, false).apply();
         Intent serviceIntent = new Intent(this, BluetoothSyncService.class)
                 .setAction(BluetoothSyncService.ACTION_STOP);
         startService(serviceIntent);

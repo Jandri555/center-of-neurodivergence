@@ -201,3 +201,28 @@ también se almacenan así.
 
 No hay conversiones, compatibilidad heredada ni migraciones para fechas ISO
 de versiones anteriores: se parte de la nueva estructura.
+
+
+## Agenda siempre activa y reconexión Bluetooth
+
+- **Escritorio:** Neurocenter inicia la Agenda en segundo plano desde su arranque,
+  aunque se muestre la pantalla Inicio. Los recordatorios y el servicio de
+  sincronización permanecen activos hasta salir por completo de Neurocenter;
+  la pestaña Agenda no incluye botón X para detener la aplicación integrada.
+  Minimizar Neurocenter a la bandeja tampoco desconecta la sincronización.
+- **Reconexión automática:** si ya se activó el historial y existe un **puerto
+  Bluetooth SPP utilizado con éxito** (recordado en las preferencias del
+  equipo), intenta abrirlo inmediatamente y vuelve a intentarlo cada
+  **20 segundos** cuando está desconectado. Los intentos automáticos
+  no abren cuadros de diálogo y no prueban puertos COM desconocidos.
+  El primer emparejamiento y la selección inicial de un puerto requieren
+  intervención manual. Una desconexión solicitada por el usuario suspende
+  la reconexión hasta que vuelva a conectar manualmente o reinicie Neurocenter.
+- **Android:** el historial se inicializa al abrir Neurocenter, sin visitar
+  la pantalla Agenda. Si la sincronización estaba preparada, Bluetooth está
+  encendido y sus permisos ya se concedieron, se inicia el servicio Bluetooth
+  en primer plano para esperar conexiones del ordenador. No se solicitan
+  permisos ni se cambia la visibilidad del móvil silenciosamente. El servicio
+  puede seguir activo después de cerrar la interfaz, sujeto a las reglas de
+  ejecución en segundo plano de Android. Una desconexión manual desactiva el
+  arranque automático hasta la siguiente activación manual.

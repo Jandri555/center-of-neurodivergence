@@ -165,7 +165,11 @@ public final class MainWindow extends JFrame {
         refreshProgramIcon();
         showApp(HOME);
 
-        // Start in the background without leaving Inicio. "Retrasado" starts
+        // Agenda is an integrated always-on service: reminders and Bluetooth
+        // work from NeuroCenter startup, even before the user opens its tab.
+        launchApp("agenda", false);
+
+        // Start other apps only according to their configured startup mode. "Retrasado" starts
         // 15 seconds later, on the EDT, unless the app was opened manually.
         for (Map.Entry<String, String> entry : externalJarByAppId.entrySet()) {
             AppRegistry.StartupMode mode = startupModes.getOrDefault(
@@ -653,7 +657,8 @@ public final class MainWindow extends JFrame {
         session.panel = loading;
         content.add(loading, id);
 
-        addNav(openAppsList, id, app.name(), iconFor(app, 24), true);
+        // The Agenda cannot be stopped through the tab's close button.
+        addNav(openAppsList, id, app.name(), iconFor(app, 24), !"agenda".equals(id));
         if (activate) {
             activeAppId = id;
             cards.show(content, id);
@@ -707,6 +712,11 @@ public final class MainWindow extends JFrame {
     }
 
     private void requestCloseApp(String id) {
+        // The Agenda is a permanent subsystem; selecting Inicio only hides it.
+        if ("agenda".equals(id)) {
+            showApp(HOME);
+            return;
+        }
         AppSession session = appSessions.get(id);
         if (session == null || session.closing) return;
 
