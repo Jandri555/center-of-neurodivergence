@@ -911,7 +911,62 @@ public final class MainWindow extends JFrame {
         root.setBorder(new EmptyBorder(18, 18, 14, 18));
 
         JLabel message = new JLabel("Ajustes generales");
-        root.add(message, BorderLayout.CENTER);
+        root.add(message, BorderLayout.NORTH);
+
+        JPanel generalOptions = new JPanel();
+        generalOptions.setLayout(new BoxLayout(generalOptions, BoxLayout.Y_AXIS));
+        if (WindowsStartupManager.isWindows()) {
+            JCheckBox startup = new JCheckBox("Iniciar Neurocenter con Windows (en segundo plano)");
+            startup.setFocusable(false);
+            startup.setAlignmentX(Component.LEFT_ALIGNMENT);
+            startup.setToolTipText("Abre Neurocenter en la bandeja al iniciar sesión, con la Agenda activa.");
+
+            boolean installedLauncher = WindowsStartupManager.hasInstalledLauncher();
+            startup.setEnabled(installedLauncher);
+            if (installedLauncher) {
+                try {
+                    startup.setSelected(WindowsStartupManager.isEnabled());
+                } catch (IOException ex) {
+                    startup.setEnabled(false);
+                    startup.setToolTipText("No se pudo consultar el inicio automático: " + ex.getMessage());
+                    System.err.println("Neurocenter: " + ex.getMessage());
+                }
+            } else {
+                startup.setToolTipText("Disponible al ejecutar el .exe instalado, no desde el IDE o un JAR.");
+            }
+            startup.addActionListener(e -> {
+                boolean requested = startup.isSelected();
+                startup.setEnabled(false);
+                new javax.swing.SwingWorker<Boolean, Void>() {
+                    @Override protected Boolean doInBackground() throws Exception {
+                        WindowsStartupManager.setEnabled(requested);
+                        return WindowsStartupManager.isEnabled();
+                    }
+
+                    @Override protected void done() {
+                        try {
+                            startup.setSelected(get());
+                        } catch (Exception ex) {
+                            startup.setSelected(!requested);
+                            Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                            JOptionPane.showMessageDialog(dialog,
+                                    "No se pudo cambiar el inicio automático:\\n" + cause.getMessage(),
+                                    "Inicio automático", JOptionPane.ERROR_MESSAGE);
+                        } finally {
+                            startup.setEnabled(WindowsStartupManager.hasInstalledLauncher());
+                        }
+                    }
+                }.execute();
+            });
+            generalOptions.add(startup);
+
+            JLabel startupHint = new JLabel("<html>Al iniciar sesión, permanece en la bandeja. "
+                    + "La Agenda y su sincronización siguen activas.</html>");
+            startupHint.setAlignmentX(Component.LEFT_ALIGNMENT);
+            startupHint.setBorder(new EmptyBorder(6, 22, 0, 0));
+            generalOptions.add(startupHint);
+        }
+        root.add(generalOptions, BorderLayout.CENTER);
 
         JPanel buttons = new JPanel(new GridLayout(1, 4, 8, 0));
         String[] labels = {"Cambiar tema", "Gestionar temas", "Gestionar apps", "Gestionar plugins"};
@@ -936,7 +991,7 @@ public final class MainWindow extends JFrame {
         root.add(buttons, BorderLayout.SOUTH);
         dialog.setContentPane(root);
         dialog.pack();
-        dialog.setMinimumSize(new Dimension(500, dialog.getPreferredSize().height));
+        dialog.setMinimumSize(new Dimension(650, dialog.getPreferredSize().height));
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
     }
