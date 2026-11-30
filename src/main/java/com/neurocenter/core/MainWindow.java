@@ -120,9 +120,15 @@ public final class MainWindow extends JFrame {
     private final JLabel statusLabel = new JLabel(" ");
     private JButton settingsButton;
     private TrayIcon trayIcon;
+    private final boolean backgroundStartup;
 
     public MainWindow(PropertiesStore appSettings) {
+        this(appSettings, false);
+    }
+
+    public MainWindow(PropertiesStore appSettings, boolean backgroundStartup) {
         super(AppInfo.NAME);
+        this.backgroundStartup = backgroundStartup;
         // En Windows 10/11 FlatLaf gestiona la barra de título mediante sus
         // decoraciones nativas. No marcar el JFrame como undecorated manualmente:
         // eso elimina el marco redondeado y el comportamiento de ventana de Windows.
@@ -188,7 +194,14 @@ public final class MainWindow extends JFrame {
             }
         }
 
-        if (!loadErrors.isEmpty()) SwingUtilities.invokeLater(this::showLoadErrors);
+        if (!loadErrors.isEmpty()) {
+            if (backgroundStartup) {
+                // Do not display modal windows during silent Windows autorun.
+                loadErrors.forEach(error -> System.err.println("NeuroCenter: " + error));
+            } else {
+                SwingUtilities.invokeLater(this::showLoadErrors);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ registro y arranque
@@ -313,6 +326,11 @@ public final class MainWindow extends JFrame {
             graphics.dispose();
         }
         return image;
+    }
+
+    /** True if a hidden startup can be recovered from Windows notification area. */
+    public boolean hasTrayIcon() {
+        return trayIcon != null;
     }
 
     /** Oculta la ventana al pulsar la X; no altera el botón de minimizar. */
