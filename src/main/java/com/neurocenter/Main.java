@@ -20,6 +20,10 @@ import java.util.Locale;
 public final class Main {
 
     public static void main(String[] args) {
+        // Intended for a Windows Startup-folder shortcut: leave Agenda
+        // running in the tray without showing the main window.
+        final boolean backgroundStartup = args.length == 1
+                && "--background".equalsIgnoreCase(args[0]);
         final Path requestedNcapp = args.length == 1
                 && args[0].toLowerCase(Locale.ROOT).endsWith(".ncapp")
                 ? Path.of(args[0]).toAbsolutePath().normalize() : null;
@@ -27,7 +31,8 @@ public final class Main {
         // segunda ejecución solo activa la instancia existente y termina aquí.
         final SingleInstance singleInstance;
         try {
-            singleInstance = SingleInstance.acquireOrActivate(AppPaths.root(), requestedNcapp);
+            singleInstance = SingleInstance.acquireOrActivate(
+                    AppPaths.root(), requestedNcapp, !backgroundStartup);
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(null,
                     "No se pudo comprobar si Center of Neurodivergence ya está abierto.\n\n"
@@ -82,9 +87,14 @@ public final class Main {
                 // y apunta a un tema solo móvil.
                 settings.put("theme", "light");
                 ThemeManager.apply("light");
-                JOptionPane.showMessageDialog(null, ex.getMessage()
-                                + "\n\nSe ha restaurado el tema Claro.",
-                        "Tema no compatible", JOptionPane.ERROR_MESSAGE);
+                if (backgroundStartup) {
+                    System.err.println("NeuroCenter: tema incompatible; se ha restaurado el tema Claro. "
+                            + ex.getMessage());
+                } else {
+                    JOptionPane.showMessageDialog(null, ex.getMessage()
+                                    + "\n\nSe ha restaurado el tema Claro.",
+                            "Tema no compatible", JOptionPane.ERROR_MESSAGE);
+                }
             }
 
             // En Windows 10/11, FlatLaf dibuja la barra de título con el tema
@@ -101,9 +111,14 @@ public final class Main {
             UIManager.put("OptionPane.cancelButtonText", "Cancelar");
             UIManager.put("OptionPane.yesButtonText", "Sí");
             UIManager.put("OptionPane.noButtonText", "No");
-            MainWindow window = new MainWindow(settings);
-            window.setVisible(true);
-            // Se registra después de mostrar la ventana. Si llegó una orden
+            MainWindow window = new MainWindow(settings, backgroundStartup);
+            // Do not briefly show and hide: Windows Startup must never flash
+            // a window. Fall back to the normal UI if the tray is unavailable.
+            if (!backgroundStartup || !window.hasTrayIcon()) {
+                window.setVisible(true);
+            }
+            // El controlador de activación se registra tras crear la ventana.
+            // Si llegó una orden
             // durante el arranque, SingleInstance la entrega en este momento.
             singleInstance.setActivationHandler(window::activateFromAnotherLaunch);
             singleInstance.setNcappOpenHandler(window::installNcapp);
