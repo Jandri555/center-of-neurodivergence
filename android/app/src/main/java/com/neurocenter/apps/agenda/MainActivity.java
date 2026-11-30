@@ -157,9 +157,8 @@ public final class MainActivity extends Activity {
         MobileAppShortcuts.refresh(this);
         refresh();
         updateBluetoothControls(BluetoothSyncService.isRunning());
-        // The built-in Agenda starts listening as soon as NeuroCenter opens.
-        // No need to visit the Agenda screen or manually press Connect again.
-        tryAutoStartAgendaBluetooth();
+        // The Bluetooth listener is started onResume, when Android considers
+        // this Activity visible and allows foreground-service launches.
         handleNcappIntent(getIntent());
     }
 
@@ -1217,6 +1216,7 @@ public final class MainActivity extends Activity {
         updateBluetoothControls(BluetoothSyncService.isRunning());
         if (!showingAgenda) showHome();
         else refreshOpenAppsLabel();
+        tryAutoStartAgendaBluetooth();
         inspectUsbAccessory();
     }
 
