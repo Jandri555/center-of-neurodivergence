@@ -99,7 +99,7 @@ public final class WindowsShortcutManager {
         }
     }
 
-    private static Path applicationExecutable() {
+    static Path applicationExecutable() {
         String launcherPath = System.getProperty("jpackage.app-path");
         if (launcherPath != null && !launcherPath.isBlank()) {
             Path candidate = Path.of(launcherPath).toAbsolutePath().normalize();
