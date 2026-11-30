@@ -16,6 +16,23 @@ class SingleInstanceTest {
     Path tempDir;
 
     @Test
+    void backgroundLaunchDoesNotRestoreExistingWindow() throws Exception {
+        CountDownLatch activated = new CountDownLatch(1);
+        try (SingleInstance first = SingleInstance.acquireOrActivate(tempDir)) {
+            assertNotNull(first);
+            first.setActivationHandler(activated::countDown);
+            assertNull(SingleInstance.acquireOrActivate(tempDir, null, false),
+                    "El inicio automático no puede abrir una segunda instancia.");
+            assertFalse(activated.await(300, TimeUnit.MILLISECONDS),
+                    "El inicio automático no debe mostrar la instancia que ya estaba abierta.");
+
+            assertNull(SingleInstance.acquireOrActivate(tempDir));
+            assertTrue(activated.await(2, TimeUnit.SECONDS),
+                    "Un inicio normal sí debe recuperar la ventana existente.");
+        }
+    }
+
+    @Test
     void secondLaunchActivatesExistingInstanceAndDoesNotAcquireAnotherLock() throws Exception {
         CountDownLatch activated = new CountDownLatch(1);
         AtomicInteger activations = new AtomicInteger();
