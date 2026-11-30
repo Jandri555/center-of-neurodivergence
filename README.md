@@ -97,15 +97,15 @@ En **Ajustes → Gestionar apps → Configurar inicio automático** puedes activ
 
 **Opción recomendada:** abre **Ajustes generales → Iniciar Neurocenter con Windows
 (en segundo plano)**. La casilla registra o elimina una entrada propia de
-NeuroCenter en \`HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run\`.
+NeuroCenter en `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`.
 No pide permisos de administrador y comprueba el estado real del registro al
 abrir Ajustes. Al iniciar sesión en Windows, el centro queda en la bandeja
 y la Agenda funciona sin abrir su interfaz.
 
-Este interruptor funciona desde el \`.exe\` instalado. Si ejecutas el proyecto
+Este interruptor funciona desde el `.exe` instalado. Si ejecutas el proyecto
 desde un JAR o el IDE, aparece deshabilitado porque no hay un lanzador instalado
 que registrar. Los accesos directos que el usuario haya creado manualmente en
-\`shell:startup\` son independientes: desactivar la casilla no borra esos accesos.
+`shell:startup` son independientes: desactivar la casilla no borra esos accesos.
 
 El lanzador de escritorio admite el argumento **`--background`** para iniciar
 NeuroCenter directamente en la bandeja de notificaciones, sin mostrar la ventana.
