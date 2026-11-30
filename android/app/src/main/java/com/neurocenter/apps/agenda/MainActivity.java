@@ -348,18 +348,13 @@ public final class MainActivity extends Activity {
                 popup.dismiss();
                 showAgenda();
             }, () -> {
+                // Hide only its entry in the recent-apps menu. Keep the
+                // Agenda view and persistent Bluetooth service untouched.
                 agendaOpened = false;
                 if (showingAgenda) showHome();
-                agendaScreen = null;
-                content = null;
-                pageTitle = null;
-                bluetoothButton = null;
-                usbButton = null;
-                syncStatus = null;
-                linkedDevicesStatus = null;
                 refreshOpenAppsLabel();
                 popup.dismiss();
-            });
+            }, true);
         }
         List<String> openIds = NcappUiController.openAppIds(this);
         for (String id : openIds) {
@@ -376,7 +371,7 @@ public final class MainActivity extends Activity {
                 NcappUiController.closeForApp(this, id);
                 popup.dismiss();
                 refreshOpenAppsLabel();
-            });
+            }, false);
         }
         if (!agendaOpened && openIds.isEmpty()) {
             TextView empty = text("No hay aplicaciones abiertas.", 13, false);
@@ -387,14 +382,17 @@ public final class MainActivity extends Activity {
         popup.showAsDropDown(anchor, 0, dp(5), Gravity.END);
     }
 
-    private void appendOpenAppRow(LinearLayout menu, String name, Runnable activate, Runnable close) {
+    private void appendOpenAppRow(LinearLayout menu, String name, Runnable activate,
+                                  Runnable close, boolean hideOnly) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         Button switchTo = button(name);
         switchTo.setOnClickListener(v -> activate.run());
         row.addView(switchTo, new LinearLayout.LayoutParams(0, dp(48), 1f));
         Button x = button("×");
-        x.setContentDescription("Cerrar " + name);
+        x.setContentDescription(hideOnly
+                ? "Quitar " + name + " de recientes sin detenerla"
+                : "Cerrar " + name);
         x.setOnClickListener(v -> close.run());
         row.addView(x, new LinearLayout.LayoutParams(dp(46), dp(48)));
         menu.addView(row);
