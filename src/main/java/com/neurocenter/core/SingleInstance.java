@@ -92,6 +92,15 @@ public final class SingleInstance implements AutoCloseable {
 
     /** Admite archivos .ncapp lanzados por la asociación de Windows. */
     public static SingleInstance acquireOrActivate(Path directory, Path ncappToOpen) throws IOException {
+        return acquireOrActivate(directory, ncappToOpen, true);
+    }
+
+    /**
+     * When activateExisting=false (Windows background autorun), an existing
+     * process is acknowledged but its window is never restored.
+     */
+    public static SingleInstance acquireOrActivate(Path directory, Path ncappToOpen,
+                                                    boolean activateExisting) throws IOException {
         Files.createDirectories(directory);
         Path lockFile = directory.resolve("single-instance.lock");
         Path infoFile = directory.resolve("single-instance.info");
@@ -128,7 +137,7 @@ public final class SingleInstance implements AutoCloseable {
                 if (lock == null) channel.close();
             }
 
-            if (notifyExistingInstance(infoFile, ncappToOpen)) return null;
+            if (notifyExistingInstance(infoFile, ncappToOpen, activateExisting)) return null;
 
             try {
                 Thread.sleep(RETRY_DELAY_MILLIS);
@@ -194,6 +203,8 @@ public final class SingleInstance implements AutoCloseable {
                             }
                         } else if ("ACTIVATE".equals(command)) {
                             dispatchActivation();
+                        } else if ("PING".equals(command)) {
+                            // A background autorun must not bring the UI to front.
                         } else {
                             writer.write("DENIED");
                             writer.newLine();
@@ -238,7 +249,8 @@ public final class SingleInstance implements AutoCloseable {
         }
     }
 
-    private static boolean notifyExistingInstance(Path infoFile, Path ncappToOpen) {
+    private static boolean notifyExistingInstance(Path infoFile, Path ncappToOpen,
+                                                  boolean activateExisting) {
         if (!Files.isRegularFile(infoFile)) return false;
 
         try {
@@ -267,7 +279,7 @@ public final class SingleInstance implements AutoCloseable {
                         writer.write(requested);
                         writer.newLine();
                     } else {
-                        writer.write("ACTIVATE");
+                        writer.write(activateExisting ? "ACTIVATE" : "PING");
                         writer.newLine();
                     }
                     writer.flush();
