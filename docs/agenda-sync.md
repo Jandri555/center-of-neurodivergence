@@ -226,3 +226,17 @@ de versiones anteriores: se parte de la nueva estructura.
   puede seguir activo después de cerrar la interfaz, sujeto a las reglas de
   ejecución en segundo plano de Android. Una desconexión manual desactiva el
   arranque automático hasta la siguiente activación manual.
+
+
+## Quitar Agenda de la lista de recientes sin detenerla
+
+La X de la **Agenda integrada** quita su entrada de la lista de aplicaciones
+abiertas, pero no ejecuta `stop()`, no detiene los recordatorios y no
+cierra Bluetooth/USB. Si estaba visible, Neurocenter vuelve a **Inicio**.
+Al abrir Agenda desde Inicio, reaparece su entrada y recupera la sesión
+existente, sin volver a inicializarla. Las demás aplicaciones mantienen su
+comportamiento habitual: su X sí las cierra.
+
+En Android, la X del menú **Abiertas** también solo oculta la entrada de
+Agenda, dejando intactos su almacén y el servicio Bluetooth en primer plano.
+Esto no altera la lista de aplicaciones recientes del propio sistema Android.
