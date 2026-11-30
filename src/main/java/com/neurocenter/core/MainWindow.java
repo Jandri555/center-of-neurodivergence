@@ -950,7 +950,7 @@ public final class MainWindow extends JFrame {
                             startup.setSelected(!requested);
                             Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
                             JOptionPane.showMessageDialog(dialog,
-                                    "No se pudo cambiar el inicio automático:\\n" + cause.getMessage(),
+                                    "No se pudo cambiar el inicio automático:\n" + cause.getMessage(),
                                     "Inicio automático", JOptionPane.ERROR_MESSAGE);
                         } finally {
                             startup.setEnabled(WindowsStartupManager.hasInstalledLauncher());
