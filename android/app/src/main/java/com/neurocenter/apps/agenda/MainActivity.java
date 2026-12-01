@@ -43,6 +43,7 @@ import com.neurocenter.core.AndroidThemeManager;
 import com.neurocenter.core.AndroidLang;
 import com.neurocenter.api.NeuroCenterLocale;
 import com.neurocenter.core.MobileAppShortcuts;
+import com.neurocenter.core.MobilePdfReader;
 import com.neurocenter.core.AndroidExternalApps;
 
 import java.io.IOException;
@@ -92,6 +93,9 @@ public final class MainActivity extends Activity {
     private Button openAppsButton;
     private boolean agendaOpened;
     private boolean showingAgenda;
+    private boolean pdfOpened;
+    private boolean showingPdf;
+    private MobilePdfReader pdfReader;
     private boolean calendarView;
     private YearMonth month = YearMonth.now();
     private LocalDate selectedDate = LocalDate.now();
@@ -103,6 +107,7 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_NCAPP = 7310;
     private static final int REQUEST_LANGUAGE_FILE = 7311;
     private static final int REQUEST_THEME_FILE = 7312;
+    private static final int REQUEST_PDF_FILE = 7313;
     private static final int DISCOVERABLE_SECONDS = 300;
     private static final String ACTION_USB_PERMISSION =
             "com.neurocenter.action.USB_ACCESSORY_PERMISSION";
@@ -184,6 +189,8 @@ public final class MainActivity extends Activity {
             String appId = intent.getStringExtra(MobileAppShortcuts.EXTRA_APP_ID);
             if (MobileAppShortcuts.AGENDA_ID.equals(appId)) {
                 showAgenda();
+            } else if (MobileAppShortcuts.PDF_ID.equals(appId)) {
+                showPdf();
             } else if (appId != null) {
                 openNcappById(appId);
             }
@@ -213,6 +220,8 @@ public final class MainActivity extends Activity {
             installNcapp(source);
         } else if (lowerName.endsWith(".tme")) {
             confirmThemeImport(source, fileName);
+        } else if (lowerName.endsWith(".pdf") || "application/pdf".equalsIgnoreCase(intent.getType())) {
+            openExternalPdf(source, fileName);
         } else {
             Toast.makeText(this, AndroidLang.t(this, "android.package.error.unsupported"),
                     Toast.LENGTH_LONG).show();
@@ -306,9 +315,12 @@ public final class MainActivity extends Activity {
     /** Repaint the host without destroying active .ncapp processes or USB sessions. */
     private void refreshThemeAppearance() {
         boolean reopenAgenda = showingAgenda;
+        boolean reopenPdf = showingPdf;
         agendaScreen = null;
+        if (pdfReader != null) pdfReader.refreshTheme();
         buildHostScreen();
         if (reopenAgenda) showAgenda();
+        else if (reopenPdf) showPdf();
         MobileAppShortcuts.refresh(this);
     }
 
@@ -466,6 +478,7 @@ public final class MainActivity extends Activity {
     private void showHome() {
         if (hostContent == null) return;
         showingAgenda = false;
+        showingPdf = false;
         List<NcappManager.InstalledApp> apps;
         try { apps = NcappManager.list(this); }
         catch (IOException error) {
@@ -476,6 +489,7 @@ public final class MainActivity extends Activity {
         View home = MobileDashboard.create(this, apps, AndroidExternalApps.discover(this),
                 new MobileDashboard.Actions() {
                     @Override public void openAgenda() { showAgenda(); }
+                    @Override public void openPdf() { showPdf(); }
                     @Override public void openNcapp(NcappManager.InstalledApp app) { MainActivity.this.openNcapp(app); }
                     @Override public void openNative(AndroidExternalApps.InstalledApp app) {
                         try { AndroidExternalApps.launch(MainActivity.this, app); }
@@ -498,6 +512,7 @@ public final class MainActivity extends Activity {
         if (hostContent == null) return;
         if (agendaScreen == null) agendaScreen = buildAgendaScreen();
         showingAgenda = true;
+        showingPdf = false;
         agendaOpened = true;
         hostContent.removeAllViews();
         hostContent.addView(agendaScreen);
@@ -505,6 +520,46 @@ public final class MainActivity extends Activity {
         refresh();
         updateBluetoothControls(BluetoothSyncService.isRunning());
         refreshOpenAppsLabel();
+    }
+
+    /** Built-in PDF reader, with the same ID as the Windows module. */
+    private void showPdf() {
+        if (hostContent == null) return;
+        if (pdfReader == null) {
+            pdfReader = new MobilePdfReader(this, this::selectPdfDocument, this::showHome);
+        }
+        showingAgenda = false;
+        showingPdf = true;
+        pdfOpened = true;
+        hostContent.removeAllViews();
+        hostContent.addView(pdfReader.view());
+        MobileAppShortcuts.recordUse(this, MobileAppShortcuts.PDF_ID);
+        refreshOpenAppsLabel();
+    }
+
+    private void selectPdfDocument() {
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("application/pdf");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(picker, REQUEST_PDF_FILE);
+        } catch (RuntimeException error) {
+            Toast.makeText(this, AndroidLang.t(this, "android.pdf.error.uri"),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openExternalPdf(Uri source, String suggestedName) {
+        showPdf();
+        if (pdfReader == null) return;
+        String display = suggestedName;
+        try (Cursor cursor = getContentResolver().query(source,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst() && cursor.getString(0) != null)
+                display = cursor.getString(0);
+        } catch (RuntimeException ignored) { }
+        pdfReader.open(source, display);
     }
 
     private void openNcapp(NcappManager.InstalledApp app) {
@@ -541,7 +596,8 @@ public final class MainActivity extends Activity {
 
     private void refreshOpenAppsLabel() {
         if (openAppsButton == null) return;
-        int count = (agendaOpened ? 1 : 0) + NcappUiController.openAppIds(this).size();
+        int count = (agendaOpened ? 1 : 0) + (pdfOpened ? 1 : 0)
+                + NcappUiController.openAppIds(this).size();
         openAppsButton.setText(AndroidLang.t(MainActivity.this, "mobile.c001") + count + AndroidLang.tr(MainActivity.this, ") ▾"));
     }
 
@@ -573,6 +629,18 @@ public final class MainActivity extends Activity {
                 popup.dismiss();
             }, true);
         }
+        if (pdfOpened) {
+            appendOpenAppRow(menu, AndroidLang.t(this, "android.pdf.title"), () -> {
+                popup.dismiss();
+                showPdf();
+            }, () -> {
+                pdfOpened = false;
+                if (pdfReader != null) { pdfReader.dispose(); pdfReader = null; }
+                if (showingPdf) showHome();
+                refreshOpenAppsLabel();
+                popup.dismiss();
+            }, false);
+        }
         List<String> openIds = NcappUiController.openAppIds(this);
         for (String id : openIds) {
             String name = id;
@@ -590,7 +658,7 @@ public final class MainActivity extends Activity {
                 refreshOpenAppsLabel();
             }, false);
         }
-        if (!agendaOpened && openIds.isEmpty()) {
+        if (!agendaOpened && !pdfOpened && openIds.isEmpty()) {
             TextView empty = text(AndroidLang.t(MainActivity.this, "mobile.a004"), 13, false);
             empty.setTextColor(AndroidThemeManager.palette(this).secondaryText());
             empty.setPadding(dp(8), dp(16), dp(8), dp(8));
@@ -616,7 +684,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (showingAgenda) { showHome(); return; }
+        if (showingAgenda || showingPdf) { showHome(); return; }
         super.onBackPressed();
     }
 
@@ -1782,6 +1850,11 @@ public final class MainActivity extends Activity {
             installThemeFromUri(data.getData());
             return;
         }
+        if (requestCode == REQUEST_PDF_FILE && resultCode == RESULT_OK
+                && data != null && data.getData() != null) {
+            openExternalPdf(data.getData(), null);
+            return;
+        }
     }
 
     private void startBluetoothServer() {
@@ -1872,6 +1945,7 @@ public final class MainActivity extends Activity {
         syncExecutor.shutdownNow();
         ncappExecutor.shutdownNow();
         NcappUiController.closeAll(this);
+        if (pdfReader != null) { pdfReader.dispose(); pdfReader = null; }
         super.onDestroy();
     }
 
