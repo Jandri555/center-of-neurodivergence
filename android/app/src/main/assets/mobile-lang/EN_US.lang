@@ -300,3 +300,35 @@ mobile.d020=\nPhase:
 
 mobile.accessibility.pinAgenda=Add Agenda to the Android home screen
 mobile.accessibility.pinApp=Add {0} to the Android home screen
+
+# Errores de instalación y validación de paquetes .ncapp
+mobile.ncapp.error.001=Unable to create the private app directory.
+mobile.ncapp.error.002=Select a local file using the document picker.
+mobile.ncapp.error.003=Could not open the selected file.
+mobile.ncapp.error.004=The package exceeds 128 MiB.
+mobile.ncapp.error.005=The selected file changed during installation.
+mobile.ncapp.error.006=The installed application changed during the update.
+mobile.ncapp.error.007=Another version was installed during confirmation.
+mobile.ncapp.error.008=Could not prepare the .ncapp for the isolated process.
+mobile.ncapp.error.009=This storage does not support safe atomic updates.
+mobile.ncapp.error.010=Could not read the app directory.
+mobile.ncapp.error.011=The file is outside the app directory.
+mobile.ncapp.error.012=The application is not installed.
+mobile.ncapp.error.013=The package is empty or exceeds 128 MiB.
+mobile.ncapp.error.014=The manifest is missing or exceeds 64 KiB.
+mobile.ncapp.error.015=The manifest exceeds 64 KiB.
+mobile.ncapp.error.016=Invalid NeuroCenter-App-Id.
+mobile.ncapp.error.017=This application does not declare mobile compatibility.
+mobile.ncapp.error.018=NeuroCenter-Mobile-Class must be a valid Java class.
+mobile.ncapp.error.019=Permission list is too long.
+mobile.ncapp.error.020=Unrecognized permission in manifest: 
+mobile.ncapp.error.021=Duplicate permission in manifest: 
+mobile.ncapp.error.022=NeuroCenter-App-Desktop must be true or false.
+mobile.ncapp.error.023=The package contains too many entries.
+mobile.ncapp.error.024=The package contains unsafe or duplicate paths.
+mobile.ncapp.error.025=An entry has an invalid size.
+mobile.ncapp.error.026=The application contains no Java classes.
+mobile.ncapp.error.027=The declared mobile class is missing from the .ncapp.
+mobile.ncapp.error.028=No version
+mobile.ncapp.error.029=Invalid .ncapp file.
+mobile.ncapp.error.030=Android does not provide SHA-256.
