@@ -486,3 +486,11 @@ usb.013=USB-sinkronigo nuligita.
 usb.014=Eraro dum ricevo de datumoj per USB
 usb.015=Eraro dum sendo de datumoj per USB
 usb.016=La USB-akcesoraĵo ne akceptis la senditajn datumojn.
+
+language.auto=Aŭtomata (sistema lingvo)
+language.label=Lingvo
+language.restart=La lingvo ŝanĝiĝos post relanĉo de Neurocenter. Ĉu relanĉi nun?
+language.restartTitle=Ŝanĝi lingvon
+language.restartNow=Relanĉi nun
+language.later=Poste
+language.hint=Elektu instalitan lingvon aŭ uzu la sisteman lingvon.

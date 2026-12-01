@@ -486,3 +486,11 @@ usb.013=USB synchronization cancelled.
 usb.014=Error receiving data over USB
 usb.015=Error sending data over USB
 usb.016=The USB accessory rejected the sent data.
+
+language.auto=Automatic (system language)
+language.label=Language
+language.restart=The language will change when you restart Neurocenter. Restart now?
+language.restartTitle=Change language
+language.restartNow=Restart now
+language.later=Later
+language.hint=Choose an installed language or follow the system setting.
