@@ -592,7 +592,7 @@ public final class MainActivity extends Activity {
         try {
             installed = NcappManager.list(this);
         } catch (IOException ex) {
-            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudieron listar las apps: ") + ex.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudieron listar las apps: ") + AndroidLang.tr(MainActivity.this, ex.getMessage()), Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -650,7 +650,7 @@ public final class MainActivity extends Activity {
                         Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Aplicación desinstalada sin reiniciar NeuroCenter."),
                                 Toast.LENGTH_SHORT).show();
                     } catch (IOException ex) {
-                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo desinstalar: ") + ex.getMessage(),
+                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo desinstalar: ") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
                                 Toast.LENGTH_LONG).show();
                     }
                 })
@@ -677,7 +677,7 @@ public final class MainActivity extends Activity {
                         outcome = "Comprobado: el proceso aislado puede leer el archivo "
                                 + "recibido por Binder. No se ha ejecutado código de la app.";
                     } catch (Exception ex) {
-                        outcome = "Error en la comprobación del aislamiento: " + ex.getMessage();
+                        outcome = "Error en la comprobación del aislamiento: " + AndroidLang.tr(MainActivity.this, ex.getMessage());
                     }
                     final String message = outcome;
                     runOnUiThread(() -> {
@@ -699,7 +699,7 @@ public final class MainActivity extends Activity {
                 Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo iniciar el servicio aislado."), Toast.LENGTH_LONG).show();
             }
         } catch (RuntimeException ex) {
-            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo crear el proceso aislado: ") + ex.getMessage(),
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo crear el proceso aislado: ") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -709,7 +709,7 @@ public final class MainActivity extends Activity {
         try {
             ncapps = NcappManager.list(this);
         } catch (IOException ex) {
-            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Error consultando apps: ") + ex.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Error consultando apps: ") + AndroidLang.tr(MainActivity.this, ex.getMessage()), Toast.LENGTH_LONG).show();
             return;
         }
         final List<com.neurocenter.core.AndroidExternalApps.InstalledApp> apks =
@@ -760,7 +760,7 @@ public final class MainActivity extends Activity {
                 options.addView(picker);
             }
         } catch (IOException | RuntimeException ex) {
-            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudieron leer permisos: ") + ex.getMessage(),
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudieron leer permisos: ") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -783,7 +783,7 @@ public final class MainActivity extends Activity {
                         }
                         dialog.dismiss();
                     } catch (IOException | RuntimeException ex) {
-                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Error guardando permisos: ") + ex.getMessage(),
+                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Error guardando permisos: ") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
                                 Toast.LENGTH_LONG).show();
                     }
                 }));
@@ -832,7 +832,7 @@ public final class MainActivity extends Activity {
                         Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Permisos guardados. El permiso no activa un servicio de plugin."),
                                 Toast.LENGTH_LONG).show();
                     } catch (RuntimeException ex) {
-                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se guardaron los permisos: ") + ex.getMessage(),
+                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se guardaron los permisos: ") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
                                 Toast.LENGTH_LONG).show();
                     }
                 }));
@@ -847,7 +847,7 @@ public final class MainActivity extends Activity {
         try {
             startActivityForResult(picker, REQUEST_NCAPP);
         } catch (RuntimeException ex) {
-            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo elegir el .ncapp: ") + ex.getMessage(),
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo elegir el .ncapp: ") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -859,7 +859,7 @@ public final class MainActivity extends Activity {
                 staged = NcappManager.prepare(this, source);
             } catch (Exception failure) {
                 runOnUiThread(() -> Toast.makeText(this,
-                        AndroidLang.tr(MainActivity.this, "No se pudo comprobar el .ncapp: ") + failure.getMessage(),
+                        AndroidLang.tr(MainActivity.this, "No se pudo comprobar el .ncapp: ") + AndroidLang.tr(MainActivity.this, failure.getMessage()),
                         Toast.LENGTH_LONG).show());
                 return;
             }
@@ -906,7 +906,7 @@ public final class MainActivity extends Activity {
                                         }
                                     }
                                 } catch (Exception failure) {
-                                    outcome = "No se pudo instalar o actualizar: " + failure.getMessage();
+                                    outcome = "No se pudo instalar o actualizar: " + AndroidLang.tr(MainActivity.this, failure.getMessage());
                                 } finally {
                                     NcappManager.discard(staged);
                                 }
