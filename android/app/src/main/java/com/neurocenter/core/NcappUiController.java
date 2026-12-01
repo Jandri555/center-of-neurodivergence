@@ -450,7 +450,7 @@ public final class NcappUiController {
         void error(String message) {
             String report = "NeuroCenter Android " + com.neurocenter.BuildConfig.VERSION_NAME
                     + AndroidLang.t(activity, "mobile.report.package") + app.id()
-                    "+ AndroidLang.t(activity, "mobile.report.pid")
+                    + AndroidLang.t(activity, "mobile.report.pid")
                     + (isolatedPid > 0 ? isolatedPid : AndroidLang.t(activity, "mobile.report.disconnected"))
                     + AndroidLang.t(activity, "mobile.report.phase") + AndroidLang.tr(activity, phase)
                     + AndroidLang.t(activity, "mobile.report.error") + AndroidLang.tr(activity, message);
