@@ -22,6 +22,7 @@ public final class MobileDashboard {
 
     public interface Actions {
         void openAgenda();
+        void openPdf();
         void openNcapp(NcappManager.InstalledApp app);
         void openNative(AndroidExternalApps.InstalledApp app);
         void pin(String id, String name);
@@ -80,6 +81,17 @@ public final class MobileDashboard {
         controls.addView(pinAgenda, new LinearLayout.LayoutParams(0, dp(activity, 43), 1f));
         hero.addView(controls);
         page.addView(hero, full(activity));
+
+        gap(activity, page, 18);
+        page.addView(text(activity, AndroidLang.t(activity, "android.pdf.builtinSection"),
+                20, true, TEXT));
+        gap(activity, page, 10);
+        page.addView(appCard(activity, MobileAppShortcuts.PDF_ID,
+                AndroidLang.t(activity, "android.pdf.title"),
+                AndroidLang.t(activity, "android.pdf.subtitle"),
+                actions::openPdf,
+                () -> actions.pin(MobileAppShortcuts.PDF_ID,
+                        AndroidLang.t(activity, "android.pdf.title")), true), full(activity));
 
         gap(activity, page, 26);
         LinearLayout section = row(activity);
