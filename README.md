@@ -93,10 +93,22 @@ El registro de aplicaciones externas se guarda en `apps.db` (SQLite), dentro de 
 
 En **Ajustes → Gestionar apps → Configurar inicio automático** puedes activar o desactivar el arranque automático de cada app. Las apps con `autorun_mode = 'YES'` se inician al abrir Center of Neurodivergence, pero la pantalla inicial sigue siendo Inicio.
 
+## Idiomas de NeuroCenter (escritorio)
+
+NeuroCenter selecciona las traducciones automáticamente según el **idioma de visualización
+del sistema operativo**. Incluye **Español de España** (`ES_ES.lang`) e
+**Inglés de Estados Unidos** (`EN_US.lang`) dentro de la carpeta `lang/` del
+JAR. Puedes añadir idiomas o personalizar las traducciones en
+`%APPDATA%\\CenterOfNeurodivergence\\lang\\` sin recompilar la aplicación.
+
+Los archivos `.lang` son archivos de propiedades **UTF-8** con líneas
+`clave=traducción`. Se cargan al iniciar NeuroCenter. Consulta
+[la documentación de idiomas](docs/languages.md) para añadir un archivo
+`FR_FR.lang`, sobrescribir claves existentes y conocer el orden de prioridades.
+
 ## Inicio automático de NeuroCenter en segundo plano (Windows)
 
-**Opción recomendada:** abre **Ajustes generales → Iniciar Neurocenter con Windows
-(en segundo plano)**. La casilla registra o elimina una entrada propia de
+**Opción recomendada:** abre **Ajustes generales → Iniciar Neurocenter con Windows**. La casilla registra o elimina una entrada propia de
 NeuroCenter en `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`.
 No pide permisos de administrador y comprueba el estado real del registro al
 abrir Ajustes. Al iniciar sesión en Windows, el centro queda en la bandeja
