@@ -134,6 +134,25 @@ public final class Lang {
         return result;
     }
 
+    /**
+     * Resolve language-neutral error codes from shared Agenda code on desktop.
+     * Format: agenda.sync.error.018|expected|received. Unknown text is left intact.
+     */
+    public static String resolveError(String message) {
+        if (message == null) return "";
+        int separator = message.indexOf('|');
+        String key = separator < 0 ? message : message.substring(0, separator);
+        if (!key.startsWith("agenda.")) return message;
+        String translated = t(key);
+        if (translated.equals(key)) return message;
+        if (separator < 0) return translated;
+        String[] args = message.substring(separator + 1).split("\\|", -1);
+        for (int i = 0; i < args.length; i++) {
+            translated = translated.replace("{" + i + "}", args[i]);
+        }
+        return translated;
+    }
+
     /** Tests and settings can force a reload; normal application startup is automatic. */
     public static synchronized void reload() {
         String code = preferredLanguage;
