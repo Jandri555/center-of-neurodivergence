@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -13,6 +15,30 @@ class AgendaSyncJournalTest {
 
     @TempDir
     Path temporaryDirectory;
+
+    @Test
+    void operationsUseJsonFilenameAndNeverMigrateLegacyJsonl() throws Exception {
+        Path directory = temporaryDirectory.resolve("filename");
+        Files.createDirectories(directory);
+        Path oldFile = directory.resolve("agenda-operations.jsonl");
+        Path newFile = directory.resolve("agenda-operations.json");
+        Files.writeString(oldFile, "Un fichero antiguo que el programa no debe leer ni mover.",
+                StandardCharsets.UTF_8);
+
+        AgendaStore agenda = new AgendaStore(directory.resolve("agenda.json"));
+        agenda.load();
+        agenda.enableSync();
+        AgendaEntry entry = new AgendaEntry();
+        entry.title = "Probar nome";
+        entry.date = AgendaDateFormat.store(LocalDate.of(2027, 2, 16));
+        agenda.add(entry);
+        agenda.save();
+
+        assertTrue(Files.isRegularFile(newFile), "The current journal must use .json.");
+        assertTrue(Files.readString(newFile, StandardCharsets.UTF_8).contains("Probar nome"));
+        assertEquals("Un fichero antiguo que el programa no debe leer ni mover.",
+                Files.readString(oldFile, StandardCharsets.UTF_8));
+    }
 
     @Test
     void syncHistoryCarriesCreatesUpdatesAndDeletesAndIsIdempotent() {

@@ -75,7 +75,7 @@ import java.util.stream.Collectors;
  */
 final class AgendaPanel extends JPanel {
 
-    private static final Locale DISPLAY_LOCALE = Locale.getDefault(Locale.Category.DISPLAY);
+    private static final Locale DISPLAY_LOCALE = Lang.displayLocale();
     private static final DateTimeFormatter DAY_TITLE =
             DateTimeFormatter.ofPattern(Lang.t("agenda.date.dayTitle"), DISPLAY_LOCALE);
     private static final DateTimeFormatter DEADLINE =

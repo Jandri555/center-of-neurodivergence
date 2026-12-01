@@ -20,15 +20,24 @@ class LangTest {
     @TempDir Path temp;
 
     @Test
-    void bundledLanguagesUseSystemLocaleAndSpanishFallback() {
+    void bundledLanguagesUseSystemLocaleAndEsperantoFallback() {
         Lang.Bundle spanish = Lang.load(Locale.forLanguageTag("es-ES"), temp);
         Lang.Bundle english = Lang.load(Locale.forLanguageTag("en-US"), temp);
         Lang.Bundle otherEnglish = Lang.load(Locale.forLanguageTag("en-GB"), temp);
         Lang.Bundle unknown = Lang.load(Locale.forLanguageTag("fr-FR"), temp);
+        Lang.Bundle esperanto = Lang.load(Locale.forLanguageTag("eo"), temp);
+        Lang.Bundle galician = Lang.load(Locale.forLanguageTag("gl-ES"), temp);
+        Lang.Bundle galicianWithoutRegion = Lang.load(Locale.forLanguageTag("gl"), temp);
         assertEquals("Abrir", spanish.text("window.001"));
         assertEquals("Open", english.text("window.001"));
         assertEquals("Open", otherEnglish.text("window.001"));
-        assertEquals("Abrir", unknown.text("window.001"));
+        assertEquals("Malfermi", unknown.text("window.001"));
+        assertEquals("Malfermi", esperanto.text("window.001"));
+        assertEquals("Abrir", galician.text("window.001"));
+        assertEquals("Saír", galician.text("window.002"));
+        assertEquals("Saír", galicianWithoutRegion.text("window.002"));
+        assertEquals("eo", unknown.displayLocale.getLanguage());
+        assertEquals("gl", galician.displayLocale.getLanguage());
         assertEquals("Iniciar Neurocenter con Windows", spanish.text("window.025"));
     }
 
@@ -39,8 +48,14 @@ class LangTest {
         Lang.Bundle french = Lang.load(Locale.forLanguageTag("fr-FR"), temp);
         assertEquals("Ouvrir", french.text("window.001"));
         assertEquals("Démarrer avec Windows", french.text("window.025"));
-        assertEquals("Salir", french.text("window.002"),
-                "Missing external keys fall back to bundled Spanish.");
+        assertEquals("Eliri", french.text("window.002"),
+                "Missing external keys fall back to bundled Esperanto.");
+        assertEquals("fr", french.displayLocale.getLanguage(),
+                "An installed external language should localize calendar dates too.");
+        Files.writeString(temp.resolve("EO_EO.lang"), "window.002=Elirejo\n", StandardCharsets.UTF_8);
+        assertEquals("Elirejo",
+                Lang.load(Locale.forLanguageTag("fr-FR"), temp).text("window.002"),
+                "External Esperanto also overrides the fallback.");
 
         Files.writeString(temp.resolve("EN_US.lang"),
                 "window.001=Open my workspace\n", StandardCharsets.UTF_8);
@@ -56,9 +71,13 @@ class LangTest {
     void allReferencedDesktopKeysExistInBothBundledLanguages() throws Exception {
         Properties es = properties("ES_ES");
         Properties en = properties("EN_US");
+        Properties gl = properties("GL_ES");
+        Properties eo = properties("EO_EO");
         assertFalse(es.isEmpty());
-        assertEquals(es.stringPropertyNames(), en.stringPropertyNames(),
-                "The bundled languages must define exactly the same keys.");
+        for (Properties translated : List.of(en, gl, eo)) {
+            assertEquals(es.stringPropertyNames(), translated.stringPropertyNames(),
+                    "Every bundled language must define exactly the same keys.");
+        }
 
         Pattern reference = Pattern.compile("Lang\\.t\\(\"([\\w.]+)\"\\)");
         List<Path> uiClasses = List.of(
@@ -77,9 +96,16 @@ class LangTest {
             while (matcher.find()) {
                 String key = matcher.group(1);
                 assertTrue(es.containsKey(key), "Missing ES_ES entry " + key + " from " + classFile);
-                assertTrue(en.containsKey(key), "Missing EN_US entry " + key + " from " + classFile);
-                assertFalse(es.getProperty(key).isEmpty(), "Empty Spanish text " + key);
-                assertFalse(en.getProperty(key).isEmpty(), "Empty English text " + key);
+                for (String language : List.of("EN_US", "GL_ES", "EO_EO")) {
+                    Properties values = switch (language) {
+                        case "GL_ES" -> gl;
+                        case "EO_EO" -> eo;
+                        default -> en;
+                    };
+                    assertTrue(values.containsKey(key), "Missing " + language + " entry " + key);
+                    assertFalse(values.getProperty(key).isBlank(), "Empty " + language + " text " + key);
+                }
+                assertFalse(es.getProperty(key).isBlank(), "Empty Spanish text " + key);
                 translated++;
             }
         }

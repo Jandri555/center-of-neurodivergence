@@ -27,6 +27,11 @@ public final class Lang {
         return bundle().text(key);
     }
 
+    /** Locale for visible month and weekday names, including Esperanto fallback. */
+    public static Locale displayLocale() {
+        return bundle().displayLocale;
+    }
+
     /** Replaces {0}, {1}... without altering apostrophes in translations. */
     public static String format(String key, Object... args) {
         String result = t(key);
@@ -52,6 +57,7 @@ public final class Lang {
 
     static Bundle load(Locale locale, Path externalFolder) {
         Properties esperanto = readResource("EO_EO");
+        loadExternal(esperanto, externalFolder, "EO_EO");
         Properties selected = new Properties();
         selected.putAll(esperanto);
 
@@ -73,7 +79,14 @@ public final class Lang {
         // External translations can extend or override bundled translations.
         if (!standard.equals(requested)) loadExternal(selected, externalFolder, standard);
         loadExternal(selected, externalFolder, requested);
-        return new Bundle(esperanto, selected, requested);
+
+        boolean supportedLocale = "EO_EO".equals(standard)
+                || !readResource(standard).isEmpty()
+                || !readResource(requested).isEmpty()
+                || Files.isRegularFile(externalFolder.resolve(standard + ".lang"))
+                || Files.isRegularFile(externalFolder.resolve(requested + ".lang"));
+        Locale visible = supportedLocale ? locale : Locale.forLanguageTag("eo");
+        return new Bundle(esperanto, selected, requested, visible);
     }
 
     private static Properties readResource(String languageId) {
@@ -108,11 +121,13 @@ public final class Lang {
         private final Properties fallback;
         private final Properties translated;
         final String locale;
+        final Locale displayLocale;
 
-        private Bundle(Properties fallback, Properties translated, String locale) {
+        private Bundle(Properties fallback, Properties translated, String locale, Locale displayLocale) {
             this.fallback = fallback;
             this.translated = translated;
             this.locale = locale;
+            this.displayLocale = displayLocale;
         }
 
         String text(String key) {
