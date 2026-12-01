@@ -367,3 +367,8 @@ mobile.capability.error.001=Nerekonita kapablo:
 mobile.capability.error.002=Nedeklarita kapablo: 
 mobile.capability.error.003=Nevalida fingrospuro de Android-subskribo.
 mobile.capability.error.004=Nevalida nomo de Android-pakaĵo.
+
+# Errores de importación de idiomas
+android.lang.error.tooLarge=La lingvodosiero superas 1 MiB.
+android.lang.error.badName=Elektu lingvodosieron nomatan XX_YY.lang.
+android.lang.error.open=Ne eblis malfermi la elektitan dokumenton.
