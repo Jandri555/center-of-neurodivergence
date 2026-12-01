@@ -78,6 +78,8 @@ public final class Main {
                 new Thread(singleInstance::close, "single-instance-shutdown"));
 
         PropertiesStore settings = new PropertiesStore(AppPaths.root().resolve("settings.properties"));
+        // The user-selected language takes precedence over the Windows display locale.
+        Lang.configure(settings.get("language", "SYSTEM"));
         String themeId = settings.get("theme", "light");
 
         SwingUtilities.invokeLater(() -> {
