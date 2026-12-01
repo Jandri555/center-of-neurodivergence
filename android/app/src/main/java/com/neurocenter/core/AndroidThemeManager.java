@@ -230,6 +230,7 @@ public final class AndroidThemeManager {
                 uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
         } catch (RuntimeException ignored) { }
+        if (name == null || name.isBlank()) name = uri.getLastPathSegment();
         if (name == null || !name.toLowerCase(Locale.ROOT).endsWith(".tme"))
             throw fail(context, "android.theme.error.extension");
 
