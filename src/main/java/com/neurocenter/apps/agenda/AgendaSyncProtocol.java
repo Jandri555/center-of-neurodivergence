@@ -3,6 +3,7 @@ package com.neurocenter.apps.agenda;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import com.neurocenter.core.Lang;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -71,8 +72,7 @@ final class AgendaSyncProtocol {
         // Desktop can be linked to one phone, whereas a phone can link to
         // several PCs. Do not silently attach a second phone to a PC.
         if (!store.knowsPeer(plan.deviceId) && !store.linkedPeers().isEmpty()) {
-            throw new IOException("Este ordenador ya está vinculado a otro móvil. "
-                    + "Desvincúlalo antes de cambiar de teléfono.");
+            throw new IOException(Lang.t("agenda.sync.error.001"));
         }
 
         SyncMessage request = controlMessage("SYNC_REQUEST", store);
@@ -88,7 +88,7 @@ final class AgendaSyncProtocol {
         requireKind(response, "SYNC_RESPONSE");
         requirePeerIdentity(response, store);
         if (response.snapshotMode != plan.snapshotMode) {
-            throw new IOException("La modalidad de sincronización cambió durante el intercambio.");
+            throw new IOException(Lang.t("agenda.sync.error.002"));
         }
         if (response.snapshotMode) {
             // Both devices keep their local live entries. Initial pairing
@@ -113,7 +113,7 @@ final class AgendaSyncProtocol {
         requireKind(complete, "SYNC_COMPLETE");
         requirePeerIdentity(complete, store);
         if (!covers(complete.vectorClock, acknowledgedClock)) {
-            throw new IOException("El otro dispositivo no ha confirmado todas las operaciones recibidas.");
+            throw new IOException(Lang.t("agenda.sync.error.003"));
         }
         store.acknowledgePeer(complete.deviceId, complete.deviceName, complete.vectorClock);
     }
@@ -145,7 +145,7 @@ final class AgendaSyncProtocol {
         requirePeerIdentity(request, store);
         if (!hello.deviceId.equals(request.deviceId)
                 || request.snapshotMode != freshPairing) {
-            throw new IOException("La identidad o modalidad de sincronización inicial no coincide.");
+            throw new IOException(Lang.t("agenda.sync.error.004"));
         }
 
         if (freshPairing) {
@@ -172,7 +172,7 @@ final class AgendaSyncProtocol {
         requireKind(ack, "SYNC_ACK");
         requirePeerIdentity(ack, store);
         if (!covers(ack.vectorClock, responseClock)) {
-            throw new IOException("La confirmación del iniciador no cubre todo el estado enviado.");
+            throw new IOException(Lang.t("agenda.sync.error.005"));
         }
         store.acknowledgePeer(ack.deviceId, ack.deviceName, ack.vectorClock);
 
@@ -198,14 +198,14 @@ final class AgendaSyncProtocol {
         for (SnapshotEntry entry : snapshot) {
             if (entry == null || entry.deviceId == null || entry.entry == null
                     || entry.entry.id == null || entry.vectorClock == null) {
-                throw new IOException("La instantánea inicial contiene una entrada incompleta.");
+                throw new IOException(Lang.t("agenda.sync.error.006"));
             }
             AgendaOperation version = new AgendaOperation(
                     entry.deviceId + ":" + entry.counter, entry.deviceId,
                     entry.counter, entry.lamport, AgendaOperation.UPSERT,
                     entry.entry.id, entry.entry, entry.vectorClock);
             if (!version.isValid()) {
-                throw new IOException("La instantánea inicial contiene un estado causal no válido.");
+                throw new IOException(Lang.t("agenda.sync.error.007"));
             }
             versions.add(version);
         }
@@ -283,7 +283,7 @@ final class AgendaSyncProtocol {
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
                 if (keepAlive.getAsBoolean()) {
-                    throw new IOException("Se interrumpió la sesión de sincronización.", ex);
+                    throw new IOException(Lang.t("agenda.sync.error.008"), ex);
                 }
                 break;
             }
@@ -303,10 +303,10 @@ final class AgendaSyncProtocol {
     private static void requirePeerIdentity(SyncMessage message, AgendaStore localStore)
             throws IOException {
         if (message.deviceId == null || message.deviceId.trim().isEmpty()) {
-            throw new IOException("El dispositivo remoto no comunica su identidad. Actualiza Agenda en ese equipo.");
+            throw new IOException(Lang.t("agenda.sync.error.009"));
         }
         if (message.deviceId.equals(localStore.syncDeviceId())) {
-            throw new IOException("La identidad del dispositivo remoto coincide con la local.");
+            throw new IOException(Lang.t("agenda.sync.error.010"));
         }
         if (message.deviceName == null || message.deviceName.trim().isEmpty()) {
             message.deviceName = "Equipo "
@@ -315,20 +315,20 @@ final class AgendaSyncProtocol {
     }
 
     private static void prepareAutomatically(AgendaStore store) throws IOException {
-        if (store == null) throw new IOException("No hay una agenda disponible para sincronizar.");
+        if (store == null) throw new IOException(Lang.t("agenda.sync.error.011"));
         try {
             // The first actual sync connection initializes its operation
             // baseline. No separate "Prepare synchronization" button.
             store.enableSync();
         } catch (RuntimeException error) {
-            throw new IOException("No se pudo preparar automáticamente la agenda.", error);
+            throw new IOException(Lang.t("agenda.sync.error.012"), error);
         }
     }
 
     private static void send(OutputStream output, SyncMessage message) throws IOException {
         byte[] payload = GSON.toJson(message).getBytes(StandardCharsets.UTF_8);
         if (payload.length < 1 || payload.length > MAX_FRAME_BYTES) {
-            throw new IOException("El lote de sincronización supera el tamaño máximo permitido.");
+            throw new IOException(Lang.t("agenda.sync.error.013"));
         }
 
         DataOutputStream data = new DataOutputStream(output);
@@ -343,11 +343,11 @@ final class AgendaSyncProtocol {
         try {
             length = data.readInt();
         } catch (EOFException ex) {
-            throw new IOException("La conexión se cerró antes de completar la sincronización.", ex);
+            throw new IOException(Lang.t("agenda.sync.error.014"), ex);
         }
 
         if (length < 1 || length > MAX_FRAME_BYTES) {
-            throw new IOException("Tamaño de mensaje de sincronización no válido.");
+            throw new IOException(Lang.t("agenda.sync.error.015"));
         }
 
         byte[] payload = new byte[length];
@@ -357,7 +357,7 @@ final class AgendaSyncProtocol {
             SyncMessage message = GSON.fromJson(
                     new String(payload, StandardCharsets.UTF_8), SyncMessage.class);
             if (message == null || message.protocolVersion != VERSION || message.kind == null) {
-                throw new IOException("Mensaje de sincronización incompatible o incompleto.");
+                throw new IOException(Lang.t("agenda.sync.error.016"));
             }
             if (message.vectorClock == null) message.vectorClock = new LinkedHashMap<>();
             if (message.operations == null) message.operations = new ArrayList<>();
@@ -365,13 +365,13 @@ final class AgendaSyncProtocol {
             if (message.knownPeerIds == null) message.knownPeerIds = new ArrayList<>();
             return message;
         } catch (JsonParseException ex) {
-            throw new IOException("El mensaje de sincronización contiene JSON no válido.", ex);
+            throw new IOException(Lang.t("agenda.sync.error.017"), ex);
         }
     }
 
     private static void requireKind(SyncMessage message, String expected) throws IOException {
         if (!expected.equals(message.kind)) {
-            throw new IOException("Se esperaba " + expected + " y se recibió " + message.kind + ".");
+            throw new IOException(Lang.format("agenda.sync.error.018", expected, message.kind));
         }
     }
 
