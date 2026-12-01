@@ -356,7 +356,8 @@ final class AgendaSyncJournal {
             AgendaOperation latest = winner(byEntry.get(operation.entryId));
             boolean superseded = acknowledgedByAll(operation)
                     && latest != operation
-                    && latest != null;
+                    && latest != null
+                    && acknowledgedByAll(latest);
             if (superseded || fullyAcknowledgedDeletions.contains(operation.entryId)) {
                 removed.add(operation);
             } else {
