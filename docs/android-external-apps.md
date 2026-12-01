@@ -96,6 +96,23 @@ Los permisos no se copian literalmente: Android tiene su propio modelo de seguri
 
 Por tanto, los permisos Android de red, Bluetooth, cámara, ubicación, micrófono y notificaciones se declaran y solicitan en el APK consumidor. Las capacidades Binder solo protegen datos y servicios que pertenecen a NeuroCenter.
 
+## Idioma global (sin permisos)
+
+Las apps Android nativas compatibles con NeuroCenter pueden consultar el
+idioma global seleccionado en **⚙ → Idioma y ajustes** a través del puente
+Binder `INeuroCenterBridge`:
+
+```java
+String code = bridge.getUiLanguageCode(); // GL_ES, EO_EO...
+String bcp47 = bridge.getUiLanguageTag();  // gl-ES, eo...
+```
+
+Ambas consultas son de solo lectura y **no requieren permiso en el
+manifiesto**. El servicio sigue verificando que la llamada procede del
+UID real de un paquete compatible con NeuroCenter, no de un ID suministrado
+por la aplicación. La app selecciona sus propias traducciones según el
+idioma del host. El cambio se aplica al volver a consultar el puente.
+
 ## API Binder para servicios del centro
 
 La biblioteca `neurocenter-api` publica `INeuroCenterBridge` (AIDL) y `NeuroCenterCapabilities`. El servicio del host es un componente explícito:

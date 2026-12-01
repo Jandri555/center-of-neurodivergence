@@ -14,6 +14,7 @@ import android.util.Log;
 import com.neurocenter.api.INeuroCenterBridge;
 import com.neurocenter.api.NeuroCenterCapabilities;
 import com.neurocenter.api.NeuroCenterAppContract;
+import com.neurocenter.api.NeuroCenterLocale;
 import com.neurocenter.core.AndroidCredentialVault;
 import com.neurocenter.core.AndroidExternalApps;
 import com.neurocenter.core.NeuroCenterCapabilityStore;
@@ -44,6 +45,19 @@ public final class NeuroCenterBridgeService extends Service {
         @Override
         public String getAppId() {
             return caller().appId;
+        }
+
+        /** Public presentation settings; caller identity is still verified. */
+        @Override
+        public String getUiLanguageCode() {
+            caller();
+            return NeuroCenterLocale.code(NeuroCenterBridgeService.this);
+        }
+
+        @Override
+        public String getUiLanguageTag() {
+            caller();
+            return NeuroCenterLocale.current(NeuroCenterBridgeService.this).toLanguageTag();
         }
 
         @Override

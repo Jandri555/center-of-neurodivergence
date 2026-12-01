@@ -173,7 +173,13 @@ aislado pueden consultar sin permisos:
 ```
 
 La respuesta de `onHostResponse("ui.language", ...)` incluye
-`languageCode` (`GL_ES`) y `languageTag` (`gl-ES`). El anfitrión también
+`languageCode` (`GL_ES`) y `languageTag` (`gl-ES`).
+Las aplicaciones **APK nativas** compatibles pueden consultar esas mismas
+propiedades mediante el puente Binder `INeuroCenterBridge` usando
+`getUiLanguageCode()` y `getUiLanguageTag()`, también sin permiso especial.
+El anfitrión sigue verificando la identidad y firma de la aplicación.
+
+El anfitrión también
 puede traducir directamente los campos `titleKey`, `textKey` y
 `labelKey` de la interfaz JSON con los archivos `lang/XX_YY.lang`
 **propios de cada .ncapp**, sin dar acceso al proceso aislado a los

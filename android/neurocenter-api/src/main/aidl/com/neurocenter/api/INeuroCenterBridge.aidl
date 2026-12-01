@@ -30,4 +30,10 @@ interface INeuroCenterBridge {
 
     /** Requires credentials.access. */
     void deleteCredential(String key);
+
+    /** Public, read-only host language for compatible APK apps. No permission required. */
+    String getUiLanguageCode();
+
+    /** BCP 47 tag of the host-selected language (for date and number formatting). */
+    String getUiLanguageTag();
 }
