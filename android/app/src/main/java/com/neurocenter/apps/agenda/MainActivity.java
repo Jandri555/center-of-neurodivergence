@@ -291,6 +291,10 @@ public final class MainActivity extends Activity {
                     getSharedPreferences(NeuroCenterLocale.PREFERENCES, MODE_PRIVATE)
                             .edit().putString(NeuroCenterLocale.LANGUAGE, value.code()).commit();
                     AndroidLang.reload();
+                    if (BluetoothSyncService.isRunning()) {
+                        startService(new Intent(this, BluetoothSyncService.class)
+                                .setAction(BluetoothSyncService.ACTION_LANGUAGE_CHANGED));
+                    }
                     // Recreate host screens and open .ncapp sessions with
                     // the newly selected locale; no Android process restart.
                     recreate();
