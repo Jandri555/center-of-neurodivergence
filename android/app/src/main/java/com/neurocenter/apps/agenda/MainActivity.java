@@ -111,7 +111,7 @@ public final class MainActivity extends Activity {
         public void onReceive(Context context, Intent intent) {
             if (BluetoothSyncService.ACTION_STATUS.equals(intent.getAction())) {
                 String status = intent.getStringExtra(BluetoothSyncService.EXTRA_STATUS);
-                if (status != null && syncStatus != null) syncStatus.setText(status);
+                if (status != null && syncStatus != null) syncStatus.setText(AndroidLang.tr(MainActivity.this, status));
                 updateBluetoothControls(intent.getBooleanExtra(
                         BluetoothSyncService.EXTRA_ACTIVE, false));
                 updateLinkedDevices();
@@ -928,11 +928,13 @@ public final class MainActivity extends Activity {
 
         if (calendarView) {
             pageTitle.setText(month.getMonth().getDisplayName(
-                    java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag(AndroidLang.tr(MainActivity.this, "es-ES")))
-                    + AndroidLang.tr(MainActivity.this, " de ") + month.getYear());
+                    java.time.format.TextStyle.FULL, AndroidLang.locale(this))
+                    + AndroidLang.t(this, "android.calendar.yearConnector") + month.getYear());
             content.addView(buildCalendar());
             TextView selectedHeading = text(
-                    selectedDate.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", java.util.Locale.forLanguageTag("es-ES"))),
+                    selectedDate.format(DateTimeFormatter.ofPattern(
+                            AndroidLang.t(this, "android.calendar.longDatePattern"),
+                            AndroidLang.locale(this))),
                     18, true);
             selectedHeading.setPadding(0, dp(18), 0, dp(10));
             content.addView(selectedHeading);
@@ -973,7 +975,7 @@ public final class MainActivity extends Activity {
 
         GridLayout grid = new GridLayout(this);
         grid.setColumnCount(7);
-        String[] weekdays = {"L", "M", "X", "J", "V", "S", "D"};
+        String[] weekdays = AndroidLang.t(this, "android.calendar.weekdays").split(",", -1);
         for (String day : weekdays) {
             TextView label = text(day, 13, true);
             label.setGravity(Gravity.CENTER);
@@ -1038,7 +1040,8 @@ public final class MainActivity extends Activity {
         cardParams.bottomMargin = dp(8);
         card.setLayoutParams(cardParams);
 
-        String kind = entry.isEvent() ? "EVENTO" : "TAREA";
+        String kind = entry.isEvent()
+                ? AndroidLang.tr(this, "EVENTO") : AndroidLang.tr(this, "TAREA");
         TextView kindLabel = text(kind + " · " + AgendaDateFormat.displayStored(entry.date)
                 + (entry.time == null || entry.time.trim().isEmpty() ? "" : " · " + entry.time), 12, true);
         card.addView(kindLabel);
@@ -1235,7 +1238,7 @@ public final class MainActivity extends Activity {
         bluetoothReceiverRegistered = true;
         updateBluetoothControls(BluetoothSyncService.isRunning());
         if (BluetoothSyncService.isRunning() && syncStatus != null) {
-            syncStatus.setText(BluetoothSyncService.currentStatus());
+            syncStatus.setText(AndroidLang.tr(this, BluetoothSyncService.currentStatus()));
         }
     }
 
@@ -1278,17 +1281,17 @@ public final class MainActivity extends Activity {
             return;
         }
 
-        StringBuilder status = new StringBuilder("Equipos vinculados (")
+        StringBuilder status = new StringBuilder(AndroidLang.t(this, "android.devices.countPrefix"))
                 .append(peers.size()).append("):");
         for (AgendaSyncJournal.PeerInfo peer : peers) {
             int pending = peer.pendingOperations;
             status.append("\n• ")
                     .append(safe(peer.deviceName))
                     .append(pending == 0
-                            ? " — al día"
+                            ? AndroidLang.tr(this, " — al día")
                             : " — " + pending + (pending == 1
-                                    ? " operación pendiente"
-                                    : " operaciones pendientes"));
+                                    ? AndroidLang.tr(this, " operación pendiente")
+                                    : AndroidLang.tr(this, " operaciones pendientes")));
         }
         linkedDevicesStatus.setText(status.toString());
     }
@@ -1321,7 +1324,7 @@ public final class MainActivity extends Activity {
     private void showLinkedDeviceDetails(AgendaSyncJournal.PeerInfo peer) {
         String name = peer.deviceName == null || peer.deviceName.isBlank()
                 ? peer.deviceId : peer.deviceName;
-        String lastSeen = peer.lastSeenAt == 0 ? "Sin datos"
+        String lastSeen = peer.lastSeenAt == 0 ? AndroidLang.t(this, "android.devices.noData")
                 : java.text.DateFormat.getDateTimeInstance().format(
                         new java.util.Date(peer.lastSeenAt));
         new AlertDialog.Builder(this)
