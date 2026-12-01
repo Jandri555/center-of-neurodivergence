@@ -155,7 +155,7 @@ public final class MainWindow extends JFrame {
                 externalClassLoaders.put(loaded.app().id(), loaded.classLoader());
             }
         } catch (Exception ex) {
-            loadErrors.add("No se pudo abrir el registro de aplicaciones (apps.db): " + ex.getMessage());
+            loadErrors.add(Lang.t("window.201") + ex.getMessage());
         }
 
         buildUi();
@@ -214,10 +214,10 @@ public final class MainWindow extends JFrame {
         try {
             String id = app.id();
             String name = app.name();
-            if (id == null || id.isBlank()) throw new IllegalArgumentException("el id está vacío");
-            if (name == null || name.isBlank()) throw new IllegalArgumentException("el nombre está vacío");
+            if (id == null || id.isBlank()) throw new IllegalArgumentException(Lang.t("window.202"));
+            if (name == null || name.isBlank()) throw new IllegalArgumentException(Lang.t("window.203"));
             if (apps.containsKey(id)) {
-                loadErrors.add("Hay dos apps con el id «" + id + "»: se ignora «" + name + "».");
+                loadErrors.add(Lang.t("window.204") + id + Lang.t("window.205") + name + "».");
                 return;
             }
             apps.put(id, app);
@@ -231,7 +231,7 @@ public final class MainWindow extends JFrame {
     }
 
     private void showLoadErrors() {
-        StringBuilder sb = new StringBuilder("Algunos apps no se han podido cargar:\n");
+        StringBuilder sb = new StringBuilder(Lang.t("window.206"));
         for (String e : loadErrors) sb.append("\n• ").append(e);
         JOptionPane.showMessageDialog(this, sb.toString(), AppInfo.NAME, JOptionPane.WARNING_MESSAGE);
     }
@@ -242,7 +242,7 @@ public final class MainWindow extends JFrame {
      */
     private void initializeTrayIcon() {
         if (!SystemTray.isSupported()) {
-            System.err.println("El sistema no admite iconos de bandeja.");
+            System.err.println(Lang.t("window.207"));
             return;
         }
 
@@ -272,7 +272,7 @@ public final class MainWindow extends JFrame {
             trayIcon = candidate;
         } catch (AWTException | RuntimeException ex) {
             trayIcon = null;
-            System.err.println("No se pudo añadir el icono al área de notificación: " + ex.getMessage());
+            System.err.println(Lang.t("window.208") + ex.getMessage());
         }
     }
 
@@ -293,10 +293,10 @@ public final class MainWindow extends JFrame {
             try {
                 int updated = WindowsShortcutManager.refresh(customIcon);
                 if (updated > 0) {
-                    System.out.println("Icono de NeuroCenter actualizado en " + updated + " accesos directos.");
+                    System.out.println(Lang.t("window.209") + updated + Lang.t("window.210"));
                 }
             } catch (Exception ex) {
-                System.err.println("No se pudieron actualizar los accesos directos de NeuroCenter: "
+                System.err.println(Lang.t("window.211")
                         + ex.getMessage());
             }
         }, "windows-shortcut-icon-refresh");
@@ -338,8 +338,8 @@ public final class MainWindow extends JFrame {
         if (trayIcon == null) {
             setExtendedState(getExtendedState() | Frame.ICONIFIED);
             JOptionPane.showMessageDialog(this,
-                    "No se ha podido crear el icono del área de notificación. "
-                            + "La ventana se ha minimizado a la barra de tareas.",
+                    Lang.t("window.212")
+                            + Lang.t("window.213"),
                     AppInfo.NAME, JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -722,7 +722,7 @@ public final class MainWindow extends JFrame {
         pluginEvents.publish(new PluginManager.ApplicationStartedEvent(session.id, session.app.name()));
         try {
             JComponent panel = session.app.createPanel(session.context);
-            if (panel == null) throw new IllegalStateException("createPanel devolvió null");
+            if (panel == null) throw new IllegalStateException(Lang.t("window.214"));
             setAppPanel(session, panel);
         } catch (Throwable t) {
             setAppPanel(session, errorPanel(session.app, t));
@@ -1359,7 +1359,7 @@ public final class MainWindow extends JFrame {
         try {
             List<AppRegistry.AppRecord> installed = appRegistry.listApps();
             if (installed.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "No hay aplicaciones externas instaladas.");
+                JOptionPane.showMessageDialog(this, Lang.t("window.215"));
                 return;
             }
 
@@ -1367,7 +1367,7 @@ public final class MainWindow extends JFrame {
             rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
             rows.setBorder(new EmptyBorder(8, 12, 8, 12));
 
-            JLabel heading = new JLabel("Inicio automático de las aplicaciones instaladas");
+            JLabel heading = new JLabel(Lang.t("window.216"));
             heading.setFont(heading.getFont().deriveFont(Font.BOLD));
             heading.setAlignmentX(Component.LEFT_ALIGNMENT);
             rows.add(heading);
@@ -1382,7 +1382,7 @@ public final class MainWindow extends JFrame {
                 line.add(label, BorderLayout.CENTER);
 
                 javax.swing.JComboBox<String> choice =
-                        new javax.swing.JComboBox<>(new String[]{"No", "Sí", "Retrasado (15 segundos)"});
+                        new javax.swing.JComboBox<>(new String[]{Lang.t("window.217"), Lang.t("window.218"), Lang.t("window.219")});
                 choice.setSelectedIndex(switch (installedApp.startupMode()) {
                     case NO -> 0;
                     case YES -> 1;
@@ -1395,10 +1395,10 @@ public final class MainWindow extends JFrame {
                 selectors.put(installedApp.id(), choice);
             }
             rows.add(Box.createVerticalStrut(12));
-            JLabel help = new JLabel("Retrasado: inicia tras 15 segundos, sin abrir su pantalla.");
+            JLabel help = new JLabel(Lang.t("window.220"));
             help.setAlignmentX(Component.LEFT_ALIGNMENT);
             rows.add(help);
-            JLabel when = new JLabel("Los cambios se aplicarán al volver a iniciar NeuroCenter.");
+            JLabel when = new JLabel(Lang.t("window.221"));
             when.setAlignmentX(Component.LEFT_ALIGNMENT);
             rows.add(when);
 
@@ -1420,10 +1420,10 @@ public final class MainWindow extends JFrame {
             }
             appRegistry.setStartupModes(updated);
             JOptionPane.showMessageDialog(this,
-                    "Preferencias de inicio automático guardadas. Se aplicarán al próximo inicio.");
+                    Lang.t("window.222"));
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this,
-                    "No se pudo configurar el inicio automático: " + ex.getMessage(),
+                    Lang.t("window.223") + ex.getMessage(),
                     Lang.t("window.086"), JOptionPane.ERROR_MESSAGE);
         }
     }
@@ -1432,27 +1432,27 @@ public final class MainWindow extends JFrame {
         try {
             List<AppRegistry.AppRecord> installed = appRegistry.listApps();
             if (installed.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "No hay apps externas instaladas.");
+                JOptionPane.showMessageDialog(this, Lang.t("window.224"));
                 return;
             }
 
             AppRegistry.AppRecord selected = (AppRegistry.AppRecord) JOptionPane.showInputDialog(
-                    this, "Selecciona la aplicación cuyos permisos quieres configurar:",
-                    "Permisos de aplicaciones", JOptionPane.QUESTION_MESSAGE, null,
+                    this, Lang.t("window.225"),
+                    Lang.t("window.226"), JOptionPane.QUESTION_MESSAGE, null,
                     installed.toArray(AppRegistry.AppRecord[]::new), installed.get(0));
             if (selected == null) return;
 
             Set<String> declared = appRegistry.declaredPermissions(selected.id());
             JPanel options = new JPanel();
             options.setLayout(new BoxLayout(options, BoxLayout.Y_AXIS));
-            options.add(new JLabel("Permisos para «" + selected.name() + "»:"));
+            options.add(new JLabel(Lang.t("window.227") + selected.name() + "»:"));
             options.add(Box.createVerticalStrut(8));
 
             Map<String, javax.swing.JComboBox<String>> controls = new LinkedHashMap<>();
             for (NeuroCenterSecurity.AppPermission permission : NeuroCenterSecurity.supportedPermissions()) {
                 if (!declared.contains(permission.id())) continue;
                 Boolean decision = appRegistry.storedDecision(selected.id(), permission.id());
-                String[] choices = {"Preguntar", "Permitir siempre", "Denegar siempre"};
+                String[] choices = {Lang.t("window.228"), Lang.t("window.229"), Lang.t("window.230")};
                 javax.swing.JComboBox<String> choice = new javax.swing.JComboBox<>(choices);
                 choice.setSelectedIndex(decision == null ? 0 : decision ? 1 : 2);
                 controls.put(permission.id(), choice);
@@ -1465,10 +1465,10 @@ public final class MainWindow extends JFrame {
                 description.setAlignmentX(Component.LEFT_ALIGNMENT);
                 options.add(description);
             }
-            if (controls.isEmpty()) options.add(new JLabel("Esta aplicación no declara permisos."));
+            if (controls.isEmpty()) options.add(new JLabel(Lang.t("window.231")));
 
             int answer = JOptionPane.showConfirmDialog(this, options,
-                    "Permisos de «" + selected.name() + "»",
+                    Lang.t("window.232") + selected.name() + "»",
                     JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
             if (answer != JOptionPane.OK_OPTION) return;
 
@@ -1479,10 +1479,10 @@ public final class MainWindow extends JFrame {
             }
             if (apps.containsKey(selected.id()) && permissionPrompts != null)
                 permissionPrompts.refreshPolicy(apps.get(selected.id()), selected.jarFilename());
-            JOptionPane.showMessageDialog(this, "Permisos guardados. Se aplican inmediatamente.");
+            JOptionPane.showMessageDialog(this, Lang.t("window.233"));
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this,
-                    "No se pudieron guardar los permisos: " + ex.getMessage(),
+                    Lang.t("window.234") + ex.getMessage(),
                     Lang.t("window.086"), JOptionPane.ERROR_MESSAGE);
         }
     }
@@ -1492,11 +1492,11 @@ public final class MainWindow extends JFrame {
         try {
             List<AppRegistry.AppRecord> installed = appRegistry.listApps();
             if (installed.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "No hay apps externas instaladas.");
+                JOptionPane.showMessageDialog(this, Lang.t("window.224"));
                 return;
             }
             AppRegistry.AppRecord selected = (AppRegistry.AppRecord) JOptionPane.showInputDialog(
-                    this, "Selecciona la aplicación que quieres desinstalar:", Lang.t("window.076"),
+                    this, Lang.t("window.235"), Lang.t("window.076"),
                     JOptionPane.WARNING_MESSAGE, null,
                     installed.toArray(AppRegistry.AppRecord[]::new), installed.get(0));
             if (selected == null) return;
@@ -1505,29 +1505,29 @@ public final class MainWindow extends JFrame {
             AppSession running = appSessions.get(selected.id());
             if (running != null && running.closing) {
                 JOptionPane.showMessageDialog(this,
-                        "Esta aplicación todavía está cerrándose. Inténtalo de nuevo cuando termine.",
+                        Lang.t("window.236"),
                         Lang.t("window.076"), JOptionPane.WARNING_MESSAGE);
                 return;
             }
             boolean unsaved = running != null && hasUnsavedChanges(running.app);
-            String message = "¿Desinstalar «" + selected.name() + "» ahora?\n\n"
-                    + "Se cerrará únicamente esta aplicación si está abierta y desaparecerá "
-                    + "de Inicio inmediatamente.\n"
-                    + "NeuroCenter y las demás apps seguirán funcionando.\n"
-                    + "Se revocarán los permisos de la app; su carpeta de datos se conservará."
-                    + (unsaved ? "\n\nATENCIÓN: la aplicación declara cambios sin guardar." : "");
+            String message = Lang.t("window.237") + selected.name() + Lang.t("window.238")
+                    + Lang.t("window.239")
+                    + Lang.t("window.240")
+                    + Lang.t("window.241")
+                    + Lang.t("window.242")
+                    + (unsaved ? Lang.t("window.243") : "");
             if (JOptionPane.showConfirmDialog(this, message,
                     Lang.t("window.070"), JOptionPane.YES_NO_OPTION,
                     JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) return;
 
             if (running != null) {
-                statusLabel.setText("Desinstalando " + selected.name() + "…");
+                statusLabel.setText(Lang.t("window.244") + selected.name() + "…");
                 closeApp(running, () -> finishUninstallExternalApp(selected));
             } else {
                 finishUninstallExternalApp(selected);
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "No se pudo gestionar la app: " + ex.getMessage(),
+            JOptionPane.showMessageDialog(this, Lang.t("window.245") + ex.getMessage(),
                     Lang.t("window.086"), JOptionPane.ERROR_MESSAGE);
         }
     }
@@ -1541,9 +1541,9 @@ public final class MainWindow extends JFrame {
             // If the transaction fails, the old app remains available to reopen.
             appRegistry.removeByFilename(selected.jarFilename());
         } catch (Exception failure) {
-            JOptionPane.showMessageDialog(this, "No se pudo completar la desinstalación:\n"
-                    + failure.getMessage() + "\nLa aplicación sigue instalada.",
-                    "Error de desinstalación", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, Lang.t("window.246")
+                    + failure.getMessage() + Lang.t("window.247"),
+                    Lang.t("window.248"), JOptionPane.ERROR_MESSAGE);
             return;
         }
 
@@ -1554,7 +1554,7 @@ public final class MainWindow extends JFrame {
             try {
                 loader.close();
             } catch (IOException closeFailure) {
-                System.err.println("No se pudo liberar el archivo de la app: " + closeFailure);
+                System.err.println(Lang.t("window.249") + closeFailure);
             }
         }
         NeuroCenterSecurity.unregisterExternalApp(archive);
@@ -1574,29 +1574,29 @@ public final class MainWindow extends JFrame {
 
         if (!pendingCleanup) {
             JOptionPane.showMessageDialog(this,
-                    "«" + selected.name() + "» se ha desinstalado.\n"
-                            + "No necesitas reiniciar NeuroCenter.",
-                    "Desinstalación completada", JOptionPane.INFORMATION_MESSAGE);
+                    "«" + selected.name() + Lang.t("window.250")
+                            + Lang.t("window.251"),
+                    Lang.t("window.252"), JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
         if (!cleanupScheduled) {
             JOptionPane.showMessageDialog(this,
-                    "La aplicación ya se ha retirado de NeuroCenter, pero Windows mantiene "
-                            + "bloqueado su archivo:\n" + archive
-                            + "\n\nNo se pudo programar su borrado automático. "
-                            + "Podrás eliminarlo manualmente después de cerrar NeuroCenter.",
-                    "Archivo pendiente de eliminar", JOptionPane.WARNING_MESSAGE);
+                    Lang.t("window.253")
+                            + Lang.t("window.254") + archive
+                            + Lang.t("window.255")
+                            + Lang.t("window.256"),
+                    Lang.t("window.257"), JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        Object[] options = {"Reiniciar NeuroCenter", "Más tarde"};
+        Object[] options = {Lang.t("window.258"), Lang.t("window.259")};
         int answer = JOptionPane.showOptionDialog(this,
-                "«" + selected.name() + "» ya está desinstalada y no aparece en Inicio.\n"
-                        + "Windows mantiene bloqueado el archivo antiguo.\n"
-                        + "Está programado para eliminarse al próximo inicio de NeuroCenter.\n\n"
-                        + "¿Quieres reiniciar NeuroCenter ahora para completar la limpieza?",
-                "Limpieza pendiente", JOptionPane.DEFAULT_OPTION,
+                "«" + selected.name() + Lang.t("window.260")
+                        + Lang.t("window.261")
+                        + Lang.t("window.262")
+                        + Lang.t("window.263"),
+                Lang.t("window.264"), JOptionPane.DEFAULT_OPTION,
                 JOptionPane.QUESTION_MESSAGE, null, options, options[1]);
         if (answer == 0) restartNeuroCenter();
     }
@@ -1615,9 +1615,9 @@ public final class MainWindow extends JFrame {
         }
         if (launcher.isBlank() || !Files.isRegularFile(Path.of(launcher))) {
             JOptionPane.showMessageDialog(this,
-                    "No se ha podido identificar el ejecutable instalado.\n"
-                            + "Cierra NeuroCenter y vuelve a abrirlo manualmente para terminar la limpieza.",
-                    "Reinicio no disponible", JOptionPane.WARNING_MESSAGE);
+                    Lang.t("window.265")
+                            + Lang.t("window.266"),
+                    Lang.t("window.267"), JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -1634,9 +1634,9 @@ public final class MainWindow extends JFrame {
             shutdown();
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this,
-                    "No se pudo preparar el reinicio automático:\n" + ex.getMessage()
-                            + "\n\nPuedes cerrar y abrir NeuroCenter manualmente.",
-                    "Error al reiniciar", JOptionPane.WARNING_MESSAGE);
+                    Lang.t("window.268") + ex.getMessage()
+                            + Lang.t("window.269"),
+                    Lang.t("window.270"), JOptionPane.WARNING_MESSAGE);
         }
     }
 
@@ -1727,7 +1727,7 @@ public final class MainWindow extends JFrame {
          */
         private void requireCredentialPermission() {
             if (externalAppIds.contains(app.id()) && !hasPermission("credentials.access"))
-                throw new SecurityException("La app no tiene el permiso credentials.access.");
+                throw new SecurityException(Lang.t("window.271"));
         }
 
         @Override public void saveSecret(String key, char[] secret) {
@@ -1761,7 +1761,7 @@ public final class MainWindow extends JFrame {
             if (uri == null || uri.getHost() == null
                     || (!"http".equalsIgnoreCase(uri.getScheme())
                     && !"https".equalsIgnoreCase(uri.getScheme()))) {
-                throw new IllegalArgumentException("Solo se pueden abrir enlaces HTTP o HTTPS.");
+                throw new IllegalArgumentException(Lang.t("window.272"));
             }
 
             // La integración con el navegador pertenece al host de confianza.
@@ -1769,16 +1769,16 @@ public final class MainWindow extends JFrame {
             AccessController.doPrivileged((PrivilegedAction<Void>) () -> {
                 try {
                     if (!Desktop.isDesktopSupported()) {
-                        throw new IllegalStateException("Este sistema no permite abrir el navegador desde NeuroCenter.");
+                        throw new IllegalStateException(Lang.t("window.273"));
                     }
                     Desktop desktop = Desktop.getDesktop();
                     if (!desktop.isSupported(Desktop.Action.BROWSE)) {
-                        throw new IllegalStateException("No hay un navegador predeterminado disponible.");
+                        throw new IllegalStateException(Lang.t("window.274"));
                     }
                     desktop.browse(uri);
                     return null;
                 } catch (IOException error) {
-                    throw new UncheckedIOException("No se pudo abrir el enlace.", error);
+                    throw new UncheckedIOException(Lang.t("window.275"), error);
                 }
             });
         }
