@@ -26,7 +26,8 @@ public final class PlatformCompatibility {
 
             String supported = desktop && mobile ? Lang.t("platform.both")
                      : desktop ? Lang.t("platform.desktop") : mobile ? Lang.t("platform.mobile") : Lang.t("platform.none");
-            throw new IOException(Lang.format("platform.incompatible", platform.label(), packageDescription, supported));
+            throw new IOException(Lang.format("platform.incompatible", platform == NeuroPlatform.DESKTOP
+                    ? Lang.t("platform.desktop") : Lang.t("platform.mobile"), packageDescription, supported));
         }
     }
 
