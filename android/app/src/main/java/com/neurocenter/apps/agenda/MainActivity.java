@@ -274,6 +274,15 @@ public final class MainActivity extends Activity {
     }
 
     /** General settings expose both global language and the shared desktop .tme format. */
+    /** Repaint the host without destroying active .ncapp processes or USB sessions. */
+    private void refreshThemeAppearance() {
+        boolean reopenAgenda = showingAgenda;
+        agendaScreen = null;
+        buildHostScreen();
+        if (reopenAgenda) showAgenda();
+        MobileAppShortcuts.refresh(this);
+    }
+
     private void showSettings() {
         String[] options = {
                 AndroidLang.t(this, "android.settings.language"),
@@ -304,8 +313,7 @@ public final class MainActivity extends Activity {
                     dialog.dismiss();
                     try {
                         AndroidThemeManager.select(this, themes.get(index).id());
-                        MobileAppShortcuts.refresh(this);
-                        recreate();
+                        refreshThemeAppearance();
                     } catch (IOException error) {
                         showThemeError(error);
                     }
@@ -347,10 +355,9 @@ public final class MainActivity extends Activity {
                             .setPositiveButton(AndroidLang.t(this, "mobile.a089"), (d, w) -> {
                                 try {
                                     AndroidThemeManager.uninstall(this, theme.id());
-                                    MobileAppShortcuts.refresh(this);
                                     Toast.makeText(this, AndroidLang.t(this, "android.theme.deleted"),
                                             Toast.LENGTH_SHORT).show();
-                                    recreate();
+                                    refreshThemeAppearance();
                                 } catch (IOException error) { showThemeError(error); }
                             })
                             .show();
@@ -1744,10 +1751,9 @@ public final class MainActivity extends Activity {
             try {
                 String id = AndroidThemeManager.install(this, data.getData());
                 AndroidThemeManager.select(this, id);
-                MobileAppShortcuts.refresh(this);
                 Toast.makeText(this, AndroidLang.format(this, "android.theme.installed",
                         AndroidThemeManager.current(this).name()), Toast.LENGTH_LONG).show();
-                recreate();
+                refreshThemeAppearance();
             } catch (IOException | RuntimeException error) {
                 showThemeError(error);
             }
