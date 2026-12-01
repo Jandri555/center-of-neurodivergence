@@ -89,7 +89,7 @@ public final class NeuroCenterCapabilityStore implements Closeable {
             for (String id : capabilityIds) {
                 if (!NeuroCenterCapabilities.isSupported(id)
                         || !AndroidExternalApps.declaredCapabilities(context, packageName).contains(id)) {
-                    throw new IllegalArgumentException("Capacidad no reconocida: " + id);
+                    throw new IllegalArgumentException("mobile.capability.error.001|" + id);
                 }
                 safe.add(id);
             }
@@ -128,7 +128,7 @@ public final class NeuroCenterCapabilityStore implements Closeable {
                                          String capability, Boolean allow) {
         validateIdentity(packageName, signer);
         if (!AndroidExternalApps.declaredCapabilities(context, packageName).contains(capability))
-            throw new SecurityException("Capacidad no declarada: " + capability);
+            throw new SecurityException("mobile.capability.error.002|" + capability);
         oneTimeGrants.remove(onceKey(packageName, signer, capability));
         if (allow == null) {
             db.delete("app_capabilities",
@@ -178,7 +178,7 @@ public final class NeuroCenterCapabilityStore implements Closeable {
         validatePackageName(packageName);
         if (signingDigest == null || signingDigest.length() > 512
                 || !signingDigest.matches("[a-f0-9]{64}(,[a-f0-9]{64})*")) {
-            throw new IllegalArgumentException("Huella de firma Android no válida.");
+            throw new IllegalArgumentException("mobile.capability.error.003");
         }
     }
 
@@ -186,7 +186,7 @@ public final class NeuroCenterCapabilityStore implements Closeable {
         if (packageName == null
                 || !packageName.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
                 || packageName.length() > 255) {
-            throw new IllegalArgumentException("Nombre de paquete Android no válido.");
+            throw new IllegalArgumentException("mobile.capability.error.004");
         }
     }
 
