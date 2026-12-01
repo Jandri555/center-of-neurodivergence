@@ -19,7 +19,7 @@ final class WindowsIconFile {
 
     static Path write(Path png, Path destination) throws IOException {
         BufferedImage source = ImageIO.read(png.toFile());
-        if (source == null) throw new IOException("El icono personalizado no es una imagen válida.");
+        if (source == null) throw new IOException(Lang.t("windows.icon.error.001"));
 
         BufferedImage canvas = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = canvas.createGraphics();
@@ -38,7 +38,7 @@ final class WindowsIconFile {
 
         ByteArrayOutputStream pngBytes = new ByteArrayOutputStream();
         if (!ImageIO.write(canvas, "png", pngBytes)) {
-            throw new IOException("No se pudo codificar el icono para Windows.");
+            throw new IOException(Lang.t("windows.icon.error.002"));
         }
 
         Path parent = destination.toAbsolutePath().getParent();
