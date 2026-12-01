@@ -1,4 +1,4 @@
-# Idiomas de NeuroCenter (escritorio)
+# Idiomas de NeuroCenter (escritorio y Android)
 
 ## Ubicaciones
 
@@ -138,31 +138,53 @@ apps hayan escrito directamente en su código.
 El cambio de idioma requiere reiniciar Neurocenter, igual que antes,
 para que se reconstruyan correctamente las ventanas de las apps.
 
-### Compatibilidad de Android
+### Android: cuatro idiomas integrados y selector global
 
-`NeuroMobileContext` publica también `uiLocale()` y `languageCode()`
-para implementaciones móviles con contexto. Para las aplicaciones Java 21
-que se ejecutan en el proceso aislado y devuelven JSON declarativo, el
-anfitrión permite consultar su idioma actual con una petición pública:
+El APK incorpora los mismos archivos `lang/ES_ES.lang`, `EN_US.lang`,
+`GL_ES.lang` y `EO_EO.lang` que el escritorio. Añade traducciones de
+la interfaz Android desde `mobile-lang/XX_YY.lang`. Los cuatro catálogos
+se validan durante la compilación.
+
+En la barra superior del APK, pulsa **⚙ → Idioma y ajustes**. Elige:
+
+- **Automático (idioma del sistema)**, o cualquiera de los cuatro idiomas
+  integrados: español, inglés, gallego o esperanto.
+- Un idioma adicional importado con **Importar idioma (.lang)** desde
+  el selector de archivos de Android.
+
+El selector se aplica globalmente a Inicio, Agenda, permisos, avisos,
+Bluetooth, tarjetas y vistas multidioma de apps. Se guarda en las
+preferencias del anfitrión y la pantalla se reconstruye al cambiarlo,
+**sin reiniciar Android**. Si no está disponible el idioma solicitado,
+se utiliza esperanto.
+
+Los archivos importados se guardan en la carpeta privada del APK:
+`files/lang/XX_YY.lang` (no usan el AppData de Windows). Para traducir
+una interfaz móvil específica puedes definir claves `mobile.*` y
+`android.*`, además de las claves comunes del centro. Los archivos
+externos también pueden sobrescribir traducciones integradas.
+
+**Aplicaciones multidioma Android:** `NeuroMobileContext` comparte
+`uiLocale()` y `languageCode()`. Las `.ncapp` ejecutadas en HotSpot
+aislado pueden consultar sin permisos:
 
 ```json
 {"hostRequest":{"capability":"ui.language","operation":"get"}}
 ```
 
-La respuesta de `onHostResponse("ui.language", ...)` contiene los campos
-`languageCode` (por ejemplo `GL_ES`) y `languageTag` (por ejemplo
-`gl-ES`). **No requiere permiso ni declaración en el manifiesto**, puesto
-que es información de presentación, no acceso a datos privados.
+La respuesta de `onHostResponse("ui.language", ...)` incluye
+`languageCode` (`GL_ES`) y `languageTag` (`gl-ES`). El anfitrión también
+puede traducir directamente los campos `titleKey`, `textKey` y
+`labelKey` de la interfaz JSON con los archivos `lang/XX_YY.lang`
+**propios de cada .ncapp**, sin dar acceso al proceso aislado a los
+archivos privados del anfitrión.
 
-El selector manual de idiomas del centro **todavía es una función de
-escritorio**: en Android se obtiene por ahora el idioma de visualización
-del sistema, o una preferencia global del anfitrión si está definida.
-La localización completa de la interfaz del APK y su selector manual
-siguen pendientes. El cargador de archivos `.lang` descrito arriba es
-el de escritorio.
+La función del escritorio que muestra el inglés al mantener el cursor
+cinco segundos sobre un botón en esperanto no se ha trasladado a los
+controles táctiles de Android.
 
 ---
 
-**Ámbito actual:** este cargador corresponde al NeuroCenter de escritorio,
-cuyo ejecutable incorpora el JAR. Android usa un APK y no puede acceder
-al AppData de Windows.
+**Ámbito de los directorios:** Windows utiliza AppData; Android usa su
+almacenamiento privado y permite importar archivos `.lang` desde la
+interfaz. Los ajustes se guardan por separado en cada dispositivo.

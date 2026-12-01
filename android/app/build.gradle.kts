@@ -25,8 +25,8 @@ android {
         targetSdk = 36
         // El JRE de OpenJDK 21 incluido actualmente es para ARM64.
         ndk.abiFilters += "arm64-v8a"
-        versionCode = 36
-        versionName = "1.7.6"
+        versionCode = 37
+        versionName = "1.7.7"
     }
 
     buildFeatures {
@@ -101,6 +101,50 @@ android {
         }
     }
 }
+
+// Validate both the core language catalogs and the Android-only overlays
+// before packaging any APK. Every bundled language must provide the same keys.
+val verifyAndroidLanguages by tasks.registering {
+    group = "verification"
+    description = "Checks Spanish, English, Galician and Esperanto .lang catalogs"
+    doLast {
+        val locales = listOf("ES_ES", "EN_US", "GL_ES", "EO_EO")
+        fun load(file: java.io.File): java.util.Properties {
+            check(file.isFile) { "Missing bundled language: ${file.path}" }
+            val props = java.util.Properties()
+            file.reader(Charsets.UTF_8).use { props.load(it) }
+            return props
+        }
+        val core = locales.associateWith { lang ->
+            load(file("../../src/main/resources/lang/$lang.lang"))
+        }
+        val mobile = locales.associateWith { lang ->
+            load(file("src/main/assets/mobile-lang/$lang.lang"))
+        }
+        val expectedCore = core.getValue("ES_ES").stringPropertyNames()
+        val expectedMobile = mobile.getValue("ES_ES").stringPropertyNames()
+        check(expectedCore.size > 400) { "Core language files unexpectedly incomplete" }
+        check(expectedMobile.size > 240) { "Android language files unexpectedly incomplete" }
+        for (locale in locales) {
+            for ((type, bundle, required) in listOf(
+                Triple("core", core.getValue(locale), expectedCore),
+                Triple("mobile", mobile.getValue(locale), expectedMobile)
+            )) {
+                check(bundle.stringPropertyNames() == required) {
+                    "Mismatched $type language keys for $locale"
+                }
+                check(required.all { !bundle.getProperty(it).isNullOrEmpty() }) {
+                    "Empty $type language text for $locale"
+                }
+            }
+        }
+        check(listOf("android.lang.settings", "android.calendar.weekdays",
+            "android.lang.import").all { expectedMobile.contains(it) }) {
+            "Android language settings are incomplete"
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(verifyAndroidLanguages) }
 
 // El build SIEMPRE descarga y verifica un release JRE21 fijo. Nada de runtimes
 // instalados por separado en el teléfono: las bibliotecas y el módulo Java se

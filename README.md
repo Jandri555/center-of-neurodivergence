@@ -174,6 +174,21 @@ pre-release de aplicaciones**; antes de usar esta rama hay que partir del
 registro SQLite actual o crear uno nuevo. Las aplicaciones integradas siguen siendo parte del núcleo y no se incluyen
 en las opciones de inicio automático de paquetes externos.
 
+### Idiomas de Neurocenter en Android
+
+Android incluye **Español de España, Inglés, Gallego y Esperanto**.
+En la barra superior pulsa **⚙ → Idioma y ajustes** para elegir un
+idioma global o «Automático (idioma del sistema)». Desde esa misma
+pantalla puedes importar un archivo `XX_YY.lang` con el selector de
+documentos. Se aplicará a Inicio, Agenda, diálogos y aplicaciones
+compatibles, sin reiniciar el móvil. Si no existe traducción para el
+idioma seleccionado, se utiliza **esperanto**.
+
+Los archivos `.ncapp` multidioma pueden utilizar las traducciones
+propias del paquete con `titleKey`, `textKey` y `labelKey`, o consultar
+el idioma global mediante `ui.language`. Elige el idioma una vez en
+Neurocenter, no en cada app.
+
 ## Aplicaciones externas (.ncapp): un formato para escritorio y Android
 
 **Solo hay un formato de distribución de aplicaciones NeuroCenter: `.ncapp`.**

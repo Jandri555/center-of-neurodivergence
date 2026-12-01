@@ -37,6 +37,18 @@ Ambos devuelven un JSON declarativo, por ejemplo:
 
 El host dibuja el título, texto y hasta 12 botones con controles Android.
 Cada botón invoca onAction(id) y reemplaza la pantalla con el JSON devuelto.
+Una app multidioma puede declarar claves de su propio catálogo:
+ 
+~~~json
+{"titleKey":"screen.title","textKey":"screen.help","actions":[
+ {"id":"start","labelKey":"button.start","label":"Start"}
+]}
+~~~
+
+NeuroCenter busca esas claves en `lang/XX_YY.lang` dentro del paquete
+`.ncapp`. Los campos `title`, `text` y `label` son el texto de reserva
+si falta una clave. La selección viene del idioma global de Android;
+no es necesario un selector interno de la aplicación.
 No se ejecuta código de interfaz dentro del proceso principal de NeuroCenter.
 
 El ejemplo completo está en examples/ncapp-demo y es un único archivo para
@@ -77,8 +89,9 @@ Esto devuelve desde `onHostResponse("ui.language", responseJson)`:
 La consulta es pública y **no exige ningún permiso** en el manifiesto.
 La app aislada selecciona después sus propios textos en función del
 código, sin acceso a preferencias ni archivos privados del anfitrión.
-Android no dispone todavía del selector manual de idioma del centro;
-por ahora se utiliza su configuración regional global.
+Android incluye un selector manual de idioma en **⚙ → Idioma y ajustes**
+y cuatro idiomas integrados, con esperanto como reserva. Las aplicaciones
+pueden emplear archivos `.lang` propios en la misma `.ncapp`.
 
 ## Compilación
 
