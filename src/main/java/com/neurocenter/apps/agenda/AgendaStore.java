@@ -207,6 +207,20 @@ final class AgendaStore {
         syncJournal.acceptSnapshotClock(clock);
     }
 
+    /** Old copies are not valid new records when the mobile already deleted them. */
+    synchronized List<String> rejectedSnapshotEntries(List<AgendaOperation> snapshot) {
+        return syncJournal.rejectedSnapshotEntries(snapshot);
+    }
+
+    synchronized void retireEntries(List<String> rejectedIds) {
+        if (rejectedIds == null || rejectedIds.isEmpty()) return;
+        syncJournal.retireEntries(rejectedIds);
+        java.util.Set<String> ids = new java.util.HashSet<>(rejectedIds);
+        entries.removeIf(entry -> ids.contains(entry.id));
+        writeSnapshot();
+        captureSavedState();
+    }
+
     synchronized int pendingOperationsForPeer(String peerId) {
         return syncJournal.pendingOperationsForPeer(peerId);
     }
