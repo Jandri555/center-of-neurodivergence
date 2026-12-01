@@ -138,8 +138,8 @@ public final class NcappUiController {
             dialog = new AlertDialog.Builder(activity)
                     .setTitle(appLanguage.t("app.name", app.name()))
                     .setView(scroll)
-                    .setPositiveButton(AndroidLang.tr(activity, "Cerrar app"), (d, w) -> close())
-                    .setNeutralButton(AndroidLang.tr(activity, "Minimizar"), (d, w) -> { /* Keep the isolated session running. */ })
+                    .setPositiveButton(AndroidLang.t(activity, "mobile.b083"), (d, w) -> close())
+                    .setNeutralButton(AndroidLang.t(activity, "mobile.b082"), (d, w) -> { /* Keep the isolated session running. */ })
                     .create();
             // Android back/outside tap minimizes rather than killing this Java session.
         }
@@ -373,10 +373,10 @@ public final class NcappUiController {
             activity.runOnUiThread(() -> {
                 if (closed || failed) return;
                 final String[] choices = {
-                        AndroidLang.tr(activity, "Permitir"),
-                        AndroidLang.tr(activity, "Denegar"),
-                        AndroidLang.tr(activity, "Permitir siempre"),
-                        AndroidLang.tr(activity, "Denegar siempre")};
+                        AndroidLang.t(activity, "mobile.a093"),
+                        AndroidLang.t(activity, "mobile.a094"),
+                        AndroidLang.t(activity, "mobile.a095"),
+                        AndroidLang.t(activity, "mobile.a096")};
                 String friendly = AndroidLang.tr(activity, switch (capability) {
                     case "agenda.read" -> "Leer la Agenda";
                     case "agenda.write" -> "Modificar la Agenda";
@@ -385,10 +385,10 @@ public final class NcappUiController {
                     default -> capability;
                 });
                 new AlertDialog.Builder(activity)
-                        .setTitle(AndroidLang.tr(activity, "Permiso solicitado · ") + app.name())
-                        .setMessage(AndroidLang.tr(activity, "La aplicación «") + app.name() + AndroidLang.tr(activity, "» solicita:\n\n")
+                        .setTitle(AndroidLang.t(activity, "mobile.a107") + app.name())
+                        .setMessage(AndroidLang.t(activity, "mobile.c036") + app.name() + AndroidLang.t(activity, "mobile.c037")
                                 + friendly + AndroidLang.tr(activity, " (") + capability + AndroidLang.tr(activity, ")\n\n")
-                                + AndroidLang.tr(activity, "Permitir o denegar sin «siempre» solo afecta a esta solicitud."))
+                                + AndroidLang.t(activity, "mobile.b101"))
                         .setItems(choices, (d, selection) -> {
                             try {
                                 if (selection == 2 || selection == 3) {
