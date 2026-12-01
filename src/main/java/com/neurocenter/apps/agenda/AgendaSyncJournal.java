@@ -351,9 +351,12 @@ final class AgendaSyncJournal {
         List<AgendaOperation> retained = new ArrayList<>();
         List<AgendaOperation> removed = new ArrayList<>();
         for (AgendaOperation operation : operations) {
+            // Once all peers know the winner, keep only the current head.
+            // Fully acknowledged concurrent losing edits are also obsolete.
+            AgendaOperation latest = winner(byEntry.get(operation.entryId));
             boolean superseded = acknowledgedByAll(operation)
-                    && byEntry.get(operation.entryId).stream()
-                    .anyMatch(other -> other != operation && happensBefore(operation, other));
+                    && latest != operation
+                    && latest != null;
             if (superseded || fullyAcknowledgedDeletions.contains(operation.entryId)) {
                 removed.add(operation);
             } else {
