@@ -81,6 +81,9 @@ final class AgendaSyncJournal {
         boolean baselineComplete;
         long lamport;
         Map<String, Long> vectorClock = new LinkedHashMap<>();
+        // Persistent causal frontier for discarded operations, preventing
+        // a disconnected peer from resurrecting an already-delivered delete.
+        Map<String, Long> compactedVectorClock = new LinkedHashMap<>();
         Map<String, PeerState> peers = new LinkedHashMap<>();
     }
 
@@ -111,6 +114,10 @@ final class AgendaSyncJournal {
 
     synchronized boolean isEnabled() {
         return metadata.enabled;
+    }
+
+    synchronized boolean knowsPeer(String peerId) {
+        return peerId != null && metadata.peers.containsKey(peerId);
     }
 
     synchronized String deviceId() {
@@ -279,6 +286,11 @@ final class AgendaSyncJournal {
         for (AgendaOperation operation : incoming) {
             if (operation == null || !operation.isValid()
                     || knownOperationIds.contains(operation.operationId)) continue;
+            // A compacted operation must never be replayed as a new change.
+            // Device counters are monotonically increasing, and the frontier
+            // survives restarts in agenda-sync.json.
+            if (operation.counter <= metadata.compactedVectorClock
+                    .getOrDefault(operation.deviceId, 0L)) continue;
             // A peer may resend a historical operation that was already
             // compacted. Do not reintroduce a version dominated by one of
             // the retained full-state operations (including tombstones).
@@ -297,10 +309,10 @@ final class AgendaSyncJournal {
     }
 
     /**
-     * Remove only causally superseded operations ACKed by every paired device.
-     * A recent edit cannot be dropped merely because it is old by wall-clock
-     * time: offline peers may still need it. Keep causal heads (including
-     * tombstones) for fresh devices even after all current peers ACK them.
+     * Retain live state heads and any changes still needed by an offline peer.
+     * Once EVERY registered peer has ACKed the entire history of a deleted
+     * item, its tombstone and superseded versions can be dropped completely:
+     * a newly paired PC gets a live snapshot, not historical deletions.
      */
     private void compactAcknowledgedHistory() {
         if (metadata.peers.isEmpty() || operations.size() < 2) return;
@@ -310,31 +322,87 @@ final class AgendaSyncJournal {
             byEntry.computeIfAbsent(operation.entryId, ignored -> new ArrayList<>()).add(operation);
         }
 
-        List<AgendaOperation> retained = new ArrayList<>();
-        for (AgendaOperation operation : operations) {
-            boolean acknowledgedByAll = metadata.peers.values().stream().allMatch(peer ->
-                    peer != null && peer.acknowledgedVectorClock != null
-                            && peer.acknowledgedVectorClock.getOrDefault(
-                            operation.deviceId, 0L) >= operation.counter);
-            boolean superseded = acknowledgedByAll && byEntry.get(operation.entryId).stream()
-                    .anyMatch(other -> other != operation && happensBefore(operation, other));
-            if (!superseded) retained.add(operation);
+        // Only fully ACKed deletes can be forgotten. A concurrent delete
+        // wins over an update, so all concurrent heads are removed together
+        // once no existing peer still needs them.
+        Set<String> fullyAcknowledgedDeletions = new LinkedHashSet<>();
+        for (Map.Entry<String, List<AgendaOperation>> entry : byEntry.entrySet()) {
+            List<AgendaOperation> history = entry.getValue();
+            AgendaOperation winner = winner(history);
+            if (winner != null && AgendaOperation.DELETE.equals(winner.type)
+                    && history.stream().allMatch(this::acknowledgedByAll)) {
+                fullyAcknowledgedDeletions.add(entry.getKey());
+            }
         }
-        if (retained.size() == operations.size()) return;
 
-        // Persist an entire replacement to a sibling file, then atomically
-        // replace the old journal. Never modify in-memory state before commit.
+        List<AgendaOperation> retained = new ArrayList<>();
+        List<AgendaOperation> removed = new ArrayList<>();
+        for (AgendaOperation operation : operations) {
+            boolean superseded = acknowledgedByAll(operation)
+                    && byEntry.get(operation.entryId).stream()
+                    .anyMatch(other -> other != operation && happensBefore(operation, other));
+            if (superseded || fullyAcknowledgedDeletions.contains(operation.entryId)) {
+                removed.add(operation);
+            } else {
+                retained.add(operation);
+            }
+        }
+        if (removed.isEmpty()) return;
+
+        // Do not change memory or the causal frontier if the atomic journal
+        // replacement fails. Metadata is persisted only after the rewrite.
         try {
             rewriteOperations(retained);
             operations.clear();
             operations.addAll(retained);
             knownOperationIds.clear();
             for (AgendaOperation operation : retained) knownOperationIds.add(operation.operationId);
+            for (AgendaOperation operation : removed) {
+                metadata.compactedVectorClock.merge(
+                        operation.deviceId, operation.counter, Math::max);
+            }
+            saveMetadataUnchecked();
         } catch (IOException ex) {
             // Sync has succeeded; failure to reclaim disk space must not
             // interrupt it or risk losing the non-compacted journal.
             System.err.println("Could not compact Agenda sync history: " + ex.getMessage());
         }
+    }
+
+    private boolean acknowledgedByAll(AgendaOperation operation) {
+        return metadata.peers.values().stream().allMatch(peer ->
+                peer != null && peer.acknowledgedVectorClock != null
+                        && peer.acknowledgedVectorClock.getOrDefault(
+                        operation.deviceId, 0L) >= operation.counter);
+    }
+
+    /** Live item states with causal provenance, never old actions/tombstones. */
+    synchronized List<AgendaOperation> exportLiveSnapshot() {
+        Map<String, List<AgendaOperation>> byEntry = new LinkedHashMap<>();
+        for (AgendaOperation op : operations) {
+            byEntry.computeIfAbsent(op.entryId, ignored -> new ArrayList<>()).add(op);
+        }
+        List<AgendaOperation> result = new ArrayList<>();
+        for (List<AgendaOperation> history : byEntry.values()) {
+            AgendaOperation latest = winner(history);
+            if (latest != null && AgendaOperation.UPSERT.equals(latest.type)) {
+                result.add(gson.fromJson(gson.toJson(latest), AgendaOperation.class));
+            }
+        }
+        return java.util.Collections.unmodifiableList(result);
+    }
+
+    private static AgendaOperation winner(List<AgendaOperation> history) {
+        List<AgendaOperation> heads = history.stream()
+                .filter(candidate -> history.stream().noneMatch(other ->
+                        other != candidate && happensBefore(candidate, other)))
+                .collect(java.util.stream.Collectors.toList());
+        // When an edit and a delete happen concurrently, deletion wins.
+        List<AgendaOperation> deletes = new ArrayList<>();
+        for (AgendaOperation op : heads) {
+            if (AgendaOperation.DELETE.equals(op.type)) deletes.add(op);
+        }
+        return (deletes.isEmpty() ? heads : deletes).stream().max(ORDER).orElse(null);
     }
 
     private void rewriteOperations(List<AgendaOperation> retained) throws IOException {
@@ -367,22 +435,9 @@ final class AgendaSyncJournal {
 
         List<AgendaEntry> result = new ArrayList<>();
         for (List<AgendaOperation> history : byEntry.values()) {
-            List<AgendaOperation> heads = history.stream()
-                    .filter(candidate -> history.stream().noneMatch(other ->
-                            other != candidate && happensBefore(candidate, other)))
-                    .collect(java.util.stream.Collectors.toList());
-
-            // Si dos dispositivos borran/actualizan la misma entrada sin haberse
-            // sincronizado, el borrado concurrente gana para no resucitar datos.
-            List<AgendaOperation> deletions = new ArrayList<>();
-            for (AgendaOperation operation : heads) {
-                if (AgendaOperation.DELETE.equals(operation.type)) deletions.add(operation);
-            }
-            AgendaOperation winner = (deletions.isEmpty() ? heads : deletions)
-                    .stream().max(ORDER).orElse(null);
-
-            if (winner != null && AgendaOperation.UPSERT.equals(winner.type)) {
-                result.add(winner.entry.copy());
+            AgendaOperation latest = winner(history);
+            if (latest != null && AgendaOperation.UPSERT.equals(latest.type)) {
+                result.add(latest.entry.copy());
             }
         }
         return result;
@@ -422,6 +477,7 @@ final class AgendaSyncJournal {
             if (loaded == null) throw new IOException("El archivo de sincronización está vacío.");
             if (loaded.deviceId == null || loaded.deviceId.trim().isEmpty()) loaded.deviceId = UUID.randomUUID().toString();
             if (loaded.vectorClock == null) loaded.vectorClock = new LinkedHashMap<>();
+            if (loaded.compactedVectorClock == null) loaded.compactedVectorClock = new LinkedHashMap<>();
             if (loaded.peers == null) loaded.peers = new LinkedHashMap<>();
             for (Map.Entry<String, PeerState> item : loaded.peers.entrySet()) {
                 PeerState peer = item.getValue();
