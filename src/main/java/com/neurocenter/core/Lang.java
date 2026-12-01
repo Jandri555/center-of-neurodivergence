@@ -13,7 +13,7 @@ import java.util.Properties;
 /**
  * Localización de la interfaz de escritorio.
  *
- * Archivos integrados: /lang/ES_ES.lang y /lang/EN_US.lang en el JAR.
+ * Archivos integrados: /lang/EO_EO.lang, ES_ES.lang, EN_US.lang y GL_ES.lang.
  * Traducciones externas: <AppPaths.root()>/lang/XX_YY.lang.
  * El idioma se obtiene de la configuración regional de visualización del SO.
  * No modifica ajustes regionales ni migra formatos de datos de Agenda.
@@ -51,9 +51,9 @@ public final class Lang {
     }
 
     static Bundle load(Locale locale, Path externalFolder) {
-        Properties spanish = readResource("ES_ES");
+        Properties esperanto = readResource("EO_EO");
         Properties selected = new Properties();
-        selected.putAll(spanish);
+        selected.putAll(esperanto);
 
         String language = locale.getLanguage().toLowerCase(Locale.ROOT);
         String region = locale.getCountry().toUpperCase(Locale.ROOT);
@@ -61,17 +61,19 @@ public final class Lang {
         String standard = switch (language) {
             case "es" -> "ES_ES";
             case "en" -> "EN_US";
+            case "eo" -> "EO_EO";
+            case "gl" -> "GL_ES";
             default -> requested;
         };
-        // For English (en_GB, en_AU, etc.) load the built-in US translation
-        // first, but still let external en_GB files override it.
-        if (!"ES_ES".equals(standard)) selected.putAll(readResource(standard));
+        // A language-only locale uses its canonical bundled variant first;
+        // locale-specific external files always take precedence.
+        if (!"EO_EO".equals(standard)) selected.putAll(readResource(standard));
         if (!standard.equals(requested)) selected.putAll(readResource(requested));
 
         // External translations can extend or override bundled translations.
         if (!standard.equals(requested)) loadExternal(selected, externalFolder, standard);
         loadExternal(selected, externalFolder, requested);
-        return new Bundle(spanish, selected, requested);
+        return new Bundle(esperanto, selected, requested);
     }
 
     private static Properties readResource(String languageId) {
