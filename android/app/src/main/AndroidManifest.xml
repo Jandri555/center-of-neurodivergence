@@ -62,6 +62,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" android:mimeType="application/x-neurocenter-app" />
                 <data android:scheme="content" android:mimeType="application/x-neurocenter-theme" />
+                <data android:scheme="content" android:mimeType="application/pdf" />
                 <data android:scheme="content" android:mimeType="application/zip" />
                 <data android:scheme="content" android:mimeType="application/x-zip-compressed" />
                 <data android:scheme="content" android:mimeType="application/java-archive" />
@@ -73,6 +74,7 @@
                 <data android:mimeType="application/x-neurocenter-app" />
                 <data android:mimeType="application/java-archive" />
                 <data android:mimeType="application/x-neurocenter-theme" />
+                <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/x-zip-compressed" />
                 <data android:mimeType="application/octet-stream" />
