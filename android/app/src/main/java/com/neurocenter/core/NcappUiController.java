@@ -119,7 +119,7 @@ public final class NcappUiController {
         private volatile boolean closed;
         private volatile boolean failed;
         private volatile int isolatedPid;
-        private volatile String phase = "Solicitando proceso aislado";
+        private volatile String phase = "mobile.b084";
         private final long createdAt = System.currentTimeMillis();
         private int remainingHostRequests = 8;
         private NcappCrashDiagnostics crashCapture;
@@ -145,73 +145,73 @@ public final class NcappUiController {
         }
 
         void start() {
-            showText("Creando proceso aislado de Android…");
+            showText(AndroidLang.t(activity, "mobile.b085"));
             dialog.show();
-            armTimeout(20000, "No se ha podido conectar con el proceso aislado. "
-                    + "Puede haberse cerrado durante Application.onCreate u onBind. "
-                    + "Consulta el registro de Android.");
+            armTimeout(20000, AndroidLang.t(activity, "mobile.c014")
+                    + AndroidLang.t(activity, "mobile.d015")
+                    + AndroidLang.t(activity, "mobile.c015"));
             Intent intent = new Intent(activity, NcappWorkerService.class);
             connection = new ServiceConnection() {
                 @Override public void onServiceConnected(ComponentName name, IBinder binder) {
                     if (closed || failed) return;
-                    Log.i(LOG_TAG, "Proceso aislado conectado: " + name.flattenToShortString());
+                    Log.i(LOG_TAG, AndroidLang.t(activity, "mobile.c016") + name.flattenToShortString());
                     worker = INcappWorker.Stub.asInterface(binder);
-                    armTimeout(180000, "Se ha agotado el tiempo preparando OpenJDK 21 "
-                            + "o esperando la ejecución de HotSpot. Consulta logcat.");
-                    showText("Proceso aislado conectado. Comprobando el paquete…");
+                    armTimeout(180000, AndroidLang.t(activity, "mobile.c017")
+                            + AndroidLang.t(activity, "mobile.c018"));
+                    showText(AndroidLang.t(activity, "mobile.b086"));
                     executor.execute(Session.this::launch);
                 }
 
                 @Override public void onServiceDisconnected(ComponentName name) {
                     worker = null;
-                    error("El proceso aislado se ha cerrado antes de responder. "
-                            + "Consulta AndroidRuntime y NeuroCenter-Sandbox en logcat.");
+                    error(AndroidLang.t(activity, "mobile.c019")
+                            + AndroidLang.t(activity, "mobile.c020"));
                 }
 
                 @Override public void onNullBinding(ComponentName name) {
-                    error("El servicio aislado no ha devuelto un enlace Binder.");
+                    error(AndroidLang.t(activity, "mobile.c021"));
                 }
 
                 @Override public void onBindingDied(ComponentName name) {
-                    error("Se ha perdido la conexión con el servicio aislado de Android.");
+                    error(AndroidLang.t(activity, "mobile.c022"));
                 }
             };
             try {
                 bound = activity.bindIsolatedService(intent, Context.BIND_AUTO_CREATE,
                         "ncapp_" + UUID.randomUUID().toString().replace("-", ""),
                         activity.getMainExecutor(), connection);
-                if (!bound) error("Android no ha podido crear el proceso aislado.");
+                if (!bound) error(AndroidLang.t(activity, "mobile.c023"));
             } catch (RuntimeException ex) {
-                error("Error creando el sandbox: " + ex.getMessage());
+                error(AndroidLang.t(activity, "mobile.c024") + ex.getMessage());
             }
         }
 
         void launch() {
             try {
-                showText("Validando el archivo .ncapp instalado…");
+                showText(AndroidLang.t(activity, "mobile.b087"));
                 NcappManager.InstalledApp current = NcappManager.inspect(app.archive());
                 if (!current.id().equals(app.id())
                         || !current.mobileClass().equals(app.mobileClass())
                         || !current.sha256().equals(app.sha256())) {
-                    throw new SecurityException("El archivo instalado cambió desde que se eligió.");
+                    throw new SecurityException(AndroidLang.t(activity, "mobile.c025"));
                 }
                 if (worker == null || !worker.isIsolated()) {
-                    throw new SecurityException("El proceso Java no tiene un UID aislado.");
+                    throw new SecurityException(AndroidLang.t(activity, "mobile.c026"));
                 }
                 isolatedPid = worker.processPid();
                 Log.i(LOG_TAG, "Worker aislado PID=" + isolatedPid + " para " + app.id());
-                showText("Verificación 0/4: conexión Binder sin archivos…");
+                showText(AndroidLang.t(activity, "mobile.b088"));
                 String ping = worker.diagnosticPing();
-                Log.i(LOG_TAG, "Ping del worker: " + ping);
+                Log.i(LOG_TAG, AndroidLang.t(activity, "mobile.c027") + ping);
                 if (!ping.startsWith("OK:")) {
-                    error("No se pudo completar la conexión Binder: " + ping);
+                    error(AndroidLang.t(activity, "mobile.c028") + ping);
                     return;
                 }
-                showText("OpenJDK 21 integrado en el APK, sin extracción privada…");
+                showText(AndroidLang.t(activity, "mobile.b089"));
                 // Separate open() calls create separate kernel file
                 // descriptions. Never reuse a consumed SHA-256 stream for
                 // execution: dup() would share the read offset across Binder.
-                showText("Verificación 1/4: envío y SHA-256 de .ncapp…");
+                showText(AndroidLang.t(activity, "mobile.b090"));
                 String jarCheck;
                 try (ParcelFileDescriptor diagnosticArchive = ParcelFileDescriptor.open(
                         app.archive(), ParcelFileDescriptor.MODE_READ_ONLY)) {
@@ -221,35 +221,35 @@ public final class NcappUiController {
                 }
                 Log.i(LOG_TAG, "DIAG 1: " + jarCheck);
                 if (!jarCheck.startsWith("OK:")) {
-                    error("Error en verificación de .ncapp: " + jarCheck);
+                    error(AndroidLang.t(activity, "mobile.c029") + jarCheck);
                     return;
                 }
                 try (ParcelFileDescriptor archive = ParcelFileDescriptor.open(
                              app.archive(), ParcelFileDescriptor.MODE_READ_ONLY)) {
-                    showText("Verificación 2/4: JIMAGE alojada en el APK…");
+                    showText(AndroidLang.t(activity, "mobile.b091"));
                     Log.i(LOG_TAG, "DIAG 2: comprobando datos JIMAGE del paquete");
                     String moduleCheck = worker.checkModules();
                     Log.i(LOG_TAG, "DIAG 2: " + moduleCheck);
                     if (!moduleCheck.startsWith("OK:")) {
-                        error("Error en verificación de módulos: " + moduleCheck);
+                        error(AndroidLang.t(activity, "mobile.c030") + moduleCheck);
                         return;
                     }
-                    showText("Verificación 3/4: bibliotecas nativas OpenJDK…");
+                    showText(AndroidLang.t(activity, "mobile.b092"));
                     String nativeCheck = worker.checkNativeLibrary(
                             activity.getApplicationInfo().nativeLibraryDir);
                     Log.i(LOG_TAG, "DIAG 3: " + nativeCheck);
                     if (!nativeCheck.startsWith("OK:")) {
-                        error("Error en verificación nativa: " + nativeCheck);
+                        error(AndroidLang.t(activity, "mobile.c031") + nativeCheck);
                         return;
                     }
-                    showText("Verificación 4/4: iniciando HotSpot Java 21 aislado…");
-                    showText("Lanzando HotSpot Java 21 dentro del proceso aislado…");
+                    showText(AndroidLang.t(activity, "mobile.b093"));
+                    showText(AndroidLang.t(activity, "mobile.b094"));
                     if (NcappCrashDiagnostics.enabled()) {
                         try {
                             crashCapture = NcappCrashDiagnostics.open(
                                     () -> mainHandler.post(this::refreshFailure));
                         } catch (IOException unavailable) {
-                            Log.w(LOG_TAG, "Canal debug nativo no disponible", unavailable);
+                            Log.w(LOG_TAG, AndroidLang.t(activity, "mobile.c032"), unavailable);
                         }
                     }
                     String output;
@@ -264,19 +264,19 @@ public final class NcappUiController {
                     present(output);
                 }
             } catch (Exception ex) {
-                error("No se pudo arrancar el .ncapp con Java 21: " + ex);
+                error(AndroidLang.t(activity, "mobile.c033") + ex);
             }
         }
 
         void action(String id) {
             if (closed || failed || worker == null) return;
-            showText("Ejecutando «" + id + "»…");
+            showText(AndroidLang.t(activity, "mobile.d016") + id + "»…");
             executor.execute(() -> {
                 remainingHostRequests = 8;
                 try {
                     present(worker.dispatchAction(id));
                 } catch (Exception ex) {
-                    error("La aplicación produjo un error: " + ex);
+                    error(AndroidLang.t(activity, "mobile.c034") + ex);
                 }
             });
         }
@@ -284,21 +284,21 @@ public final class NcappUiController {
         void present(String json) {
             if (closed || failed) return;
             if (json == null || json.startsWith("NCAPP_ERROR:")) {
-                error(json == null ? "La JVM no devolvió una interfaz." : json);
+                error(json == null ? AndroidLang.t(activity, "mobile.b095") : json);
                 return;
             }
             try {
-                if (json.length() > 32768) throw new IllegalArgumentException("JSON demasiado grande.");
+                if (json.length() > 32768) throw new IllegalArgumentException(AndroidLang.t(activity, "mobile.d017"));
                 JSONObject screen = new JSONObject(json);
                 JSONObject hostRequest = screen.optJSONObject("hostRequest");
                 if (hostRequest != null) {
                     if (--remainingHostRequests < 0) {
-                        throw new SecurityException("Demasiadas solicitudes consecutivas al host.");
+                        throw new SecurityException(AndroidLang.t(activity, "mobile.d018"));
                     }
                     String capability = hostRequest.getString("capability");
                     if (!"agenda.read".equals(capability) && !"agenda.write".equals(capability)
                             && !NeuroCenterCapabilities.UI_LANGUAGE.equals(capability)) {
-                        throw new SecurityException("Esta capacidad todavía no tiene puente móvil: "
+                        throw new SecurityException(AndroidLang.t(activity, "mobile.c035")
                                 + capability);
                     }
                     String requestJson = hostRequest.toString();
@@ -309,13 +309,13 @@ public final class NcappUiController {
                         return;
                     }
                     if (!app.declaredPermissions().contains(capability)) {
-                        deliverDenied(capability, "Permiso no declarado en el manifiesto de la app.");
+                        deliverDenied(capability, AndroidLang.t(activity, "mobile.b096"));
                         return;
                     }
                     Boolean remembered = NcappPermissionStore.decision(activity, app, capability);
                     if (remembered != null) {
                         if (remembered) executeHostRequest(capability, requestJson);
-                        else deliverDenied(capability, "Permiso denegado siempre por el usuario.");
+                        else deliverDenied(capability, AndroidLang.t(activity, "mobile.b097"));
                     } else {
                         askForPermission(capability, requestJson);
                     }
@@ -327,11 +327,11 @@ public final class NcappUiController {
                 String message = appLanguage.t(screen.optString("textKey"),
                         screen.optString("text", ""));
                 if (title.length() > 180 || message.length() > 10000) {
-                    throw new IllegalArgumentException("Texto de interfaz demasiado largo.");
+                    throw new IllegalArgumentException(AndroidLang.t(activity, "mobile.b098"));
                 }
                 JSONArray actions = screen.optJSONArray("actions");
                 if (actions != null && actions.length() > 12) {
-                    throw new IllegalArgumentException("Demasiados botones (máximo 12).");
+                    throw new IllegalArgumentException(AndroidLang.t(activity, "mobile.b099"));
                 }
                 List<String[]> buttons = new ArrayList<>();
                 if (actions != null) {
@@ -342,7 +342,7 @@ public final class NcappUiController {
                                 item.optString("label", ""));
                         if (!id.matches("[A-Za-z0-9._-]{1,64}") || label.isBlank()
                                 || label.length() > 100) {
-                            throw new IllegalArgumentException("Botón no válido.");
+                            throw new IllegalArgumentException(AndroidLang.t(activity, "mobile.b100"));
                         }
                         buttons.add(new String[]{id, label});
                     }
@@ -378,10 +378,10 @@ public final class NcappUiController {
                         AndroidLang.t(activity, "mobile.a095"),
                         AndroidLang.t(activity, "mobile.a096")};
                 String friendly = AndroidLang.tr(activity, switch (capability) {
-                    case "agenda.read" -> "Leer la Agenda";
-                    case "agenda.write" -> "Modificar la Agenda";
-                    case "network.connect" -> "Conexiones de red";
-                    case "credentials.access" -> "Acceso a credenciales";
+                    case "agenda.read" -> AndroidLang.t(activity, "mobile.a108");
+                    case "agenda.write" -> AndroidLang.t(activity, "mobile.a109");
+                    case "network.connect" -> AndroidLang.t(activity, "mobile.a110");
+                    case "credentials.access" -> AndroidLang.t(activity, "mobile.a111");
                     default -> capability;
                 });
                 new AlertDialog.Builder(activity)
@@ -398,13 +398,13 @@ public final class NcappUiController {
                                 if (selection == 0 || selection == 2)
                                     executeHostRequest(capability, requestJson);
                                 else
-                                    deliverDenied(capability, "Permiso denegado por el usuario.");
+                                    deliverDenied(capability, AndroidLang.t(activity, "mobile.b102"));
                             } catch (Exception failure) {
-                                deliverDenied(capability, "Error guardando la decisión del permiso.");
+                                deliverDenied(capability, AndroidLang.t(activity, "mobile.b103"));
                             }
                         })
                         .setOnCancelListener(d ->
-                                deliverDenied(capability, "Solicitud de permiso cancelada."))
+                                deliverDenied(capability, AndroidLang.t(activity, "mobile.b104")))
                         .show();
             });
         }
@@ -416,7 +416,7 @@ public final class NcappUiController {
                     String result = NcappHostServices.handle(activity, app, requestJson, true);
                     present(worker.deliverHostResponse(capability, result));
                 } catch (Exception failure) {
-                    error("Error de la API de NeuroCenter: " + failure);
+                    error(AndroidLang.t(activity, "mobile.c038") + failure);
                 }
             });
         }
@@ -428,7 +428,7 @@ public final class NcappUiController {
                     String response = new JSONObject().put("ok", false).put("error", reason).toString();
                     present(worker.deliverHostResponse(capability, response));
                 } catch (Exception failure) {
-                    error("No se pudo devolver la denegación: " + failure);
+                    error(AndroidLang.t(activity, "mobile.b105") + failure);
                 }
             });
         }
