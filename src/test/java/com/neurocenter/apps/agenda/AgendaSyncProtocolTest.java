@@ -298,6 +298,49 @@ class AgendaSyncProtocolTest {
     }
 
     @Test
+    void rePairingOldPcKeepsItsOwnTaskAfterMobileCompactedDeletion() throws Exception {
+        AgendaStore phone = newStore("old-pc-phone");
+        AgendaStore desktop = newStore("old-pc-desktop");
+
+        AgendaEntry original = task("Copia antigua que puede reaparecer");
+        desktop.add(original);
+        desktop.save();
+        synchronizeOnce(desktop, phone);
+
+        Path pcFolder = temporaryDirectory.resolve("old-pc-desktop");
+        String oldAgenda = java.nio.file.Files.readString(pcFolder.resolve("agenda.json"));
+        String oldJournal = java.nio.file.Files.readString(pcFolder.resolve("agenda-operations.jsonl"));
+        String oldMetadata = java.nio.file.Files.readString(pcFolder.resolve("agenda-sync.json"));
+
+        phone.remove(phone.all().get(0));
+        phone.save();
+        synchronizeOnce(desktop, phone);
+        assertTrue(phone.all().isEmpty());
+        assertTrue(desktop.all().isEmpty());
+        assertTrue(phone.unlinkPeer(desktop.syncDeviceId()));
+        assertTrue(phone.exportOperations().stream().noneMatch(op ->
+                original.id.equals(op.entryId)));
+
+        // Restore an older backup of the SAME PC with the same device ID.
+        // Its old causal counter is below the hub's compaction frontier.
+        java.nio.file.Files.writeString(pcFolder.resolve("agenda.json"), oldAgenda);
+        java.nio.file.Files.writeString(pcFolder.resolve("agenda-operations.jsonl"), oldJournal);
+        java.nio.file.Files.writeString(pcFolder.resolve("agenda-sync.json"), oldMetadata);
+        AgendaStore restoredDesktop = new AgendaStore(pcFolder.resolve("agenda.json"));
+        restoredDesktop.load();
+
+        synchronizeOnce(restoredDesktop, phone);
+        assertEquals(1, phone.all().size(),
+                "The old PC's task must be allowed to reappear, by user choice.");
+        assertEquals(1, restoredDesktop.all().size());
+        assertEquals(original.id, phone.all().get(0).id);
+        assertEquals(1, phone.linkedPeers().size());
+        assertTrue(phone.exportOperations().stream().anyMatch(op ->
+                AgendaOperation.UPSERT.equals(op.type) && original.id.equals(op.entryId)),
+                "Reintroduced tasks need a new causal version for later sync.");
+    }
+
+    @Test
     void journalShrinksAfterEveryKnownPcHasAcknowledgedChanges() throws Exception {
         AgendaStore classPc = newStore("gc-class");
         AgendaStore homePc = newStore("gc-home");
