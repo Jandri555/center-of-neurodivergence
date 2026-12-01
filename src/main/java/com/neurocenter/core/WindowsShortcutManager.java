@@ -60,10 +60,10 @@ public final class WindowsShortcutManager {
 
         Path executable = applicationExecutable();
         if (executable == null) {
-            throw new IOException("No se pudo localizar el ejecutable instalado de NeuroCenter.");
+            throw new IOException(Lang.t("shortcut.error.001"));
         }
         if (customIconPng != null && !Files.isRegularFile(customIconPng)) {
-            throw new IOException("No se encuentra el icono personalizado: " + customIconPng);
+            throw new IOException(Lang.format("shortcut.error.002", customIconPng));
         }
 
         List<String> roots = shortcutRoots();
@@ -84,18 +84,18 @@ public final class WindowsShortcutManager {
         Process process = builder.start();
         if (!process.waitFor(15, java.util.concurrent.TimeUnit.SECONDS)) {
             process.destroyForcibly();
-            throw new IOException("La actualización de accesos directos de Windows ha superado el tiempo límite.");
+            throw new IOException(Lang.t("shortcut.error.003"));
         }
         String output = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
                 .trim();
         if (process.exitValue() != 0) {
-            throw new IOException("PowerShell no pudo actualizar los accesos directos. " + output);
+            throw new IOException(Lang.format("shortcut.error.004", output));
         }
         if (iconFile == null) Files.deleteIfExists(AppPaths.root().resolve("center-icon.ico"));
         try {
             return Integer.parseInt(output.lines().reduce((first, second) -> second).orElse("0").trim());
         } catch (NumberFormatException ex) {
-            throw new IOException("Windows no devolvió el número de accesos directos actualizados.", ex);
+            throw new IOException(Lang.t("shortcut.error.005"), ex);
         }
     }
 
