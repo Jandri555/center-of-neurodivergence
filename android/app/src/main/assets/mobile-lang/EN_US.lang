@@ -296,4 +296,7 @@ mobile.d016=Executing “
 mobile.d017=JSON is too large.
 mobile.d018=Too many consecutive host requests.
 mobile.d019=\nPackage: 
-mobile.d020=\nPhase: 
+mobile.d020=\nPhase:
+
+mobile.accessibility.pinAgenda=Add Agenda to the Android home screen
+mobile.accessibility.pinApp=Add {0} to the Android home screen
