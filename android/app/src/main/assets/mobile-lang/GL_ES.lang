@@ -352,4 +352,7 @@ mobile.ncapp.error.031=Falta o campo obrigatorio do manifesto: {0}.
 
 mobile.ncapp.info.noVersion=Sen versión
 mobile.ncapp.info.unknownVendor=Descoñecido
-mobile.ncapp.ui.invalidUiPrefix=A aplicación devolveu unha interface non válida: 
+mobile.ncapp.ui.invalidUiPrefix=A aplicación devolveu unha interface non válida:
+
+mobile.external.error.missingApp=A aplicación «{0}» xa non está instalada ou retirou o seu punto de entrada.
+mobile.external.error.contentUri=O APK debe facilitarse mediante un URI content://.
