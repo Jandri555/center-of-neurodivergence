@@ -356,3 +356,14 @@ mobile.ncapp.ui.invalidUiPrefix=La aplicación ha devuelto una interfaz no váli
 
 mobile.external.error.missingApp=La aplicación «{0}» ya no está instalada o ha retirado su punto de entrada.
 mobile.external.error.contentUri=El APK debe facilitarse mediante un URI content://.
+
+# Permisos y capacidades de aplicaciones Android
+mobile.permission.error.001=Permiso desconocido: 
+mobile.permission.error.002=No se pudieron guardar los permisos.
+mobile.permission.error.003=Permiso no declarado por la .ncapp: 
+mobile.permission.error.004=No se pudo guardar la decisión del permiso.
+mobile.permission.error.005=No se pudieron revocar los permisos.
+mobile.capability.error.001=Capacidad no reconocida: 
+mobile.capability.error.002=Capacidad no declarada: 
+mobile.capability.error.003=Huella de firma Android no válida.
+mobile.capability.error.004=Nombre de paquete Android no válido.
