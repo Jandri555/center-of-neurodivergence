@@ -176,9 +176,21 @@ public final class AndroidLang {
         }
     }
 
+    /** Avoid newer InputStream methods absent on older Android runtimes. */
+    private static byte[] readBounded(InputStream input) throws IOException {
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        byte[] chunk = new byte[8192];
+        int n;
+        while ((n = input.read(chunk)) != -1) {
+            if (output.size() > MAX_BYTES - n)
+                throw new IOException("Language file exceeds 1 MiB");
+            output.write(chunk, 0, n);
+        }
+        return output.toByteArray();
+    }
+
     private static void readProperties(Properties dest, InputStream input) throws IOException {
-        byte[] bytes = input.readNBytes((int) MAX_BYTES + 1);
-        if (bytes.length > MAX_BYTES) throw new IOException("Oversized language file");
+        byte[] bytes = readBounded(input);
         Properties additions = new Properties();
         try (Reader reader = new InputStreamReader(new ByteArrayInputStream(bytes), StandardCharsets.UTF_8)) {
             additions.load(reader);
@@ -229,9 +241,8 @@ public final class AndroidLang {
         byte[] data;
         try (InputStream in = context.getContentResolver().openInputStream(document)) {
             if (in == null) throw new IOException("Document cannot be opened");
-            data = in.readNBytes((int) MAX_BYTES + 1);
+            data = readBounded(in);
         }
-        if (data.length > MAX_BYTES) throw new IOException("Language file exceeds 1 MiB");
         // Validate the properties BEFORE replacing a previously valid catalog.
         readProperties(new Properties(), new ByteArrayInputStream(data));
         Path folder = context.getFilesDir().toPath().resolve("lang");
