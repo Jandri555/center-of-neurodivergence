@@ -42,12 +42,12 @@ public final class NcappPermissionStore {
         for (String permission : permissions) {
             if (!NeuroCenterCapabilities.isSupported(permission)
                     || !app.declaredPermissions().contains(permission)) {
-                throw new IllegalArgumentException("Permiso desconocido: " + permission);
+                throw new IllegalArgumentException("mobile.permission.error.001|" + permission);
             }
             safe.add(permission);
         }
         if (!prefs(context).edit().putStringSet(key(app), safe).commit()) {
-            throw new IllegalStateException("No se pudieron guardar los permisos.");
+            throw new IllegalStateException("mobile.permission.error.002");
         }
     }
 
@@ -65,7 +65,7 @@ public final class NcappPermissionStore {
                                    String permission, Boolean allow) {
         if (!NeuroCenterCapabilities.isSupported(permission)
                 || !app.declaredPermissions().contains(permission)) {
-            throw new SecurityException("Permiso no declarado por la .ncapp: " + permission);
+            throw new SecurityException("mobile.permission.error.003|" + permission);
         }
         Set<String> granted = new HashSet<>(granted(context, app));
         Set<String> denied = new HashSet<>(prefs(context).getStringSet(key(app) + ":denied", Set.of()));
@@ -76,13 +76,13 @@ public final class NcappPermissionStore {
         if (!prefs(context).edit()
                 .putStringSet(key(app), granted)
                 .putStringSet(key(app) + ":denied", denied).commit()) {
-            throw new IllegalStateException("No se pudo guardar la decisión del permiso.");
+            throw new IllegalStateException("mobile.permission.error.004");
         }
     }
 
     public static void revoke(Context context, NcappManager.InstalledApp app) {
         if (!prefs(context).edit().remove(key(app)).remove(key(app) + ":denied").commit()) {
-            throw new IllegalStateException("No se pudieron revocar los permisos.");
+            throw new IllegalStateException("mobile.permission.error.005");
         }
     }
 }
