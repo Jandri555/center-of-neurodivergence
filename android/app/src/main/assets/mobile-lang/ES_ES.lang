@@ -341,4 +341,10 @@ mobile.report.phase=\nFase:
 mobile.report.error=\nError: 
 mobile.report.truncated=\n\n[Informe abreviado en pantalla; copia o comparte el completo]\n\n
 
-mobile.device.idPrefix=ID: 
+mobile.device.idPrefix=ID:
+
+# Errores de aplicaciones Android externas
+mobile.external.error.selfLaunch=NeuroCenter no puede abrirse a sí mismo como app externa.
+mobile.external.error.missingAppPrefix=La aplicación «
+mobile.external.error.missingAppSuffix=» ya no está instalada o ha retirado su punto de entrada.
+mobile.external.error.invalidPackageName=Nombre de paquete no válido.
