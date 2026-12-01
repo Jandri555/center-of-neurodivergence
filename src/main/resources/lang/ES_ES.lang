@@ -524,3 +524,16 @@ theme.error.015=Ya existe un tema con el identificador «
 theme.error.016=No se puede desinstalar ese tema.
 theme.error.017=No se encuentra el tema.
 theme.error.018=Ruta no permitida en el paquete.
+
+# Compatibilidad de plataformas
+platform.both=escritorio y móvil
+platform.desktop=escritorio
+platform.mobile=móvil
+platform.none=ninguna plataforma
+platform.incompatible=Este dispositivo ({0}) no es compatible con {1}. Plataformas admitidas por el paquete: {2}.
+platform.appManifest=el manifiesto de la app
+platform.emptyThemeManifest=El manifiesto del tema está vacío.
+platform.invalidCompatibility=«compatibility» debe ser un objeto con los booleanos «desktop» y «mobile».
+platform.themeManifest=el manifiesto del tema
+platform.invalidFlag=El flag {0} de {1} debe ser «true» o «false».
+platform.nonBooleanFlag=El flag «{0}» del tema debe ser booleano (true/false).
