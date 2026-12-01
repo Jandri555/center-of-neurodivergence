@@ -321,7 +321,7 @@ final class AgendaPanel extends JPanel {
                         this::refresh);
             } catch (Exception ex) {
                 if (running.get()) {
-                    failure = ex.getMessage() == null ? ex.toString() : ex.getMessage();
+                    failure = ex.getMessage() == null ? ex.toString() : Lang.resolveError(ex.getMessage());
                 }
             } finally {
                 boolean stoppedByUser = !running.get();
@@ -380,7 +380,7 @@ final class AgendaPanel extends JPanel {
                         this::refresh);
             } catch (Exception ex) {
                 if (running.get()) {
-                    failure = ex.getMessage() == null ? ex.toString() : ex.getMessage();
+                    failure = ex.getMessage() == null ? ex.toString() : Lang.resolveError(ex.getMessage());
                 }
             } finally {
                 boolean stoppedByUser = !running.get();
@@ -509,7 +509,7 @@ final class AgendaPanel extends JPanel {
             }
         } catch (RuntimeException error) {
             JOptionPane.showMessageDialog(ctx.window(),
-                    Lang.format("agenda.devices.error", error.getMessage()),
+                    Lang.format("agenda.devices.error", Lang.resolveError(error.getMessage())),
                     Lang.t("agenda.devices.title"), JOptionPane.ERROR_MESSAGE);
         }
     }
@@ -892,7 +892,7 @@ final class AgendaPanel extends JPanel {
             store.save();
         } catch (UncheckedIOException ex) {
             JOptionPane.showMessageDialog(ctx.window(),
-                    Lang.t("agenda.097") + ex.getCause().getMessage(),
+                    Lang.t("agenda.097") + Lang.resolveError(ex.getCause().getMessage()),
                     Lang.t("agenda.098"), JOptionPane.ERROR_MESSAGE);
         }
     }
