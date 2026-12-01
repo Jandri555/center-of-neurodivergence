@@ -352,3 +352,4 @@ mobile.ncapp.error.031=Falta el campo obligatorio del manifiesto: {0}.
 
 mobile.ncapp.info.noVersion=Sin versión
 mobile.ncapp.info.unknownVendor=Desconocido
+mobile.ncapp.ui.invalidUiPrefix=La aplicación ha devuelto una interfaz no válida: 
