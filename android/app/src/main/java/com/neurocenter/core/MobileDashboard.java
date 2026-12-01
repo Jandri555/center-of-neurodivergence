@@ -195,7 +195,7 @@ public final class MobileDashboard {
     private static Button button(Activity a, String title, boolean primary) {
         Button b = new Button(a);
         b.setAllCaps(false);
-        b.setText(title);
+        b.setText(AndroidLang.tr(a, title));
         b.setTextSize(14);
         b.setTextColor(primary ? BACK : TEXT);
         b.setBackground(shape(primary ? ACCENT : 0xFF2B3C55, dp(a, 12)));
@@ -206,7 +206,7 @@ public final class MobileDashboard {
     }
     private static TextView text(Activity a, String value, int size, boolean bold, int color) {
         TextView t = new TextView(a);
-        t.setText(value);
+        t.setText(AndroidLang.tr(a, value));
         t.setTextColor(color);
         t.setTextSize(size);
         if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
