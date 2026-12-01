@@ -341,4 +341,10 @@ mobile.report.phase=\nFazo:
 mobile.report.error=\nEraro: 
 mobile.report.truncated=\n\n[Raporto mallongigita surekrane; kopiu aŭ kunhavigu la plenan raporton]\n\n
 
-mobile.device.idPrefix=ID: 
+mobile.device.idPrefix=ID:
+
+# Errores de aplicaciones Android externas
+mobile.external.error.selfLaunch=NeuroCenter ne povas malfermi sin mem kiel eksteran aplikaĵon.
+mobile.external.error.missingAppPrefix=La aplikaĵo «
+mobile.external.error.missingAppSuffix=» ne plu estas instalita aŭ forigis sian enirpunkton.
+mobile.external.error.invalidPackageName=Nevalida pakaĵnomo.
