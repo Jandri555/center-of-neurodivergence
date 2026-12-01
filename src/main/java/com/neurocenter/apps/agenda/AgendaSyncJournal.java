@@ -349,19 +349,20 @@ final class AgendaSyncJournal {
         }
         if (removed.isEmpty()) return;
 
-        // Do not change memory or the causal frontier if the atomic journal
-        // replacement fails. Metadata is persisted only after the rewrite.
+        // Persist the causal frontier BEFORE removing the corresponding
+        // operation records. A crash between these writes can leave extra
+        // operations (safe), never a pruned file with a missing frontier.
         try {
+            for (AgendaOperation operation : removed) {
+                metadata.compactedVectorClock.merge(
+                        operation.deviceId, operation.counter, Math::max);
+            }
+            saveMetadata();
             rewriteOperations(retained);
             operations.clear();
             operations.addAll(retained);
             knownOperationIds.clear();
             for (AgendaOperation operation : retained) knownOperationIds.add(operation.operationId);
-            for (AgendaOperation operation : removed) {
-                metadata.compactedVectorClock.merge(
-                        operation.deviceId, operation.counter, Math::max);
-            }
-            saveMetadataUnchecked();
         } catch (IOException ex) {
             // Sync has succeeded; failure to reclaim disk space must not
             // interrupt it or risk losing the non-compacted journal.
@@ -445,6 +446,17 @@ final class AgendaSyncJournal {
 
     synchronized Map<String, Long> vectorClock() {
         return java.util.Collections.unmodifiableMap(new LinkedHashMap<>(metadata.vectorClock));
+    }
+
+    /**
+     * A full snapshot proves the sender's entire causal clock is represented
+     * by the transferred current state, including its discarded deletions.
+     * This must run only AFTER the snapshot was durably applied.
+     */
+    synchronized void acceptSnapshotClock(Map<String, Long> clock) {
+        if (clock == null || clock.isEmpty()) return;
+        mergeClock(clock);
+        saveMetadataUnchecked();
     }
 
     private void mergeClock(Map<String, Long> incoming) {
