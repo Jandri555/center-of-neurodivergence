@@ -449,11 +449,11 @@ public final class NcappUiController {
         /** Even when HotSpot calls exit(), kernel pipe bytes survive. */
         void error(String message) {
             String report = "NeuroCenter Android " + com.neurocenter.BuildConfig.VERSION_NAME
-                    + "\nPaquete: " + app.id()
-                    + "\nProceso aislado PID: "
-                    + (isolatedPid > 0 ? isolatedPid : "no conectado")
-                    + "\nFase: " + phase
-                    + "\nError: " + message;
+                    + AndroidLang.t(activity, "mobile.report.package") + app.id()
+                    "+ AndroidLang.t(activity, "mobile.report.pid")
+                    + (isolatedPid > 0 ? isolatedPid : AndroidLang.t(activity, "mobile.report.disconnected"))
+                    + AndroidLang.t(activity, "mobile.report.phase") + AndroidLang.tr(activity, phase)
+                    + AndroidLang.t(activity, "mobile.report.error") + AndroidLang.tr(activity, message);
             Log.e(LOG_TAG, "Fallo .ncapp: " + report);
             activity.runOnUiThread(() -> {
                 if (closed || failed) return;
@@ -488,7 +488,7 @@ public final class NcappUiController {
             String report = completeReport();
             if (NcappCrashDiagnostics.enabled() && report.length() > 16000) {
                 report = report.substring(0, 1200)
-                        + "\n\n[Informe abreviado en pantalla; copia o comparte el completo]\n\n"
+                        + AndroidLang.t(activity, "mobile.report.truncated")
                         + report.substring(report.length() - 13500);
             }
             failureView.setText(report);
