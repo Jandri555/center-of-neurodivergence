@@ -102,8 +102,12 @@ public final class MobileDashboard {
         } else {
             java.util.ArrayList<View> tiles = new java.util.ArrayList<>();
             for (NcappManager.InstalledApp app : apps) {
-                tiles.add(appCard(activity, app.name(), app.version(),
-                        () -> actions.openNcapp(app), () -> actions.pin(app.id(), app.name()), true));
+                AndroidAppLang catalog = AndroidAppLang.forApp(activity, app);
+                String localizedName = catalog.t("app.name", app.name());
+                String detail = catalog.t("app.description", app.version());
+                tiles.add(appCard(activity, localizedName, detail,
+                        () -> actions.openNcapp(app),
+                        () -> actions.pin(app.id(), localizedName), true));
             }
             for (AndroidExternalApps.InstalledApp app : nativeApps) {
                 tiles.add(appCard(activity, app.name(), "Aplicación Android",
