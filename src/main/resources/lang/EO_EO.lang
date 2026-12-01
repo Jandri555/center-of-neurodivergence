@@ -524,3 +524,16 @@ theme.error.015=Jam ekzistas etoso kun la identigilo «
 theme.error.016=Ĉi tiu etoso ne povas esti malinstalita.
 theme.error.017=La etoso ne troviĝis.
 theme.error.018=Malpermesita dosiervojo en la pakaĵo.
+
+# Compatibilidad de plataformas
+platform.both=labortablo kaj poŝtelefono
+platform.desktop=labortablo
+platform.mobile=poŝtelefono
+platform.none=neniu platformo
+platform.incompatible=Ĉi tiu aparato ({0}) ne kongruas kun {1}. Platformoj subtenataj de la pakaĵo: {2}.
+platform.appManifest=la aplikaĵa manifesto
+platform.emptyThemeManifest=La etosa manifesto estas malplena.
+platform.invalidCompatibility=«compatibility» devas esti objekto kun buleaj kampoj «desktop» kaj «mobile».
+platform.themeManifest=la etosa manifesto
+platform.invalidFlag=La flago {0} en {1} devas esti «true» aŭ «false».
+platform.nonBooleanFlag=La etosa flago «{0}» devas esti bulea (true/false).
