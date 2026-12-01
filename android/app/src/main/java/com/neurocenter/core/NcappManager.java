@@ -45,7 +45,7 @@ public final class NcappManager {
     private static File directory(Context context) throws IOException {
         File dir = new File(context.getFilesDir(), "ncapps");
         if (!dir.isDirectory() && !dir.mkdirs()) {
-            throw new IOException("No se pudo crear el directorio privado de aplicaciones.");
+            throw new IOException("mobile.ncapp.error.001");
         }
         return dir;
     }
@@ -58,20 +58,20 @@ public final class NcappManager {
 
     public static PreparedApp prepare(Context context, Uri uri) throws IOException {
         if (uri == null || !"content".equals(uri.getScheme()))
-            throw new IOException("Selecciona un archivo local con el gestor de documentos.");
+            throw new IOException("mobile.ncapp.error.002");
         File dir = directory(context);
         File staged = File.createTempFile("ncapp-import-", ".tmp", dir);
         boolean ok = false;
         try {
             try (InputStream input = context.getContentResolver().openInputStream(uri);
                  FileOutputStream output = new FileOutputStream(staged)) {
-                if (input == null) throw new IOException("No se pudo abrir el archivo seleccionado.");
+                if (input == null) throw new IOException("mobile.ncapp.error.003");
                 byte[] buffer = new byte[32 * 1024];
                 long bytes = 0;
                 int read;
                 while ((read = input.read(buffer)) != -1) {
                     bytes += read;
-                    if (bytes > MAX_BYTES) throw new IOException("El paquete supera 128 MiB.");
+                    if (bytes > MAX_BYTES) throw new IOException("mobile.ncapp.error.004");
                     output.write(buffer, 0, read);
                 }
                 output.getFD().sync();
@@ -98,21 +98,21 @@ public final class NcappManager {
         InstalledApp candidate = inspect(prepared.staged());
         if (!candidate.sha256().equals(prepared.candidate().sha256())
                 || !candidate.id().equals(prepared.candidate().id()))
-            throw new IOException("El archivo seleccionado cambió durante la instalación.");
+            throw new IOException("mobile.ncapp.error.005");
         if (prepared.previous() != null) {
             if (!destination.isFile()
                     || !inspect(destination).sha256().equals(prepared.previous().sha256()))
-                throw new IOException("La aplicación instalada cambió durante la actualización.");
+                throw new IOException("mobile.ncapp.error.006");
         } else if (destination.exists()) {
-            throw new IOException("Se ha instalado otra versión durante la confirmación.");
+            throw new IOException("mobile.ncapp.error.007");
         }
         if (!prepared.staged().setReadable(true, false))
-            throw new IOException("No se pudo preparar el .ncapp para el proceso aislado.");
+            throw new IOException("mobile.ncapp.error.008");
         try {
             Files.move(prepared.staged().toPath(), destination.toPath(),
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
-            throw new IOException("Este almacenamiento no admite actualización atómica segura.", unsupported);
+            throw new IOException("mobile.ncapp.error.009", unsupported);
         }
         return inspect(destination);
     }
@@ -126,7 +126,7 @@ public final class NcappManager {
     public static List<InstalledApp> list(Context context) throws IOException {
         File[] files = directory(context).listFiles(file ->
                 file.isFile() && file.getName().endsWith(EXTENSION));
-        if (files == null) throw new IOException("No se pudo leer la carpeta de aplicaciones.");
+        if (files == null) throw new IOException("mobile.ncapp.error.010");
         List<InstalledApp> apps = new ArrayList<>();
         for (File file : files) {
             try {
@@ -143,23 +143,23 @@ public final class NcappManager {
     public static void uninstall(Context context, InstalledApp app) throws IOException {
         File file = new File(directory(context), app.id() + EXTENSION);
         if (!file.getCanonicalFile().equals(app.archive().getCanonicalFile())) {
-            throw new SecurityException("El archivo no pertenece al directorio de apps.");
+            throw new SecurityException("mobile.ncapp.error.011");
         }
         if (!Files.deleteIfExists(file.toPath())) {
-            throw new IOException("La aplicación no está instalada.");
+            throw new IOException("mobile.ncapp.error.012");
         }
     }
 
     /** Solo examina el archivo: la ejecución llegará después de integrar el JRE 21. */
     public static InstalledApp inspect(File file) throws IOException {
         if (!file.isFile() || file.length() == 0 || file.length() > MAX_BYTES) {
-            throw new IOException("El paquete está vacío o supera 128 MiB.");
+            throw new IOException("mobile.ncapp.error.013");
         }
         try (JarFile jar = new JarFile(file, true)) {
             JarEntry manifestEntry = jar.getJarEntry("META-INF/MANIFEST.MF");
             if (manifestEntry == null || manifestEntry.getSize() < 0
                     || manifestEntry.getSize() > 65536) {
-                throw new IOException("El manifiesto falta o supera 64 KiB.");
+                throw new IOException("mobile.ncapp.error.014");
             }
             Manifest manifest;
             try (InputStream input = jar.getInputStream(manifestEntry);
@@ -168,7 +168,7 @@ public final class NcappManager {
                 int n;
                 while ((n = input.read(buffer)) != -1) {
                     if (bounded.size() + n > 65536) {
-                        throw new IOException("El manifiesto supera 64 KiB.");
+                        throw new IOException("mobile.ncapp.error.015");
                     }
                     bounded.write(buffer, 0, n);
                 }
@@ -177,33 +177,33 @@ public final class NcappManager {
             Attributes meta = manifest.getMainAttributes();
             String id = required(meta, "NeuroCenter-App-Id");
             if (!id.matches("[A-Za-z][A-Za-z0-9._-]{0,63}") || id.contains("..")) {
-                throw new IOException("NeuroCenter-App-Id no válido.");
+                throw new IOException("mobile.ncapp.error.016");
             }
             if (!"true".equalsIgnoreCase(required(meta, "NeuroCenter-App-Mobile"))) {
-                throw new IOException("Esta aplicación no declara compatibilidad con móvil.");
+                throw new IOException("mobile.ncapp.error.017");
             }
             String mobileClass = required(meta, "NeuroCenter-Mobile-Class");
             if (!mobileClass.matches("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*){1,15}")) {
-                throw new IOException("NeuroCenter-Mobile-Class debe ser una clase Java válida.");
+                throw new IOException("mobile.ncapp.error.018");
             }
             Set<String> declaredPermissions = new java.util.LinkedHashSet<>();
             String permissionList = meta.getValue("NeuroCenter-App-Permissions");
             if (permissionList != null && !permissionList.isBlank()) {
-                if (permissionList.length() > 2048) throw new IOException("Lista de permisos demasiado larga.");
+                if (permissionList.length() > 2048) throw new IOException("mobile.ncapp.error.019");
                 for (String raw : permissionList.split(",", -1)) {
                     String permission = raw.trim();
                     if (!NeuroCenterCapabilities.isSupported(permission)) {
-                        throw new IOException("Permiso no reconocido en el manifiesto: " + permission);
+                        throw new IOException("mobile.ncapp.error.020|" + permission);
                     }
                     if (!declaredPermissions.add(permission)) {
-                        throw new IOException("Permiso duplicado en el manifiesto: " + permission);
+                        throw new IOException("mobile.ncapp.error.021|" + permission);
                     }
                 }
             }
             String desktop = meta.getValue("NeuroCenter-App-Desktop");
             if (desktop != null && !desktop.equalsIgnoreCase("true")
                     && !desktop.equalsIgnoreCase("false")) {
-                throw new IOException("NeuroCenter-App-Desktop debe ser true o false.");
+                throw new IOException("mobile.ncapp.error.022");
             }
             boolean containsClass = false;
             int entries = 0;
@@ -212,33 +212,33 @@ public final class NcappManager {
             while (all.hasMoreElements()) {
                 JarEntry entry = all.nextElement();
                 entries++;
-                if (entries > MAX_ENTRIES) throw new IOException("El paquete contiene demasiadas entradas.");
+                if (entries > MAX_ENTRIES) throw new IOException("mobile.ncapp.error.023");
                 String entryName = entry.getName();
                 if (entryName.startsWith("/") || entryName.contains("..")
                         || entryName.contains("\\") || !names.add(entryName)) {
-                    throw new IOException("El paquete incluye rutas peligrosas o duplicadas.");
+                    throw new IOException("mobile.ncapp.error.024");
                 }
                 if (entry.getSize() < 0 || entry.getSize() > MAX_BYTES) {
-                    throw new IOException("Hay una entrada con tamaño inválido.");
+                    throw new IOException("mobile.ncapp.error.025");
                 }
                 if (entryName.endsWith(".class")) containsClass = true;
             }
-            if (!containsClass) throw new IOException("No hay clases Java en la aplicación.");
+            if (!containsClass) throw new IOException("mobile.ncapp.error.026");
             if (!names.contains(mobileClass.replace('.', '/') + ".class")) {
-                throw new IOException("La clase móvil declarada no existe dentro del .ncapp.");
+                throw new IOException("mobile.ncapp.error.027");
             }
             return new InstalledApp(id, optional(meta, "Implementation-Title", id),
-                    optional(meta, "Implementation-Version", "Sin versión"),
+                    optional(meta, "Implementation-Version", "mobile.ncapp.error.028"),
                     optional(meta, "Implementation-Vendor", "Desconocido"),
                     digest(file), mobileClass, file, Set.copyOf(declaredPermissions));
         } catch (IllegalArgumentException error) {
-            throw new IOException("Archivo .ncapp inválido.", error);
+            throw new IOException("mobile.ncapp.error.029", error);
         }
     }
 
     private static String required(Attributes attrs, String name) throws IOException {
         String value = attrs.getValue(name);
-        if (value == null || value.isBlank()) throw new IOException("Falta " + name + ".");
+        if (value == null || value.isBlank()) throw new IOException("mobile.ncapp.error.031|" + name);
         return value.trim();
     }
 
@@ -259,7 +259,7 @@ public final class NcappManager {
             for (byte b : sha.digest()) result.append(String.format(Locale.ROOT, "%02x", b & 0xff));
             return result.toString();
         } catch (NoSuchAlgorithmException ex) {
-            throw new IOException("Android no proporciona SHA-256.", ex);
+            throw new IOException("mobile.ncapp.error.030", ex);
         }
     }
 }
