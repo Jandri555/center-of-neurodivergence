@@ -537,3 +537,23 @@ platform.invalidCompatibility=«compatibility» devas esti objekto kun buleaj ka
 platform.themeManifest=la etosa manifesto
 platform.invalidFlag=La flago {0} en {1} devas esti «true» aŭ «false».
 platform.nonBooleanFlag=La etosa flago «{0}» devas esti bulea (true/false).
+
+# Errores del protocolo de sincronización de Agenda
+agenda.sync.error.001=Ĉi tiu komputilo jam estas ligita al alia telefono. Malligu ĝin antaŭ ol ŝanĝi telefonon.
+agenda.sync.error.002=La sinkroniga reĝimo ŝanĝiĝis dum la interŝanĝo.
+agenda.sync.error.003=La alia aparato ne konfirmis ĉiujn ricevitajn operaciojn.
+agenda.sync.error.004=La komenca sinkroniga identeco aŭ reĝimo ne kongruas.
+agenda.sync.error.005=La konfirmo de la iniciatinto ne ampleksas la tutan senditan staton.
+agenda.sync.error.006=La komenca momentfoto enhavas nekompletan eron.
+agenda.sync.error.007=La komenca momentfoto enhavas nevalidan kaŭzan staton.
+agenda.sync.error.008=La sinkroniga seanco estis interrompita.
+agenda.sync.error.009=La fora aparato ne liveris sian identecon. Ĝisdatigu Agendon sur tiu aparato.
+agenda.sync.error.010=La fora aparato havas la saman identecon kiel ĉi tiu aparato.
+agenda.sync.error.011=Neniu agendo disponeblas por sinkronigo.
+agenda.sync.error.012=Ne eblis aŭtomate prepari Agendon.
+agenda.sync.error.013=La sinkroniga aro superas la maksimuman permesitan grandecon.
+agenda.sync.error.014=La konekto fermiĝis antaŭ ol la sinkronigo finiĝis.
+agenda.sync.error.015=Nevalida sinkroniga mesaĝgrandeco.
+agenda.sync.error.016=Nekongrua aŭ nekompleta sinkroniga mesaĝo.
+agenda.sync.error.017=La sinkroniga mesaĝo enhavas nevalidan JSON.
+agenda.sync.error.018=Atendis {0}, sed ricevis {1}.
