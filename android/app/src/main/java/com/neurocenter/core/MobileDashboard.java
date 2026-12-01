@@ -104,7 +104,7 @@ public final class MobileDashboard {
             for (NcappManager.InstalledApp app : apps) {
                 AndroidAppLang catalog = AndroidAppLang.forApp(activity, app);
                 String localizedName = catalog.t("app.name", app.name());
-                String detail = catalog.t("app.description", app.version());
+                String detail = catalog.t("app.description", AndroidLang.tr(activity, app.version()));
                 tiles.add(appCard(activity, localizedName, detail,
                         () -> actions.openNcapp(app),
                         () -> actions.pin(app.id(), localizedName), true));
