@@ -96,6 +96,28 @@ class LangTest {
     }
 
     @Test
+    void sharedAgendaErrorCodesAreLocalizedAtTheDesktopBoundary() {
+        try {
+            Lang.configure("ES_ES");
+            assertEquals("La modalidad de sincronización cambió durante el intercambio.",
+                    Lang.resolveError("agenda.sync.error.002"));
+            String spanish = Lang.resolveError("agenda.sync.error.018|HELLO|ACK");
+            assertTrue(spanish.contains("HELLO"));
+            assertTrue(spanish.contains("ACK"));
+            assertFalse(spanish.contains("{0}"));
+            Lang.configure("EN_US");
+            assertEquals("The synchronization mode changed during the exchange.",
+                    Lang.resolveError("agenda.sync.error.002"));
+            assertEquals("Expected HELLO but received ACK.",
+                    Lang.resolveError("agenda.sync.error.018|HELLO|ACK"));
+            assertEquals("Unrecognized runtime failure",
+                    Lang.resolveError("Unrecognized runtime failure"));
+        } finally {
+            Lang.configure("SYSTEM");
+        }
+    }
+
+    @Test
     void discoveredUserLangFilesBecomeManualLanguageChoices() throws Exception {
         Files.writeString(temp.resolve("FR_FR.lang"),
                 "window.001=Ouvrir\n", StandardCharsets.UTF_8);
