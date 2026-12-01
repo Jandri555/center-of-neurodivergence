@@ -15,13 +15,13 @@ public final class AppPermissionManifest {
         if (manifest == null) return Set.of();
         String raw = manifest.getMainAttributes().getValue(ATTRIBUTE);
         if (raw == null || raw.isBlank()) return Set.of();
-        if (raw.length() > 2048) throw new IOException("Manifest permission list is too long");
+        if (raw.length() > 2048) throw new IOException(Lang.t("manifest.error.001"));
         Set<String> result = new LinkedHashSet<>();
         for (String value : raw.split(",", -1)) {
             String id = value.trim();
             if (!NeuroCenterSecurity.isSupportedPermission(id))
-                throw new IOException("Permiso no reconocido en el manifiesto: " + id);
-            if (!result.add(id)) throw new IOException("Permiso duplicado: " + id);
+                throw new IOException(Lang.format("manifest.error.002", id));
+            if (!result.add(id)) throw new IOException(Lang.format("manifest.error.003", id));
         }
         return Collections.unmodifiableSet(result);
     }
