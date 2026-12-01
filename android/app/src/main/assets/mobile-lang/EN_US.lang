@@ -348,3 +348,4 @@ mobile.external.error.selfLaunch=NeuroCenter cannot open itself as an external a
 mobile.external.error.missingAppPrefix=The application "
 mobile.external.error.missingAppSuffix=" is no longer installed or has removed its entry point.
 mobile.external.error.invalidPackageName=Invalid package name.
+mobile.ncapp.error.031=Required manifest field missing: {0}.
