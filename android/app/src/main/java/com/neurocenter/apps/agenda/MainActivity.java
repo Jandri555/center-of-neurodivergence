@@ -1719,7 +1719,7 @@ public final class MainActivity extends Activity {
         try {
             store.save();
         } catch (UncheckedIOException ex) {
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b080") + ex.getCause().getMessage(),
+            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b080") + AndroidLang.tr(MainActivity.this, ex.getCause().getMessage()),
                     Toast.LENGTH_LONG).show();
         }
     }
