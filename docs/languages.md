@@ -75,6 +75,79 @@ Los idiomas y cambios en archivos `.lang` se cargan al **reiniciar
 NeuroCenter**. Ni los IDs de las apps, ni los manifiestos, ni las fechas
 guardadas para la sincronización se traducen.
 
+## Idioma global para aplicaciones (.ncapp)
+
+El selector **Ajustes generales → Idioma** también determina el idioma
+que recibe cada aplicación integrada o externa compatible. No se guarda
+ni se necesita un selector independiente por aplicación.
+
+El host proporciona la información mediante `NeuroAppContext`
+(y, en escritorio, `AppContext`):
+
+```java
+String code = context.languageCode(); // p. ej., "GL_ES", "EO_EO"
+Locale locale = context.uiLocale();    // para meses, fechas y números
+String title = context.translate("screen.title");
+String result = context.translate("tasks.pending", pendingCount); // {0}
+```
+
+Las aplicaciones multidioma pueden incluir sus **propias** traducciones
+UTF-8 dentro de su paquete `.ncapp`. Las claves pertenecen a cada app,
+no deben añadirse al archivo de idiomas del centro:
+
+```text
+mi-aplicacion.ncapp
+  META-INF/MANIFEST.MF
+  lang/EO_EO.lang
+  lang/ES_ES.lang
+  lang/EN_US.lang
+  lang/GL_ES.lang
+  ...clases de la app...
+```
+
+Ejemplo de `lang/GL_ES.lang` de la app:
+
+```properties
+screen.title=As miñas tarefas
+tasks.pending=Quedan {0} tarefas
+```
+
+Cuando se abra la app, `context.translate("screen.title")` devolverá
+el texto del idioma **global** seleccionado por Neurocenter. Para las
+apps integradas, `translate` reutiliza las traducciones del propio centro.
+
+En escritorio también se admiten traducciones de usuario sin modificar
+el archivo `.ncapp`:
+
+```text
+%APPDATA%\CenterOfNeurodivergence\data\<id-de-app>\lang\GL_ES.lang
+```
+
+La prioridad es: esperanto de la app como reserva; inglés de la app si
+no incluye esperanto; traducción del idioma seleccionado (primero idioma
+base y después variante regional); finalmente, posibles sobrescrituras
+externas específicas de esa app. Si una clave no existe, se devuelve
+la clave original para que la ausencia sea visible, sin inventar texto.
+
+**Las apps que no implementen varios idiomas seguirán funcionando** con
+sus textos originales. Para adoptar el idioma global, sus autores deben
+usar `context.translate(...)` o `context.languageCode()` al dibujar la
+interfaz; Neurocenter no puede traducir automáticamente textos que las
+apps hayan escrito directamente en su código.
+
+El cambio de idioma requiere reiniciar Neurocenter, igual que antes,
+para que se reconstruyan correctamente las ventanas de las apps.
+
+### Compatibilidad de Android
+
+`NeuroAppContext` también publica las operaciones comunes `uiLocale()`,
+`languageCode()` y `translate(...)` para implementaciones multiplataforma.
+El selector manual de idiomas del centro **todavía es una función de
+escritorio**; en Android, la integración del selector global con el
+motor aislado Java 21 y la localización completa del APK queda pendiente.
+
+---
+
 **Ámbito actual:** este cargador corresponde al NeuroCenter de escritorio,
 cuyo ejecutable incorpora el JAR. Android usa un APK y no puede acceder
 al AppData de Windows.
