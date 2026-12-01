@@ -218,7 +218,7 @@ final class AgendaStore {
         java.util.Set<String> ids = new java.util.HashSet<>(rejectedIds);
         entries.removeIf(entry -> ids.contains(entry.id));
         writeSnapshot();
-        captureSavedState();
+        rememberSavedState();
     }
 
     synchronized int pendingOperationsForPeer(String peerId) {
