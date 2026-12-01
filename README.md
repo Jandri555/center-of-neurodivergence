@@ -237,6 +237,8 @@ implementación, empaquetado y servicios consulta
 
 ## Sincronización de Agenda con Android (en desarrollo)
 
+La Agenda utiliza un protocolo v3: un PC conocido recibe solamente sus cambios pendientes; un PC nuevo recibe una instantánea de los datos vivos. Android conserva por separado los pendientes de cada PC y compacta el `agenda-operations.jsonl` cuando todos los vinculados los confirman. Los borrados antiguos quedan reducidos a un índice de identificadores para evitar resurrecciones sin retransmitir acciones históricas.
+
 La Agenda ya puede preparar un historial persistente de operaciones al activar **Preparar sincronización**. Registra altas, modificaciones, cambios de estado y borrados en `agenda-operations.jsonl`, manteniendo `agenda.json` como copia local. Las entradas que ya existían se incorporan mediante una línea base creada una sola vez en cada dispositivo.
 
 El historial utiliza identificadores idempotentes y relojes causales. Los borrados se conservan como operaciones explícitas para evitar que una entrada antigua reaparezca. Los avisos ya entregados permanecen locales a cada dispositivo.
