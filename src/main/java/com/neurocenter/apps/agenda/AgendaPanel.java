@@ -161,24 +161,9 @@ final class AgendaPanel extends JPanel {
         styleAgendaButton(newEvent);
         newEvent.addActionListener(e -> addEntry(AgendaEntry.EVENT));
 
-        JButton prepareSync = new JButton(store.isSyncEnabled()
-                ? Lang.t("agenda.005") : Lang.t("agenda.006"));
-        styleAgendaButton(prepareSync);
-        prepareSync.setEnabled(!store.isSyncEnabled());
-        prepareSync.setToolTipText(Lang.t("agenda.007"));
-        prepareSync.addActionListener(e -> {
-            prepareSync();
-            if (store.isSyncEnabled()) {
-                prepareSync.setText(Lang.t("agenda.008"));
-                prepareSync.setEnabled(false);
-                bluetoothSyncButton.setEnabled(true);
-                usbSyncButton.setEnabled(true);
-            }
-        });
-
         bluetoothSyncButton = new JButton(Lang.t("agenda.009"));
         styleAgendaButton(bluetoothSyncButton);
-        bluetoothSyncButton.setEnabled(store.isSyncEnabled());
+        bluetoothSyncButton.setEnabled(true);
         bluetoothSyncButton.setToolTipText(Lang.t("agenda.010"));
         bluetoothSyncButton.addActionListener(e -> {
             if (activeBluetoothPort != null) disconnectBluetoothSync();
@@ -187,14 +172,18 @@ final class AgendaPanel extends JPanel {
 
         usbSyncButton = new JButton(Lang.t("agenda.011"));
         styleAgendaButton(usbSyncButton);
-        usbSyncButton.setEnabled(store.isSyncEnabled());
+        usbSyncButton.setEnabled(true);
         usbSyncButton.setToolTipText(Lang.t("agenda.012"));
         usbSyncButton.addActionListener(e -> syncUsb());
 
+        JButton devicesButton = new JButton(Lang.t("agenda.devices.title"));
+        styleAgendaButton(devicesButton);
+        devicesButton.addActionListener(e -> showLinkedDevices());
+
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        right.add(prepareSync);
         right.add(bluetoothSyncButton);
         right.add(usbSyncButton);
+        right.add(devicesButton);
         right.add(newTask);
         right.add(newEvent);
 
@@ -205,13 +194,6 @@ final class AgendaPanel extends JPanel {
     }
 
     private void syncBluetooth() {
-        if (!store.isSyncEnabled()) {
-            JOptionPane.showMessageDialog(ctx.window(),
-                    Lang.t("agenda.013"),
-                    Lang.t("agenda.014"), JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-
         com.fazecast.jSerialComm.SerialPort[] ports = BluetoothSerialClient.availablePorts();
         if (ports.length == 0) {
             JOptionPane.showMessageDialog(ctx.window(),
@@ -252,7 +234,7 @@ final class AgendaPanel extends JPanel {
     /** Only a previously successful SPP port is trusted for automatic connection. */
     private void tryAutoConnectBluetooth() {
         if (shuttingDown || autoReconnectPaused || autoPortScanRunning
-                || !store.isSyncEnabled() || activeSession != null) return;
+                || activeSession != null) return;
         String remembered = BluetoothSerialClient.rememberedPortName();
         if (remembered == null || remembered.isBlank()) return;
 
@@ -274,7 +256,7 @@ final class AgendaPanel extends JPanel {
             SwingUtilities.invokeLater(() -> {
                 autoPortScanRunning = false;
                 if (port != null && !shuttingDown && !autoReconnectPaused
-                        && store.isSyncEnabled() && activeSession == null) {
+                        && activeSession == null) {
                     performBluetoothSync(port, true);
                 }
             });
@@ -284,13 +266,6 @@ final class AgendaPanel extends JPanel {
     }
 
     private void syncUsb() {
-        if (!store.isSyncEnabled()) {
-            JOptionPane.showMessageDialog(ctx.window(),
-                    Lang.t("agenda.013"),
-                    Lang.t("agenda.023"), JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-
         int answer = JOptionPane.showConfirmDialog(
                 ctx.window(),
                 Lang.t("agenda.024")
@@ -418,7 +393,7 @@ final class AgendaPanel extends JPanel {
                     }
                     if (activeBluetoothPort == port) activeBluetoothPort = null;
                     bluetoothSyncButton.setText(Lang.t("agenda.009"));
-                    bluetoothSyncButton.setEnabled(store.isSyncEnabled());
+                    bluetoothSyncButton.setEnabled(true);
                     bluetoothSyncButton.setToolTipText(
                             Lang.t("agenda.010"));
                     refresh();
@@ -480,28 +455,62 @@ final class AgendaPanel extends JPanel {
         button.setFocusable(false);
     }
 
-    private void prepareSync() {
-        String message = Lang.t("agenda.046")
-                + Lang.t("agenda.047")
-                + Lang.t("agenda.048")
-                + Lang.t("agenda.049")
-                + Lang.t("agenda.050");
-        int answer = JOptionPane.showConfirmDialog(
-                ctx.window(), message, Lang.t("agenda.006"),
-                JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
-        if (answer != JOptionPane.YES_OPTION) return;
+    /**
+     * Device management belongs to Agenda, not to the app launcher. Removing a
+     * peer only forgets its acknowledgement, never any local task or event.
+     */
+    private void showLinkedDevices() {
+        List<AgendaSyncJournal.PeerInfo> peers = store.linkedPeers();
+        if (peers.isEmpty()) {
+            JOptionPane.showMessageDialog(ctx.window(),
+                    Lang.t("agenda.devices.empty"),
+                    Lang.t("agenda.devices.title"), JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
 
+        String[] options = new String[peers.size()];
+        for (int i = 0; i < peers.size(); i++) {
+            AgendaSyncJournal.PeerInfo peer = peers.get(i);
+            String name = peer.deviceName == null || peer.deviceName.isBlank()
+                    ? peer.deviceId : peer.deviceName;
+            String pending = peer.pendingOperations == 0
+                    ? Lang.t("agenda.devices.upToDate")
+                    : Lang.format("agenda.devices.pending", peer.pendingOperations);
+            options[i] = name + " (" + peer.deviceId.substring(0,
+                    Math.min(8, peer.deviceId.length())) + ") — " + pending;
+        }
+        String choice = (String) JOptionPane.showInputDialog(
+                ctx.window(), Lang.t("agenda.devices.choose"),
+                Lang.t("agenda.devices.title"), JOptionPane.QUESTION_MESSAGE,
+                null, options, options[0]);
+        if (choice == null) return;
+
+        int index = java.util.Arrays.asList(options).indexOf(choice);
+        if (index < 0) return;
+        if (activeSession != null) {
+            JOptionPane.showMessageDialog(ctx.window(),
+                    Lang.t("agenda.devices.disconnect"),
+                    Lang.t("agenda.devices.title"), JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        AgendaSyncJournal.PeerInfo peer = peers.get(index);
+        String name = peer.deviceName == null || peer.deviceName.isBlank()
+                ? peer.deviceId : peer.deviceName;
+        int confirm = JOptionPane.showConfirmDialog(ctx.window(),
+                Lang.format("agenda.devices.confirm", name),
+                Lang.t("agenda.devices.title"),
+                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (confirm != JOptionPane.YES_OPTION) return;
         try {
-            store.enableSync();
+            if (store.unlinkPeer(peer.deviceId)) {
+                JOptionPane.showMessageDialog(ctx.window(),
+                        Lang.format("agenda.devices.unlinked", name),
+                        Lang.t("agenda.devices.title"), JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (RuntimeException error) {
             JOptionPane.showMessageDialog(ctx.window(),
-                    Lang.t("agenda.051")
-                            + Lang.t("agenda.052"),
-                    Lang.t("agenda.053"), JOptionPane.INFORMATION_MESSAGE);
-            refresh();
-        } catch (RuntimeException ex) {
-            JOptionPane.showMessageDialog(ctx.window(),
-                    Lang.t("agenda.054") + ex.getMessage(),
-                    Lang.t("agenda.055"), JOptionPane.ERROR_MESSAGE);
+                    Lang.format("agenda.devices.error", error.getMessage()),
+                    Lang.t("agenda.devices.title"), JOptionPane.ERROR_MESSAGE);
         }
     }
 
