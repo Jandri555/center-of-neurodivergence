@@ -537,3 +537,23 @@ platform.invalidCompatibility="compatibility" must be an object with boolean "de
 platform.themeManifest=the theme manifest
 platform.invalidFlag=Flag {0} in {1} must be "true" or "false".
 platform.nonBooleanFlag=Theme flag "{0}" must be a boolean (true/false).
+
+# Errores del protocolo de sincronización de Agenda
+agenda.sync.error.001=This computer is already linked to another phone. Unlink it before switching phones.
+agenda.sync.error.002=The synchronization mode changed during the exchange.
+agenda.sync.error.003=The other device did not acknowledge all received operations.
+agenda.sync.error.004=The initial synchronization identity or mode does not match.
+agenda.sync.error.005=The initiator's acknowledgement does not cover all sent state.
+agenda.sync.error.006=The initial snapshot contains an incomplete entry.
+agenda.sync.error.007=The initial snapshot contains invalid causal state.
+agenda.sync.error.008=The synchronization session was interrupted.
+agenda.sync.error.009=The remote device did not provide its identity. Update Agenda on that device.
+agenda.sync.error.010=The remote device has the same identity as this device.
+agenda.sync.error.011=No calendar is available for synchronization.
+agenda.sync.error.012=Could not prepare Agenda automatically.
+agenda.sync.error.013=The synchronization batch exceeds the maximum allowed size.
+agenda.sync.error.014=The connection closed before synchronization finished.
+agenda.sync.error.015=Invalid synchronization message size.
+agenda.sync.error.016=Incompatible or incomplete synchronization message.
+agenda.sync.error.017=The synchronization message contains invalid JSON.
+agenda.sync.error.018=Expected {0} but received {1}.
