@@ -237,9 +237,9 @@ implementación, empaquetado y servicios consulta
 
 ## Sincronización de Agenda con Android (en desarrollo)
 
-La Agenda utiliza un protocolo v3: un PC conocido recibe solamente sus cambios pendientes; un PC nuevo recibe una instantánea de los datos vivos. Android conserva por separado los pendientes de cada PC y compacta el `agenda-operations.jsonl` cuando todos los vinculados los confirman. Los borrados antiguos quedan reducidos a un índice de identificadores para evitar resurrecciones sin retransmitir acciones históricas.
+La Agenda utiliza un protocolo v3: un PC conocido recibe solamente sus cambios pendientes; un PC nuevo intercambia con el móvil una instantánea de los datos actuales de ambos. Android conserva por separado los pendientes de cada PC y compacta el `agenda-operations.jsonl` cuando todos los vinculados los confirman. No se guarda un índice permanente de tareas borradas; una copia antigua puede reaparecer al conectar un PC nuevo. En **Dispositivos vinculados** puedes desvincular un PC obsoleto y liberar sus confirmaciones pendientes.
 
-La Agenda ya puede preparar un historial persistente de operaciones al activar **Preparar sincronización**. Registra altas, modificaciones, cambios de estado y borrados en `agenda-operations.jsonl`, manteniendo `agenda.json` como copia local. Las entradas que ya existían se incorporan mediante una línea base creada una sola vez en cada dispositivo.
+La Agenda prepara automáticamente el historial persistente de operaciones al establecer la primera conexión Bluetooth o USB. Registra altas, modificaciones, cambios de estado y borrados en `agenda-operations.jsonl`, manteniendo `agenda.json` como copia local. Las entradas que ya existían se incorporan mediante una línea base creada una sola vez en cada dispositivo.
 
 El historial utiliza identificadores idempotentes y relojes causales. Los borrados se conservan como operaciones explícitas para evitar que una entrada antigua reaparezca. Los avisos ya entregados permanecen locales a cada dispositivo.
 
@@ -249,7 +249,7 @@ Hay una primera app Android nativa que comparte el motor de datos y el protocolo
 
 **Estado real:** las compilaciones de escritorio y Android han pasado en CI en revisiones recientes, pero todavía no he probado la conexión con un móvil y un adaptador físicos. La disponibilidad de SPP y AOA depende del teléfono, el controlador y el cable. El USB no es necesariamente plug-and-play.
 
-**Limitaciones actuales:** la app Android todavía no tiene paridad completa con los avisos de eventos del escritorio. El historial se conserva después de sincronizar y aún no se compacta; no borres `agenda-operations.jsonl` ni `agenda-sync.json` mientras la sincronización esté preparada.
+**Limitaciones actuales:** la app Android todavía no tiene paridad completa con los avisos de eventos del escritorio. El historial se compacta tras las confirmaciones de los equipos vinculados; no borres `agenda-operations.jsonl` ni `agenda-sync.json` mientras la sincronización esté preparada.
 
 El diseño y las fases están documentados en [docs/agenda-sync.md](docs/agenda-sync.md).
 
