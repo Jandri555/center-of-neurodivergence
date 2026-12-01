@@ -332,3 +332,11 @@ mobile.ncapp.error.027=La deklarita poŝtelefona klaso mankas en la .ncapp.
 mobile.ncapp.error.028=Sen versio
 mobile.ncapp.error.029=Nevalida .ncapp-dosiero.
 mobile.ncapp.error.030=Android ne provizas SHA-256.
+
+# Informes de fallo del proceso aislado
+mobile.report.package=\nPakaĵo: 
+mobile.report.pid=\nPID de izolita procezo: 
+mobile.report.disconnected=ne konektita
+mobile.report.phase=\nFazo: 
+mobile.report.error=\nEraro: 
+mobile.report.truncated=\n\n[Raporto mallongigita surekrane; kopiu aŭ kunhavigu la plenan raporton]\n\n
