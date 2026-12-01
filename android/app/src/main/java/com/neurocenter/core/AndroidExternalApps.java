@@ -148,7 +148,7 @@ public final class AndroidExternalApps {
         Objects.requireNonNull(context, "context");
         Objects.requireNonNull(app, "app");
         if (context.getPackageName().equals(app.packageName())) {
-            throw new SecurityException("NeuroCenter no puede abrirse a sí mismo como app externa.");
+            throw new SecurityException("mobile.external.error.selfLaunch");
         }
 
         Intent intent = new Intent(ACTION_OPEN);
@@ -161,7 +161,7 @@ public final class AndroidExternalApps {
             context.startActivity(intent);
         } catch (ActivityNotFoundException ex) {
             throw new IllegalStateException(
-                    "La aplicación «" + app.name() + "» ya no está instalada o ha retirado su punto de entrada.", ex);
+                    "mobile.external.error.missingApp|" + app.name(), ex);
         }
     }
 
@@ -182,7 +182,7 @@ public final class AndroidExternalApps {
         Objects.requireNonNull(context, "context");
         Objects.requireNonNull(apkUri, "apkUri");
         if (!"content".equalsIgnoreCase(apkUri.getScheme())) {
-            throw new IllegalArgumentException("El APK debe proporcionarse mediante un URI content://.");
+            throw new IllegalArgumentException("mobile.external.error.contentUri");
         }
 
         if (!canRequestPackageInstalls(context)) {
@@ -208,7 +208,7 @@ public final class AndroidExternalApps {
     public static void requestUninstall(Context context, String packageName) {
         Objects.requireNonNull(context, "context");
         if (!isValidPackageName(packageName) || context.getPackageName().equals(packageName)) {
-            throw new IllegalArgumentException("Nombre de paquete no válido.");
+            throw new IllegalArgumentException("mobile.external.error.invalidPackageName");
         }
         Intent uninstall = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + packageName));
         if (!(context instanceof android.app.Activity)) {
