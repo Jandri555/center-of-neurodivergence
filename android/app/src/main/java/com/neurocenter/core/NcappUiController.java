@@ -452,6 +452,7 @@ public final class NcappUiController {
                 TextView copy = new TextView(activity);
                 copy.setText(localized);
                 copy.setTextSize(16);
+                copy.setTextColor(AndroidThemeManager.palette(activity).foreground());
                 panel.addView(copy);
             });
         }
@@ -475,6 +476,7 @@ public final class NcappUiController {
                 panel.removeAllViews();
                 failureView = new TextView(activity);
                 failureView.setTextSize(14);
+                failureView.setTextColor(AndroidThemeManager.palette(activity).foreground());
                 panel.addView(failureView);
                 if (NcappCrashDiagnostics.enabled()) {
                     NcappCrashDiagnostics.addActions(
