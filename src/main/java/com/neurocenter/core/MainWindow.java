@@ -103,6 +103,7 @@ public final class MainWindow extends JFrame {
     private final Map<String, NeuroApp> apps = new LinkedHashMap<>();
     private final Set<String> externalAppIds = new HashSet<>();
     private final Map<String, String> externalJarByAppId = new HashMap<>();
+    private final Map<String, AppTranslations> externalAppLanguageCatalogs = new HashMap<>();
     private final Map<String, URLClassLoader> externalClassLoaders = new HashMap<>();
     private final Map<String, JToggleButton> navButtons = new HashMap<>();
     private final Map<String, JPanel> navMarkers = new HashMap<>();
@@ -224,10 +225,30 @@ public final class MainWindow extends JFrame {
             if (external) {
                 externalAppIds.add(id);
                 externalJarByAppId.put(id, jarFilename);
+                externalAppLanguageCatalogs.put(id, loadAppLanguage(id, jarFilename));
             }
         } catch (Throwable t) {
             loadErrors.add(app.getClass().getName() + ": " + t);
         }
+    }
+
+    /** Host-managed translations, loaded once per installed app and locale. */
+    private static AppTranslations loadAppLanguage(String appId, String archiveName) {
+        Path archive = archiveName == null ? null : AppPaths.appsDir().resolve(archiveName);
+        return AppTranslations.load(archive,
+                AppPaths.appDataDir(appId).resolve("lang"), Lang.activeLanguageCode());
+    }
+
+    private String localizedAppName(NeuroApp app) {
+        AppTranslations translations = externalAppLanguageCatalogs.get(app.id());
+        String value = translations == null ? "app.name" : translations.text("app.name");
+        return "app.name".equals(value) ? app.name() : value;
+    }
+
+    private String localizedAppDescription(NeuroApp app) {
+        AppTranslations translations = externalAppLanguageCatalogs.get(app.id());
+        String value = translations == null ? "app.description" : translations.text("app.description");
+        return "app.description".equals(value) ? app.description() : value;
     }
 
     private void showLoadErrors() {
@@ -611,8 +632,8 @@ public final class MainWindow extends JFrame {
         icon.setVerticalAlignment(SwingConstants.TOP);
 
         String kind = externalAppIds.contains(p.id()) ? Lang.t("window.011") + safeVersion(p) : Lang.t("window.012");
-        JLabel text = new JLabel("<html><body style='width:220px'><b style='font-size:13pt'>" + esc(p.name())
-                + "</b><br>" + esc(p.description())
+        JLabel text = new JLabel("<html><body style='width:220px'><b style='font-size:13pt'>" + esc(localizedAppName(p))
+                + "</b><br>" + esc(localizedAppDescription(p))
                 + "<br><br><span style='color:gray'>" + esc(kind) + "</span></body></html>");
         text.setVerticalAlignment(SwingConstants.TOP);
 
@@ -665,7 +686,7 @@ public final class MainWindow extends JFrame {
             // stopping reminders, Bluetooth, or its worker. Restore its tab
             // only when explicitly opened again from Home.
             if (activate && !navButtons.containsKey(id)) {
-                addNav(openAppsList, id, app.name(), iconFor(app, 24), true);
+                addNav(openAppsList, id, localizedAppName(app), iconFor(app, 24), true);
                 openAppsList.revalidate();
                 openAppsList.repaint();
             }
@@ -684,12 +705,12 @@ public final class MainWindow extends JFrame {
         appSessions.put(id, session);
 
         JPanel loading = new JPanel(new GridBagLayout());
-        loading.add(new JLabel(Lang.t("window.014") + app.name() + "…"));
+        loading.add(new JLabel(Lang.t("window.014") + localizedAppName(app) + "…"));
         session.panel = loading;
         content.add(loading, id);
 
         // Agenda's X only removes its row: the integrated service keeps running.
-        addNav(openAppsList, id, app.name(), iconFor(app, 24), true);
+        addNav(openAppsList, id, localizedAppName(app), iconFor(app, 24), true);
         if (activate) {
             activeAppId = id;
             cards.show(content, id);
@@ -718,7 +739,7 @@ public final class MainWindow extends JFrame {
 
         if (startFailure != null) {
             setAppPanel(session, errorPanel(session.app, startFailure));
-            statusLabel.setText(Lang.t("window.015") + session.app.name() + ".");
+            statusLabel.setText(Lang.t("window.015") + localizedAppName(session.app) + ".");
             return;
         }
 
@@ -729,7 +750,7 @@ public final class MainWindow extends JFrame {
             setAppPanel(session, panel);
         } catch (Throwable t) {
             setAppPanel(session, errorPanel(session.app, t));
-            statusLabel.setText(Lang.t("window.016") + session.app.name() + ".");
+            statusLabel.setText(Lang.t("window.016") + localizedAppName(session.app) + ".");
         }
     }
 
@@ -809,7 +830,7 @@ public final class MainWindow extends JFrame {
         openAppsList.repaint();
         updateNavAppearance();
 
-        statusLabel.setText(Lang.t("window.022") + session.app.name() + "…");
+        statusLabel.setText(Lang.t("window.022") + localizedAppName(session.app) + "…");
 
         // stop() se ejecuta en el mismo hilo de la app y después de start().
         session.worker.execute(() -> {
@@ -835,7 +856,7 @@ public final class MainWindow extends JFrame {
                         appSessions.remove(session.id);
                     }
                     if (!shuttingDown
-                            && statusLabel.getText().equals(Lang.t("window.022") + session.app.name() + "…")) {
+                            && statusLabel.getText().equals(Lang.t("window.022") + localizedAppName(session.app) + "…")) {
                         statusLabel.setText(" ");
                     }
                     if (!shuttingDown && afterClosed != null) afterClosed.run();
@@ -1349,6 +1370,8 @@ public final class MainWindow extends JFrame {
         URLClassLoader previousLoader = externalClassLoaders.put(old.id(), prepared.classLoader());
         apps.put(old.id(), prepared.app());
         externalJarByAppId.put(old.id(), prepared.jarFilename());
+        externalAppLanguageCatalogs.put(old.id(),
+                loadAppLanguage(old.id(), prepared.jarFilename()));
         refreshHomeCards();
         if (previousLoader != null) {
             try { previousLoader.close(); }
@@ -1598,6 +1621,7 @@ public final class MainWindow extends JFrame {
         apps.remove(appId);
         externalAppIds.remove(appId);
         externalJarByAppId.remove(appId);
+        externalAppLanguageCatalogs.remove(appId);
         refreshHomeCards();
 
         boolean pendingCleanup = false;
@@ -1729,7 +1753,6 @@ public final class MainWindow extends JFrame {
     private final class Ctx implements AppContext {
         private final NeuroApp app;
         private PropertiesStore store;
-        private AppTranslations appTranslations;
 
         Ctx(NeuroApp app) { this.app = app; }
 
@@ -1747,18 +1770,10 @@ public final class MainWindow extends JFrame {
                 // Built-in apps already use the central language files.
                 return Lang.t(key);
             }
-            return AccessController.doPrivileged((PrivilegedAction<String>) () ->
-                    translations().text(key));
-        }
-
-        private synchronized AppTranslations translations() {
-            if (appTranslations == null) {
-                String filename = externalJarByAppId.get(app.id());
-                Path archive = filename == null ? null : AppPaths.appsDir().resolve(filename);
-                Path overrides = dataDir().resolve("lang");
-                appTranslations = AppTranslations.load(archive, overrides, Lang.activeLanguageCode());
-            }
-            return appTranslations;
+            return AccessController.doPrivileged((PrivilegedAction<String>) () -> {
+                AppTranslations translations = externalAppLanguageCatalogs.get(app.id());
+                return translations == null ? key : translations.text(key);
+            });
         }
 
         @Override public boolean requestPermission(String id) {
