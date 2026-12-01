@@ -132,10 +132,11 @@ public final class NcappUiController {
             this.appLanguage = AndroidAppLang.forApp(activity, app);
             panel = new LinearLayout(activity);
             panel.setOrientation(LinearLayout.VERTICAL);
+            panel.setBackgroundColor(AndroidThemeManager.palette(activity).panel());
             panel.setPadding(dp(16), dp(12), dp(16), dp(12));
             ScrollView scroll = new ScrollView(activity);
             scroll.addView(panel);
-            dialog = new AlertDialog.Builder(activity)
+            dialog = new AlertDialog.Builder(activity, AndroidThemeManager.dialogTheme(activity))
                     .setTitle(appLanguage.t("app.name", app.name()))
                     .setView(scroll)
                     .setPositiveButton(AndroidLang.t(activity, "mobile.b083"), (d, w) -> close())
@@ -354,11 +355,15 @@ public final class NcappUiController {
                     TextView copy = new TextView(activity);
                     copy.setText(message);
                     copy.setTextSize(16);
+                    copy.setTextColor(AndroidThemeManager.palette(activity).foreground());
                     panel.addView(copy);
                     for (String[] item : buttons) {
                         Button button = new Button(activity);
                         button.setText(item[1]);
                         button.setAllCaps(false);
+                        AndroidThemeManager.Palette colors = AndroidThemeManager.palette(activity);
+                        button.setTextColor(colors.secondaryButtonText());
+                        button.setBackground(MobileDashboard.shape(colors.secondaryButton(), dp(9)));
                         button.setOnClickListener(v -> action(item[0]));
                         panel.addView(button);
                     }
@@ -384,7 +389,7 @@ public final class NcappUiController {
                     case "credentials.access" -> AndroidLang.t(activity, "mobile.a111");
                     default -> capability;
                 });
-                new AlertDialog.Builder(activity)
+                new AlertDialog.Builder(activity, AndroidThemeManager.dialogTheme(activity))
                         .setTitle(AndroidLang.t(activity, "mobile.a107") + app.name())
                         .setMessage(AndroidLang.t(activity, "mobile.c036") + app.name() + AndroidLang.t(activity, "mobile.c037")
                                 + friendly + AndroidLang.tr(activity, " (") + capability + AndroidLang.tr(activity, ")\n\n")
