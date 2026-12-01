@@ -152,9 +152,10 @@ final class AgendaSyncProtocol {
         if (freshPairing) {
             List<AgendaOperation> currentVersions = decodeSnapshot(request.snapshot);
             rejected = store.rejectedSnapshotEntries(currentVersions);
+            java.util.Set<String> rejectedSet = new java.util.HashSet<>(rejected);
             List<AgendaOperation> accepted = new ArrayList<>();
             for (AgendaOperation version : currentVersions) {
-                if (version != null && !rejected.contains(version.entryId)) accepted.add(version);
+                if (version != null && !rejectedSet.contains(version.entryId)) accepted.add(version);
             }
             merger.merge(accepted);
             store.acceptSnapshotClock(request.vectorClock);

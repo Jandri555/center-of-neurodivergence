@@ -138,9 +138,9 @@ final class AgendaSyncJournal {
      * Persiste lo que un equipo remoto confirma conocer. El reloj se guarda
      * por peer, nunca como un único "último sincronizado" global.
      *
-     * La compactación elimina únicamente operaciones obsoletas que todos los
-     * peers actuales confirman conocer. Los estados finales y tombstones se
-     * conservan para que un equipo vinculado más tarde sincronice correctamente.
+     * Cada PC tiene su propio ACK. Las modificaciones antiguas se compactan
+     * cuando todos confirman el estado ganador, y las entradas eliminadas
+     * se reducen a un índice de IDs sin conservar sus acciones históricas.
      */
     synchronized void acknowledgePeer(String peerId, String peerName, Map<String, Long> peerClock) {
         if (peerId == null || peerId.trim().isEmpty()
