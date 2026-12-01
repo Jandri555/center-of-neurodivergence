@@ -1114,7 +1114,7 @@ final class AgendaPanel extends JPanel {
     }
 
     private static String capitalize(String s) {
-        return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(ES) + s.substring(1);
+        return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(DISPLAY_LOCALE) + s.substring(1);
     }
 
     private static String esc(String s) {
