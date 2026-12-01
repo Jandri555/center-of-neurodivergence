@@ -352,4 +352,7 @@ mobile.ncapp.error.031=Mankas deviga manifesta kampo: {0}.
 
 mobile.ncapp.info.noVersion=Sen versio
 mobile.ncapp.info.unknownVendor=Nekonata
-mobile.ncapp.ui.invalidUiPrefix=La aplikaĵo liveris nevalidan interfacon: 
+mobile.ncapp.ui.invalidUiPrefix=La aplikaĵo liveris nevalidan interfacon:
+
+mobile.external.error.missingApp=La aplikaĵo «{0}» ne plu estas instalita aŭ forigis sian enirpunkton.
+mobile.external.error.contentUri=La APK devas esti liverita per content://-URI.
