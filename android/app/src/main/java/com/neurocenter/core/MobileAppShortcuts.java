@@ -109,25 +109,35 @@ public final class MobileAppShortcuts {
         return new ShortcutInfo.Builder(context, PREFIX + id)
                 .setShortLabel(shortLabel)
                 .setLongLabel(title)
-                .setIcon(Icon.createWithBitmap(icon(id, title)))
+                .setIcon(Icon.createWithBitmap(icon(context, id, title)))
                 .setIntent(intent)
                 .setRank(rank)
                 .build();
     }
 
-    private static Bitmap icon(String id, String title) {
+    private static Bitmap icon(Context context, String id, String title) {
+        Bitmap icon = AndroidThemeManager.appIcon(context, id, 192);
         Bitmap bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        int[] palette = {0xFF196F83, 0xFF394EAA, 0xFF6B3FA0, 0xFF9B6331};
-        paint.setColor(AGENDA_ID.equals(id) ? 0xFF237E91 :
-                palette[(id.hashCode() & 0x7fffffff) % palette.length]);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        if (icon != null && !icon.isRecycled()) {
+            float scale = Math.min(88f / icon.getWidth(), 88f / icon.getHeight());
+            int width = Math.max(1, Math.round(icon.getWidth() * scale));
+            int height = Math.max(1, Math.round(icon.getHeight() * scale));
+            canvas.drawBitmap(icon, null,
+                    new android.graphics.Rect((96 - width) / 2, (96 - height) / 2,
+                            (96 + width) / 2, (96 + height) / 2), paint);
+            return bitmap;
+        }
+        AndroidThemeManager.Palette colors = AndroidThemeManager.palette(context);
+        paint.setColor(colors.accent());
         canvas.drawRoundRect(4f, 4f, 92f, 92f, 20f, 20f, paint);
-        paint.setColor(Color.WHITE);
+        paint.setColor(colors.accentText());
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         paint.setTextSize(44f);
         paint.setTextAlign(Paint.Align.CENTER);
-        String symbol = AGENDA_ID.equals(id) ? "A" : title.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        String symbol = AGENDA_ID.equals(id) ? "A"
+                : title.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
         Paint.FontMetrics metrics = paint.getFontMetrics();
         canvas.drawText(symbol, 48f, 48f - (metrics.ascent + metrics.descent) / 2f, paint);
         return bitmap;
