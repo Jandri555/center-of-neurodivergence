@@ -287,7 +287,7 @@ public final class ThemeManager {
                     defaults.put("RootPane.background", normalized);
                 }
             } catch (NumberFormatException ignored) {
-                System.err.println("Color inválido en tema: " + entry.getKey());
+                System.err.println(Lang.t("themeerror.001") + entry.getKey());
             }
         }
         return defaults;
@@ -298,15 +298,15 @@ public final class ThemeManager {
      * Las rutas se limitan a resources/ y las imágenes deben ser decodificables.
      */
     public static void validateAssets(Path directory, JsonObject manifest) throws IOException {
-        if (manifest == null) throw new IOException("El manifiesto del tema está vacío.");
+        if (manifest == null) throw new IOException(Lang.t("themeerror.002"));
 
         if (manifest.has("background") && !manifest.get("background").isJsonObject()) {
-            throw new IOException("El campo «background» debe ser un objeto.");
+            throw new IOException(Lang.t("themeerror.003"));
         }
         JsonObject background = object(manifest, "background");
         String backgroundImage = string(background, "image");
         if (background.has("image") && backgroundImage == null) {
-            throw new IOException("«background.image» debe ser una ruta de imagen.");
+            throw new IOException(Lang.t("themeerror.004"));
         }
         if (backgroundImage != null) {
             resolveImageResource(directory, backgroundImage, "background.image");
@@ -316,7 +316,7 @@ public final class ThemeManager {
 
         String centerIcon = string(manifest, "centerIcon");
         if (manifest.has("centerIcon") && centerIcon == null) {
-            throw new IOException("«centerIcon» debe ser una ruta de imagen PNG.");
+            throw new IOException(Lang.t("themeerror.005"));
         }
         if (centerIcon != null) resolveImageResource(directory, centerIcon, "centerIcon");
 
@@ -324,7 +324,7 @@ public final class ThemeManager {
         for (Map.Entry<String, JsonElement> entry : appIcons.entrySet()) {
             if (!entry.getValue().isJsonPrimitive()
                     || !entry.getValue().getAsJsonPrimitive().isString()) {
-                throw new IOException("El icono de «" + entry.getKey() + "» debe ser una ruta de imagen.");
+                throw new IOException(Lang.t("themeerror.006") + entry.getKey() + Lang.t("themeerror.007"));
             }
             resolveImageResource(directory, entry.getValue().getAsString(), "appIcons." + entry.getKey());
         }
@@ -332,17 +332,17 @@ public final class ThemeManager {
 
     private static Path resolveImageResource(Path directory, String resource, String field) throws IOException {
         if (resource == null || !resource.startsWith("resources/")) {
-            throw new IOException("«" + field + "» debe apuntar a un archivo dentro de resources/.");
+            throw new IOException("«" + field + Lang.t("themeerror.008"));
         }
         Path root = directory.toAbsolutePath().normalize();
         Path resourcesRoot = root.resolve("resources").normalize();
         Path image = root.resolve(resource).normalize();
         if (!image.startsWith(resourcesRoot) || !Files.isRegularFile(image)) {
-            throw new IOException("No se encuentra el recurso indicado por «" + field + "» dentro de resources/.");
+            throw new IOException(Lang.t("themeerror.009") + field + Lang.t("themeerror.010"));
         }
         if (("background.image".equals(field) || "centerIcon".equals(field))
                 && !resource.toLowerCase(java.util.Locale.ROOT).endsWith(".png")) {
-            throw new IOException("«" + field + "» debe ser un archivo PNG.");
+            throw new IOException("«" + field + Lang.t("themeerror.011"));
         }
         readImage(image, field);
         return image;
@@ -352,16 +352,16 @@ public final class ThemeManager {
         JsonElement value = object.get(key);
         if (value == null) return fallback;
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
-            throw new IOException("«" + key + "» debe ser un número entre 0 y 100.");
+            throw new IOException("«" + key + Lang.t("themeerror.012"));
         }
         int result;
         try {
             result = value.getAsInt();
         } catch (RuntimeException ex) {
-            throw new IOException("«" + key + "» debe ser un número entero entre 0 y 100.", ex);
+            throw new IOException("«" + key + Lang.t("themeerror.013"), ex);
         }
         if (result < 0 || result > 100) {
-            throw new IOException("«" + key + "» debe estar entre 0 y 100.");
+            throw new IOException("«" + key + Lang.t("themeerror.014"));
         }
         return result;
     }
@@ -370,16 +370,16 @@ public final class ThemeManager {
         try {
             return readImage(image, description);
         } catch (IOException ex) {
-            System.err.println("No se pudo cargar " + description + ": " + ex.getMessage());
+            System.err.println(Lang.t("themeerror.015") + description + ": " + ex.getMessage());
             return null;
         }
     }
 
     private static BufferedImage readImage(Path image, String description) throws IOException {
         try (ImageInputStream input = ImageIO.createImageInputStream(image.toFile())) {
-            if (input == null) throw new IOException("No se pudo leer " + description + ".");
+            if (input == null) throw new IOException(Lang.t("themeerror.016") + description + ".");
             var readers = ImageIO.getImageReaders(input);
-            if (!readers.hasNext()) throw new IOException("Formato de imagen no válido en " + description + ".");
+            if (!readers.hasNext()) throw new IOException(Lang.t("themeerror.017") + description + ".");
             ImageReader reader = readers.next();
             try {
                 reader.setInput(input, true, true);
@@ -387,10 +387,10 @@ public final class ThemeManager {
                 int height = reader.getHeight(0);
                 if (width < 1 || height < 1 || width > 16384 || height > 16384
                         || (long) width * height > 40_000_000L) {
-                    throw new IOException("Las dimensiones de " + description + " son demasiado grandes.");
+                    throw new IOException(Lang.t("themeerror.018") + description + Lang.t("themeerror.019"));
                 }
                 BufferedImage decoded = reader.read(0);
-                if (decoded == null) throw new IOException("No se pudo decodificar " + description + ".");
+                if (decoded == null) throw new IOException(Lang.t("themeerror.020") + description + ".");
                 return decoded;
             } finally {
                 reader.dispose();

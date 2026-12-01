@@ -50,7 +50,7 @@ public final class AppLoader {
                     .sorted()
                     .toList();
         } catch (Exception error) {
-            errors.add("No se pudo leer la carpeta de apps: " + error.getMessage());
+            errors.add(Lang.t("apploader.001") + error.getMessage());
             return new Result(apps, errors);
         }
 
@@ -71,7 +71,7 @@ public final class AppLoader {
                             .require(NeuroPlatform.DESKTOP, "la app «" + displayName + "»");
 
                     if (jarFile.getJarEntry("META-INF/services/com.neurocenter.api.NeuroApp") == null) {
-                        throw new IllegalArgumentException("no declara META-INF/services/com.neurocenter.api.NeuroApp");
+                        throw new IllegalArgumentException(Lang.t("apploader.002"));
                     }
                 }
 
@@ -105,7 +105,7 @@ public final class AppLoader {
                                     "Un .ncapp solo puede declarar una implementación NeuroApp.");
                     }
                     if (discovered.size() != 1)
-                        throw new IllegalArgumentException("No contiene ninguna implementación NeuroApp.");
+                        throw new IllegalArgumentException(Lang.t("apploader.003"));
                     apps.add(new LoadedApp(discovered.get(0), name, loader));
                 } catch (Throwable invalidApp) {
                     errors.add(name + ": " + invalidApp.getMessage());

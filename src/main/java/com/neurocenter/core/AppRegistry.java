@@ -100,19 +100,19 @@ public final class AppRegistry {
         String filename = jar.getFileName().toString();
         if (!filename.toLowerCase(Locale.ROOT).endsWith(".ncapp")
                 || !Files.isRegularFile(jar))
-            throw new IOException("NeuroCenter solo admite archivos .ncapp válidos.");
+            throw new IOException(Lang.t("registryerror.001"));
         String fallback = filename.substring(0, filename.length() - ".ncapp".length());
         try (JarFile archive = new JarFile(jar.toFile())) {
             Manifest manifest = archive.getManifest();
             if (manifest == null)
-                throw new IOException("El .ncapp no incluye META-INF/MANIFEST.MF.");
+                throw new IOException(Lang.t("registryerror.002"));
             Attributes attributes = manifest.getMainAttributes();
             String rawId = attributes.getValue("NeuroCenter-App-Id");
             if (rawId == null || rawId.isBlank())
-                throw new IOException("El .ncapp no declara NeuroCenter-App-Id.");
+                throw new IOException(Lang.t("registryerror.003"));
             String id = safeId(rawId.trim());
             if (!id.equals(rawId.trim()))
-                throw new IOException("NeuroCenter-App-Id no es válido: " + rawId);
+                throw new IOException(Lang.t("registryerror.004") + rawId);
             String name = value(attributes, Attributes.Name.IMPLEMENTATION_TITLE, fallback);
             String author = value(attributes, Attributes.Name.IMPLEMENTATION_VENDOR,
                     value(attributes, Attributes.Name.SPECIFICATION_VENDOR,
@@ -122,7 +122,7 @@ public final class AppRegistry {
             PlatformCompatibility.fromAppManifest(manifest)
                     .require(com.neurocenter.api.NeuroPlatform.DESKTOP, "la app «" + name + "»");
             if (archive.getJarEntry("META-INF/services/com.neurocenter.api.NeuroApp") == null)
-                throw new IOException("La app no declara un proveedor NeuroApp de escritorio.");
+                throw new IOException(Lang.t("registryerror.005"));
             return new PackageInfo(id, name, author, version, declared);
         }
     }
@@ -155,7 +155,7 @@ public final class AppRegistry {
     public void updateJar(String expectedAppId, Path newPackage) throws IOException, SQLException {
         PackageInfo info = inspectPackage(newPackage);
         if (!info.id().equals(expectedAppId))
-            throw new IOException("El paquete tiene un ID distinto: " + info.id());
+            throw new IOException(Lang.t("registryerror.006") + info.id());
         try (Connection connection = connect()) {
             connection.setAutoCommit(false);
             try {
@@ -173,7 +173,7 @@ public final class AppRegistry {
                     update.setString(6, AppPermissionManifest.serialize(info.declaredPermissions()));
                     update.setString(7, expectedAppId);
                     if (update.executeUpdate() != 1)
-                        throw new SQLException("La aplicación no está instalada: " + expectedAppId);
+                        throw new SQLException(Lang.t("registryerror.007") + expectedAppId);
                 }
                 // Revoke permissions removed from the manifest; never silently
                 // restore an old decision on a subsequent upgrade.
@@ -291,7 +291,7 @@ public final class AppRegistry {
 
     public void setDecision(String appId, String permission, Boolean allowed) throws SQLException {
         if (!declaredPermissions(appId).contains(permission))
-            throw new SecurityException("Permiso no declarado: " + permission);
+            throw new SecurityException(Lang.t("registryerror.008") + permission);
         try (Connection conn = connect()) {
             if (allowed == null) {
                 try (PreparedStatement q = conn.prepareStatement(
@@ -314,10 +314,10 @@ public final class AppRegistry {
         if (permissionIds != null) {
             for (String permissionId : permissionIds) {
                 if (!NeuroCenterSecurity.isSupportedPermission(permissionId)) {
-                    throw new IllegalArgumentException("Permiso no reconocido: " + permissionId);
+                    throw new IllegalArgumentException(Lang.t("registryerror.009") + permissionId);
                 }
                 if (!declaredPermissions(appId).contains(permissionId))
-                    throw new SecurityException("Permiso no declarado: " + permissionId);
+                    throw new SecurityException(Lang.t("registryerror.008") + permissionId);
                 validated.add(permissionId);
             }
         }
@@ -390,7 +390,7 @@ public final class AppRegistry {
                     stmt.setString(1, mode.name());
                     stmt.setString(2, change.getKey());
                     if (stmt.executeUpdate() != 1)
-                        throw new SQLException("No existe la aplicación: " + change.getKey());
+                        throw new SQLException(Lang.t("registryerror.010") + change.getKey());
                 }
                 conn.commit();
             } catch (SQLException | RuntimeException ex) {
@@ -417,7 +417,7 @@ public final class AppRegistry {
                         "DELETE FROM installed_apps WHERE jar_filename = ?")) {
                     app.setString(1, filename);
                     if (app.executeUpdate() != 1)
-                        throw new SQLException("El paquete ya no está instalado: " + filename);
+                        throw new SQLException(Lang.t("registryerror.011") + filename);
                 }
                 connection.commit();
             } catch (SQLException | RuntimeException failure) {

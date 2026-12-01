@@ -49,14 +49,14 @@ public final class PluginManager implements AutoCloseable {
                 }
             }
         } catch (IOException error) {
-            errors.add("No se pudo explorar la carpeta de plugins: " + error.getMessage());
+            errors.add(Lang.t("pluginerror.001") + error.getMessage());
         }
         return errors;
     }
 
     public synchronized void install(Path packageFile) throws IOException {
         if (!packageFile.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".ncp"))
-            throw new IOException("El paquete debe tener extensión .ncp.");
+            throw new IOException(Lang.t("pluginerror.002"));
         Files.createDirectories(directory);
         Files.copy(packageFile, directory.resolve(packageFile.getFileName()), StandardCopyOption.REPLACE_EXISTING);
     }
@@ -75,7 +75,7 @@ public final class PluginManager implements AutoCloseable {
 
     public synchronized void setEnabled(String packageName, boolean enabled) throws IOException {
         Path archive = safeArchive(packageName);
-        if (!Files.isRegularFile(archive)) throw new IOException("No existe ese paquete.");
+        if (!Files.isRegularFile(archive)) throw new IOException(Lang.t("pluginerror.003"));
         Path marker = disabledMarker(archive);
         if (enabled) Files.deleteIfExists(marker);
         else Files.writeString(marker, "disabled");
@@ -83,9 +83,9 @@ public final class PluginManager implements AutoCloseable {
 
     public synchronized void uninstall(String packageName) throws IOException {
         Path archive = safeArchive(packageName);
-        if (!Files.isRegularFile(archive)) throw new IOException("No existe ese paquete.");
+        if (!Files.isRegularFile(archive)) throw new IOException(Lang.t("pluginerror.003"));
         if (plugins.stream().anyMatch(p -> p.packageName().equals(packageName)))
-            throw new IOException("El plugin está cargado. Desactívalo, reinicia NeuroCenter y vuelve a desinstalarlo.");
+            throw new IOException(Lang.t("pluginerror.004"));
         String pluginId = null;
         try (InputStream input = Files.newInputStream(archive); ZipInputStream zip = new ZipInputStream(input)) {
             ZipEntry entry;
@@ -104,9 +104,9 @@ public final class PluginManager implements AutoCloseable {
     }
 
     private Path safeArchive(String name) throws IOException {
-        if (name == null || !name.matches("[A-Za-z0-9._-]+\\.ncp")) throw new IOException("Nombre de paquete no válido.");
+        if (name == null || !name.matches("[A-Za-z0-9._-]+\\.ncp")) throw new IOException(Lang.t("pluginerror.005"));
         Path path = directory.resolve(name).normalize();
-        if (!path.getParent().equals(directory.normalize())) throw new IOException("Ruta no válida.");
+        if (!path.getParent().equals(directory.normalize())) throw new IOException(Lang.t("pluginerror.006"));
         return path;
     }
 
@@ -117,16 +117,16 @@ public final class PluginManager implements AutoCloseable {
         try {
             extractSafely(archive, staging);
             Path manifestPath = staging.resolve("plugin.json");
-            if (!Files.isRegularFile(manifestPath)) throw new IOException("Falta plugin.json.");
+            if (!Files.isRegularFile(manifestPath)) throw new IOException(Lang.t("pluginerror.007"));
             Manifest manifest = gson.fromJson(Files.readString(manifestPath), Manifest.class);
             validate(manifest);
             Path installDir = directory.resolve(manifest.id).normalize();
-            if (!installDir.getParent().equals(directory.normalize())) throw new IOException("ID de plugin no válido.");
+            if (!installDir.getParent().equals(directory.normalize())) throw new IOException(Lang.t("pluginerror.008"));
             deleteTree(installDir);
             Files.move(staging, installDir, StandardCopyOption.REPLACE_EXISTING);
 
             Path mainJar = installDir.resolve("plugin.jar");
-            if (!Files.isRegularFile(mainJar)) throw new IOException("Falta plugin.jar.");
+            if (!Files.isRegularFile(mainJar)) throw new IOException(Lang.t("pluginerror.009"));
             List<URL> urls = new ArrayList<>();
             urls.add(mainJar.toUri().toURL());
             NeuroCenterSecurity.registerTrustedPlugin(mainJar);
@@ -160,9 +160,9 @@ public final class PluginManager implements AutoCloseable {
 
     private static void validate(Manifest manifest) throws IOException {
         if (manifest == null || manifest.id == null || !manifest.id.matches("[A-Za-z0-9._-]{3,120}"))
-            throw new IOException("Identificador de plugin ausente o no válido.");
-        if (manifest.entrypoint == null || manifest.entrypoint.isBlank()) throw new IOException("Falta entrypoint.");
-        if (manifest.apiVersion != API_VERSION) throw new IOException("Versión de API incompatible: " + manifest.apiVersion);
+            throw new IOException(Lang.t("pluginerror.010"));
+        if (manifest.entrypoint == null || manifest.entrypoint.isBlank()) throw new IOException(Lang.t("pluginerror.011"));
+        if (manifest.apiVersion != API_VERSION) throw new IOException(Lang.t("pluginerror.012") + manifest.apiVersion);
         if (manifest.name == null || manifest.name.isBlank()) manifest.name = manifest.id;
         if (manifest.version == null || manifest.version.isBlank()) manifest.version = "0.0.0";
     }
@@ -172,7 +172,7 @@ public final class PluginManager implements AutoCloseable {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
                 Path output = destination.resolve(entry.getName()).normalize();
-                if (!output.startsWith(destination.normalize())) throw new IOException("Ruta no permitida dentro del paquete.");
+                if (!output.startsWith(destination.normalize())) throw new IOException(Lang.t("pluginerror.013"));
                 if (entry.isDirectory()) Files.createDirectories(output);
                 else {
                     Files.createDirectories(output.getParent());

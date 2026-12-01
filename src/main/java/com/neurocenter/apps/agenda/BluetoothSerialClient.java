@@ -1,5 +1,7 @@
 package com.neurocenter.apps.agenda;
 
+import com.neurocenter.core.Lang;
+
 import com.fazecast.jSerialComm.SerialPort;
 
 import javax.swing.SwingUtilities;
@@ -51,9 +53,9 @@ final class BluetoothSerialClient {
     static void synchronize(SerialPort port, AgendaStore store, BooleanSupplier keepAlive,
                             Runnable onTransportConnected, Runnable onConnected,
                             Runnable onRemoteChange) throws IOException {
-        if (port == null) throw new IOException("No se ha seleccionado ningún puerto serie.");
+        if (port == null) throw new IOException(Lang.t("bluetooth.001"));
         if (!store.isSyncEnabled()) {
-            throw new IOException("Activa primero el historial de sincronización de la agenda.");
+            throw new IOException(Lang.t("bluetooth.002"));
         }
 
         port.setComPortParameters(BAUD_RATE, 8, SerialPort.ONE_STOP_BIT, SerialPort.NO_PARITY);
@@ -64,7 +66,7 @@ final class BluetoothSerialClient {
                 WRITE_TIMEOUT_MS);
 
         if (!port.openPort(5_000)) {
-            throw new IOException("No se pudo abrir " + port.getSystemPortName()
+            throw new IOException(Lang.t("bluetooth.003") + port.getSystemPortName()
                     + ". Comprueba que el puerto Bluetooth no esté ocupado.");
         }
 
@@ -110,13 +112,13 @@ final class BluetoothSerialClient {
             });
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new IOException("Se interrumpió la aplicación del historial recibido.", ex);
+            throw new IOException(Lang.t("bluetooth.004"), ex);
         } catch (InvocationTargetException ex) {
-            throw new IOException("No se pudo aplicar el historial recibido.", ex.getCause());
+            throw new IOException(Lang.t("bluetooth.005"), ex.getCause());
         }
 
         if (failure.get() != null) {
-            throw new IOException("No se pudo aplicar el historial recibido.", failure.get());
+            throw new IOException(Lang.t("bluetooth.005"), failure.get());
         }
     }
 }

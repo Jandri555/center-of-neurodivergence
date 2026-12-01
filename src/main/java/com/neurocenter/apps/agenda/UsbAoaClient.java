@@ -1,5 +1,7 @@
 package com.neurocenter.apps.agenda;
 
+import com.neurocenter.core.Lang;
+
 import org.usb4java.ConfigDescriptor;
 import org.usb4java.Context;
 import org.usb4java.Device;
@@ -74,7 +76,7 @@ final class UsbAoaClient {
             }
 
             if (handle == null) {
-                throw new IOException("El teléfono no ha aparecido en modo Android Open Accessory. "
+                throw new IOException(Lang.t("usb.001")
                         + "Comprueba que admite AOA y que Windows/libusb tiene acceso al dispositivo.");
             }
 
@@ -100,7 +102,7 @@ final class UsbAoaClient {
         } catch (IOException ex) {
             throw ex;
         } catch (RuntimeException ex) {
-            throw new IOException("No se pudo completar la conexión USB AOA: " + ex.getMessage(), ex);
+            throw new IOException(Lang.t("usb.002") + ex.getMessage(), ex);
         } finally {
             LibUsb.exit(context);
         }
@@ -159,9 +161,9 @@ final class UsbAoaClient {
         }
 
         if (supportedDeviceFound) {
-            throw new IOException("El teléfono admite Android Open Accessory, pero no pudo iniciarse el modo accesorio.");
+            throw new IOException(Lang.t("usb.003"));
         }
-        throw new IOException("No se encontró ningún teléfono USB que responda al protocolo Android Open Accessory. "
+        throw new IOException(Lang.t("usb.004")
                 + "Desbloquea el móvil, utiliza un cable de datos y comprueba la compatibilidad AOA.");
     }
 
@@ -193,7 +195,7 @@ final class UsbAoaClient {
                 data,
                 CONTROL_TIMEOUT_MS);
         if (transferred != text.length) {
-            throw new IOException("No se pudo enviar la identificación AOA del accesorio (campo " + index + ").");
+            throw new IOException(Lang.t("usb.005") + index + ").");
         }
     }
 
@@ -201,7 +203,7 @@ final class UsbAoaClient {
         long deadline = System.nanoTime() + REENUMERATION_TIMEOUT_MS * 1_000_000L;
         while (System.nanoTime() < deadline) {
             if (Thread.currentThread().isInterrupted()) {
-                throw new InterruptedIOException("Se canceló la conexión USB.");
+                throw new InterruptedIOException(Lang.t("usb.006"));
             }
             DeviceHandle handle = findAccessory(context);
             if (handle != null) return handle;
@@ -209,7 +211,7 @@ final class UsbAoaClient {
                 Thread.sleep(300);
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
-                throw new IOException("Se interrumpió la espera del teléfono en modo accesorio.", ex);
+                throw new IOException(Lang.t("usb.007"), ex);
             }
         }
         return null;
@@ -283,7 +285,7 @@ final class UsbAoaClient {
         }
 
         if (interfaceNumber < 0) {
-            throw new IOException("El teléfono entró en modo accesorio, pero no expone dos endpoints bulk.");
+            throw new IOException(Lang.t("usb.008"));
         }
 
         int claimed = LibUsb.claimInterface(handle, interfaceNumber);
@@ -309,13 +311,13 @@ final class UsbAoaClient {
             });
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new IOException("Se interrumpió la aplicación de las operaciones recibidas por USB.", ex);
+            throw new IOException(Lang.t("usb.009"), ex);
         } catch (InvocationTargetException ex) {
-            throw new IOException("No se pudieron aplicar las operaciones recibidas por USB.", ex.getCause());
+            throw new IOException(Lang.t("usb.010"), ex.getCause());
         }
 
         if (failure.get() != null) {
-            throw new IOException("No se pudieron guardar las operaciones recibidas por USB.", failure.get());
+            throw new IOException(Lang.t("usb.011"), failure.get());
         }
     }
 
@@ -336,7 +338,7 @@ final class UsbAoaClient {
         if (result == LibUsb.SUCCESS) return;
         String reason = LibUsb.errorName(result);
         if (result == LibUsb.ERROR_ACCESS) {
-            throw new IOException(message + ". Acceso denegado por el controlador USB. "
+            throw new IOException(message + Lang.t("usb.012")
                     + "En Windows, vincula la interfaz Android Open Accessory a WinUSB/libusbK.");
         }
         throw new IOException(message + ": " + reason + " (" + result + ").");
@@ -386,11 +388,11 @@ final class UsbAoaClient {
                 }
                 if (result == LibUsb.ERROR_TIMEOUT) {
                     if (Thread.currentThread().isInterrupted()) {
-                        throw new InterruptedIOException("Se canceló la sincronización USB.");
+                        throw new InterruptedIOException(Lang.t("usb.013"));
                     }
                     continue;
                 }
-                if (result < 0) check(result, "Error al recibir datos por USB");
+                if (result < 0) check(result, Lang.t("usb.014"));
                 return count;
             }
         }
@@ -430,8 +432,8 @@ final class UsbAoaClient {
                     written += count;
                     continue;
                 }
-                if (result < 0) check(result, "Error al enviar datos por USB");
-                throw new IOException("El accesorio USB no aceptó los datos enviados.");
+                if (result < 0) check(result, Lang.t("usb.015"));
+                throw new IOException(Lang.t("usb.016"));
             }
         }
 

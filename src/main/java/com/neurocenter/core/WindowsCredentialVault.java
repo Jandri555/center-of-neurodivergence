@@ -37,7 +37,7 @@ public final class WindowsCredentialVault {
 
     public static void save(String appId, String key, char[] secret) {
         if (secret == null || secret.length == 0) {
-            throw new IllegalArgumentException("El secreto no puede estar vacío.");
+            throw new IllegalArgumentException(Lang.t("vault.001"));
         }
         ensureWindows();
         String target = targetName(appId, key);
@@ -77,7 +77,7 @@ public final class WindowsCredentialVault {
         try {
             encoded = StandardCharsets.UTF_8.newEncoder().encode(CharBuffer.wrap(secret));
         } catch (java.nio.charset.CharacterCodingException error) {
-            throw new IllegalArgumentException("El secreto contiene caracteres no válidos.", error);
+            throw new IllegalArgumentException(Lang.t("vault.002"), error);
         }
 
         byte[] bytes = new byte[encoded.remaining()];
@@ -86,7 +86,7 @@ public final class WindowsCredentialVault {
 
         if (bytes.length == 0 || bytes.length > MAX_CREDENTIAL_BLOB_SIZE) {
             Arrays.fill(bytes, (byte) 0);
-            throw new IllegalArgumentException("El secreto supera el tamaño admitido por Windows Credential Manager.");
+            throw new IllegalArgumentException(Lang.t("vault.003"));
         }
 
         Memory nativeBlob = new Memory(bytes.length);
@@ -109,10 +109,10 @@ public final class WindowsCredentialVault {
 
             try {
                 if (Advapi32.INSTANCE.CredWriteW(credential, 0) == 0) {
-                    throw windowsError("No se pudo guardar la credencial");
+                    throw windowsError(Lang.t("vault.004"));
                 }
             } catch (LastErrorException error) {
-                throw windowsError("No se pudo guardar la credencial", error.getErrorCode());
+                throw windowsError(Lang.t("vault.004"), error.getErrorCode());
             }
         } finally {
             nativeBlob.clear();
@@ -127,11 +127,11 @@ public final class WindowsCredentialVault {
             if (Advapi32.INSTANCE.CredReadW(new WString(target), CRED_TYPE_GENERIC, 0, result) == 0) {
                 int error = Native.getLastError();
                 if (error == ERROR_NOT_FOUND) return null;
-                throw windowsError("No se pudo leer la credencial", error);
+                throw windowsError(Lang.t("vault.005"), error);
             }
         } catch (LastErrorException error) {
             if (error.getErrorCode() == ERROR_NOT_FOUND) return null;
-            throw windowsError("No se pudo leer la credencial", error.getErrorCode());
+            throw windowsError(Lang.t("vault.005"), error.getErrorCode());
         }
 
         Pointer credentialPointer = result.getValue();
@@ -142,7 +142,7 @@ public final class WindowsCredentialVault {
                 return new char[0];
             }
             if (credential.credentialBlobSize > MAX_CREDENTIAL_BLOB_SIZE) {
-                throw new IllegalStateException("Windows devolvió una credencial de tamaño no válido.");
+                throw new IllegalStateException(Lang.t("vault.006"));
             }
 
             byte[] bytes = credential.credentialBlob.getByteArray(0, credential.credentialBlobSize);
@@ -165,22 +165,22 @@ public final class WindowsCredentialVault {
             if (Advapi32.INSTANCE.CredDeleteW(new WString(target), CRED_TYPE_GENERIC, 0) == 0) {
                 int error = Native.getLastError();
                 if (error != ERROR_NOT_FOUND) {
-                    throw windowsError("No se pudo eliminar la credencial", error);
+                    throw windowsError(Lang.t("vault.007"), error);
                 }
             }
         } catch (LastErrorException error) {
             if (error.getErrorCode() != ERROR_NOT_FOUND) {
-                throw windowsError("No se pudo eliminar la credencial", error.getErrorCode());
+                throw windowsError(Lang.t("vault.007"), error.getErrorCode());
             }
         }
     }
 
     private static String targetName(String appId, String key) {
         if (appId == null || !appId.matches("[A-Za-z0-9._-]{1,120}")) {
-            throw new IllegalArgumentException("Identificador de aplicación no válido.");
+            throw new IllegalArgumentException(Lang.t("vault.008"));
         }
         if (key == null || !key.matches("[A-Za-z0-9._-]{1,120}")) {
-            throw new IllegalArgumentException("Clave de credencial no válida.");
+            throw new IllegalArgumentException(Lang.t("vault.009"));
         }
         return "CenterOfNeurodivergence:" + appId + ":" + key;
     }
@@ -197,7 +197,7 @@ public final class WindowsCredentialVault {
     }
 
     private static IllegalStateException windowsError(String message, int code) {
-        return new IllegalStateException(message + " (error de Windows " + code + ").");
+        return new IllegalStateException(message + Lang.t("vault.010") + code + ").");
     }
 
     private interface Advapi32 extends StdCallLibrary {
