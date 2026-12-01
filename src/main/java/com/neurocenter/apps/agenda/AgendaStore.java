@@ -3,6 +3,7 @@ package com.neurocenter.apps.agenda;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import com.neurocenter.core.Lang;
 import com.google.gson.reflect.TypeToken;
 import com.neurocenter.api.services.ExternalTask;
 
@@ -60,7 +61,7 @@ final class AgendaStore {
                     ? new AgendaSyncJournal(file)
                     : new AgendaSyncJournal(file, deviceName);
         } catch (IOException ex) {
-            throw new UncheckedIOException("No se pudo abrir el historial de sincronización de la agenda.", ex);
+            throw new UncheckedIOException(Lang.t("agenda.store.error.001"), ex);
         }
     }
 
@@ -263,7 +264,7 @@ final class AgendaStore {
     /** Incorpora operaciones remotas y reconstruye el estado sin generar operaciones locales duplicadas. */
     synchronized void mergeOperations(List<AgendaOperation> incoming) {
         if (!syncJournal.isEnabled() || syncJournal.needsBaseline()) {
-            throw new IllegalStateException("Activa la sincronización y completa la línea base antes de recibir operaciones.");
+            throw new IllegalStateException(Lang.t("agenda.store.error.002"));
         }
         Map<String, AgendaEntry> localEntries = new LinkedHashMap<>();
         for (AgendaEntry entry : entries) localEntries.put(entry.id, entry);
@@ -282,7 +283,7 @@ final class AgendaStore {
 
     /** Upsert idempotente de tareas externas, protegido por el mismo bloqueo que usa la agenda. */
     synchronized int importExternalTasks(String source, List<ExternalTask> tasks) {
-        if (source == null || source.isBlank()) throw new IllegalArgumentException("El origen de importación es obligatorio.");
+        if (source == null || source.isBlank()) throw new IllegalArgumentException(Lang.t("agenda.store.error.003"));
         Objects.requireNonNull(tasks, "tasks");
         int changed = 0;
         for (ExternalTask task : tasks) {
