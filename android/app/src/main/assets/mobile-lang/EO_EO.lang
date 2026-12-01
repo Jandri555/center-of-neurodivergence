@@ -300,3 +300,35 @@ mobile.d020=\nFazo:
 
 mobile.accessibility.pinAgenda=Aldoni Agendon al la Android-hejmekrano
 mobile.accessibility.pinApp=Aldoni {0} al la Android-hejmekrano
+
+# Errores de instalación y validación de paquetes .ncapp
+mobile.ncapp.error.001=Ne eblis krei la privatan dosierujon de aplikaĵoj.
+mobile.ncapp.error.002=Elektu lokan dosieron per la dokumentelektilo.
+mobile.ncapp.error.003=Ne eblis malfermi la elektitan dosieron.
+mobile.ncapp.error.004=La pakaĵo superas 128 MiB.
+mobile.ncapp.error.005=La elektita dosiero ŝanĝiĝis dum instalado.
+mobile.ncapp.error.006=La instalita aplikaĵo ŝanĝiĝis dum ĝisdatigo.
+mobile.ncapp.error.007=Alia versio instaliĝis dum konfirmo.
+mobile.ncapp.error.008=Ne eblis prepari la .ncapp por la izolita procezo.
+mobile.ncapp.error.009=Ĉi tiu konservejo ne subtenas sekurajn atomajn ĝisdatigojn.
+mobile.ncapp.error.010=Ne eblis legi la dosierujon de aplikaĵoj.
+mobile.ncapp.error.011=La dosiero estas ekster la dosierujo de aplikaĵoj.
+mobile.ncapp.error.012=La aplikaĵo ne estas instalita.
+mobile.ncapp.error.013=La pakaĵo estas malplena aŭ superas 128 MiB.
+mobile.ncapp.error.014=La manifesto mankas aŭ superas 64 KiB.
+mobile.ncapp.error.015=La manifesto superas 64 KiB.
+mobile.ncapp.error.016=Nevalida NeuroCenter-App-Id.
+mobile.ncapp.error.017=Ĉi tiu aplikaĵo ne deklaras kongruecon kun poŝtelefono.
+mobile.ncapp.error.018=NeuroCenter-Mobile-Class devas esti valida Java-klaso.
+mobile.ncapp.error.019=La listo de permesoj estas tro longa.
+mobile.ncapp.error.020=Nerekonita permeso en la manifesto: 
+mobile.ncapp.error.021=Duobla permeso en la manifesto: 
+mobile.ncapp.error.022=NeuroCenter-App-Desktop devas esti true aŭ false.
+mobile.ncapp.error.023=La pakaĵo enhavas tro multajn erojn.
+mobile.ncapp.error.024=La pakaĵo enhavas danĝerajn aŭ duoblajn dosiervojojn.
+mobile.ncapp.error.025=Ero havas nevalidan grandecon.
+mobile.ncapp.error.026=La aplikaĵo ne enhavas Java-klasojn.
+mobile.ncapp.error.027=La deklarita poŝtelefona klaso mankas en la .ncapp.
+mobile.ncapp.error.028=Sen versio
+mobile.ncapp.error.029=Nevalida .ncapp-dosiero.
+mobile.ncapp.error.030=Android ne provizas SHA-256.
