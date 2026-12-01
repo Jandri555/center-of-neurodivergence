@@ -95,12 +95,20 @@ En **Ajustes → Gestionar apps → Configurar inicio automático** puedes activ
 
 ## Idiomas de NeuroCenter (escritorio)
 
-NeuroCenter selecciona las traducciones automáticamente según el **idioma de visualización
-del sistema operativo**. Incluye **esperanto** (`EO_EO.lang`), **gallego** (`GL_ES.lang`),
+NeuroCenter utiliza por defecto el **idioma de visualización del sistema
+operativo**, pero puedes elegirlo manualmente en **Ajustes generales → Idioma**.
+El selector incluye «Automático (idioma del sistema)», los cuatro idiomas
+integrados y los idiomas externos que hayas añadido en la carpeta `lang`.
+El idioma elegido se guarda en `settings.properties` y se aplica al **reiniciar
+Neurocenter**. Incluye **esperanto** (`EO_EO.lang`), **gallego** (`GL_ES.lang`),
 **español de España** (`ES_ES.lang`) e **inglés de Estados Unidos**
 (`EN_US.lang`) dentro de la carpeta `lang/` del JAR. Si no existe
 traducción para el idioma del sistema, utiliza **esperanto**. Puedes añadir idiomas o personalizar las traducciones en
 `%APPDATA%\\CenterOfNeurodivergence\\lang\\` sin recompilar la aplicación.
+
+Cuando está seleccionado **Esperanto**, mantener el ratón cinco segundos
+sobre un botón muestra **encima su traducción al inglés**. No hace falta
+pulsarlo y el mensaje desaparece al retirar el cursor.
 
 Los archivos `.lang` son archivos de propiedades **UTF-8** con líneas
 `clave=traducción`. Se cargan al iniciar NeuroCenter. Consulta

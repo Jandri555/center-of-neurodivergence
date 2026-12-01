@@ -21,10 +21,13 @@ en la carpeta de datos del usuario de **Windows**:
     FR_FR.lang   (ejemplo: idioma adicional)
 ```
 
-El directorio se crea automáticamente al arrancar NeuroCenter. El sistema
-detecta el idioma de visualización configurado en Windows al iniciar el
-programa, por ejemplo `es_ES`, `en_US`, `gl_ES`, `eo` o `fr_FR`. No es necesario añadir
-una opción en Ajustes ni volver a compilar.
+El directorio se crea automáticamente al arrancar NeuroCenter. Por defecto
+se usa el idioma de visualización configurado en Windows (`es_ES`,
+`en_US`, `gl_ES`, `eo`, `fr_FR`...). También puedes elegir
+**Ajustes generales → Idioma** y seleccionar «Automático (idioma del sistema)»
+o un idioma concreto, incluidos los idiomas externos. La selección se guarda
+en `settings.properties` y se aplica tras reiniciar NeuroCenter. No hace
+falta recompilar el programa.
 
 ## Formato .lang
 
@@ -61,6 +64,12 @@ de traducciones y no existe archivo externo, se utiliza esperanto.
 Para Esperanto se admite también una configuración regional sin país (`eo`);
 el archivo integrado correspondiente es `EO_EO.lang`. Para gallego se
 reconocen `gl` y `gl_ES`, mediante `GL_ES.lang`.
+
+Si seleccionas **Esperanto**, al mantener el cursor **cinco segundos sin
+pulsar** sobre un botón de la interfaz, NeuroCenter muestra una explicación
+con su **traducción al inglés encima del botón**. Se cierra al quitar el
+cursor o pulsar el botón. El texto se obtiene del archivo `EN_US.lang`,
+incluidas sus personalizaciones en AppData.
 
 Los idiomas y cambios en archivos `.lang` se cargan al **reiniciar
 NeuroCenter**. Ni los IDs de las apps, ni los manifiestos, ni las fechas

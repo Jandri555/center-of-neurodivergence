@@ -16,6 +16,10 @@ Al activar **Preparar sincronización**:
 
 - Se crea una línea base con las entradas que ya existían.
 - `agenda-operations.jsonl` empieza a registrar operaciones.
+  Cada línea del archivo contiene una operación JSON independiente (JSON Lines).
+  El formato es intencionado para el registro append-only y se comparte entre
+  Windows y Android. No se convierte a SQLite ni se migra desde `.json`;
+  si existe un archivo renombrado a mano, recupere su extensión `.jsonl`.
 - `agenda-sync.json` guarda el identificador y nombre estable de este dispositivo, el reloj causal y el reloj confirmado por cada equipo vinculado.
 - Se registran altas, cambios, marcado de tareas y borrados.
 - El historial se escribe antes de actualizar la copia materializada. Así, si el proceso se interrumpe, la agenda puede reconstruirse desde las operaciones.
