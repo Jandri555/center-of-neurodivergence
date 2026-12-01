@@ -130,7 +130,8 @@ public final class AndroidThemeManager {
     }
 
     private static Theme builtin(Context context, String id) {
-        return new Theme(id, AndroidLang.t(context, "android.theme." + id),
+        String labelKey = "light".equals(id) ? "android.theme.light" : "android.theme.dark";
+        return new Theme(id, AndroidLang.t(context, labelKey),
                 "Center of Neurodivergence", "1.0", id,
                 null, new JsonObject(), new JsonObject(), null, null);
     }
