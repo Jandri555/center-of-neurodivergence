@@ -586,3 +586,6 @@ shortcut.error.004=PowerShell ne povis ĝisdatigi la ŝparvojojn. {0}
 shortcut.error.005=Vindozo ne raportis la nombron de ĝisdatigitaj ŝparvojoj.
 windows.icon.error.001=La propra piktogramo ne estas valida bildo.
 windows.icon.error.002=Ne eblis kodigi la piktogramon por Vindozo.
+
+platform.appDescription=la aplikaĵo «{0}»
+platform.themeDescription=la etoso «{0}»
