@@ -557,3 +557,19 @@ agenda.sync.error.015=Invalid synchronization message size.
 agenda.sync.error.016=Incompatible or incomplete synchronization message.
 agenda.sync.error.017=The synchronization message contains invalid JSON.
 agenda.sync.error.018=Expected {0} but received {1}.
+
+# Validación de Agenda y permisos
+agenda.journal.error.001=Could not locate the Agenda folder.
+agenda.journal.error.002=The synchronization file is empty.
+agenda.journal.error.003=The synchronization settings file is corrupted.
+agenda.journal.error.004=Invalid operation at line {0}.
+agenda.journal.error.005=Corrupted synchronization history at line {0}.
+agenda.journal.error.006=Could not save the synchronization batch.
+agenda.journal.error.007=Could not write synchronization history.
+agenda.journal.error.008=Could not save synchronization state.
+agenda.store.error.001=Could not open Agenda synchronization history.
+agenda.store.error.002=Enable synchronization and complete the initial baseline before receiving operations.
+agenda.store.error.003=An import source is required.
+manifest.error.001=The manifest permission list is too long.
+manifest.error.002=Unrecognized manifest permission: {0}
+manifest.error.003=Duplicate permission: {0}
