@@ -208,7 +208,7 @@ public final class AndroidLang {
         int n;
         while ((n = input.read(chunk)) != -1) {
             if (output.size() > MAX_BYTES - n)
-                throw new IOException("Language file exceeds 1 MiB");
+                throw new IOException("android.lang.error.tooLarge");
             output.write(chunk, 0, n);
         }
         return output.toByteArray();
@@ -260,12 +260,12 @@ public final class AndroidLang {
             if (cursor != null && cursor.moveToFirst()) filename = cursor.getString(0);
         }
         if (filename == null || !filename.matches("[A-Z]{2,3}(_[A-Z]{2})?\\.lang")) {
-            throw new IOException("Choose a language file named XX_YY.lang");
+            throw new IOException("android.lang.error.badName");
         }
         String code = filename.substring(0, filename.length() - 5);
         byte[] data;
         try (InputStream in = context.getContentResolver().openInputStream(document)) {
-            if (in == null) throw new IOException("Document cannot be opened");
+            if (in == null) throw new IOException("android.lang.error.open");
             data = readBounded(in);
         }
         // Validate the properties BEFORE replacing a previously valid catalog.
