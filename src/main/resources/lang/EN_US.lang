@@ -586,3 +586,6 @@ shortcut.error.004=PowerShell could not update the shortcuts. {0}
 shortcut.error.005=Windows did not report how many shortcuts were updated.
 windows.icon.error.001=The custom icon is not a valid image.
 windows.icon.error.002=Could not encode the icon for Windows.
+
+platform.appDescription=the application “{0}”
+platform.themeDescription=the theme “{0}”
