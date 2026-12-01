@@ -279,7 +279,7 @@ public final class MainActivity extends Activity {
                 AndroidLang.t(this, "android.settings.language"),
                 AndroidLang.t(this, "android.settings.themes")
         };
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle(AndroidLang.t(this, "android.settings.title"))
                 .setItems(options, (dialog, selected) -> {
                     if (selected == 0) showLanguageSettings();
@@ -298,7 +298,7 @@ public final class MainActivity extends Activity {
         for (int i = 0; i < themes.size(); i++) {
             if (themes.get(i).id().equals(selectedId)) { selected = i; break; }
         }
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle(AndroidLang.t(this, "android.theme.title"))
                 .setSingleChoiceItems(names, selected, (dialog, index) -> {
                     dialog.dismiss();
@@ -336,11 +336,11 @@ public final class MainActivity extends Activity {
         }
         String[] labels = installed.stream().map(AndroidThemeManager.Theme::name)
                 .toArray(String[]::new);
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle(AndroidLang.t(this, "android.theme.uninstall"))
                 .setItems(labels, (dialog, position) -> {
                     AndroidThemeManager.Theme theme = installed.get(position);
-                    new AlertDialog.Builder(this)
+                    dialogBuilder()
                             .setTitle(AndroidLang.t(this, "android.theme.uninstall"))
                             .setMessage(AndroidLang.format(this, "android.theme.deleteConfirm", theme.name()))
                             .setNegativeButton(AndroidLang.t(this, "mobile.a026"), null)
@@ -361,7 +361,7 @@ public final class MainActivity extends Activity {
 
     private void showThemeError(Exception error) {
         String text = AndroidLang.tr(this, error.getMessage());
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle(AndroidLang.t(this, "android.theme.error.title"))
                 .setMessage(text == null ? error.toString() : text)
                 .setPositiveButton(AndroidLang.t(this, "mobile.a027"), null)
@@ -392,7 +392,7 @@ public final class MainActivity extends Activity {
         form.addView(text(AndroidLang.t(this, "android.lang.description"), 14, false));
         form.addView(selector);
 
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle(AndroidLang.t(this, "android.lang.settings"))
                 .setView(form)
                 .setNeutralButton(AndroidLang.t(this, "android.lang.import"),
@@ -492,7 +492,7 @@ public final class MainActivity extends Activity {
 
     private void pinToAndroidHome(String id, String name) {
         if (!MobileAppShortcuts.requestHomeShortcut(this, id, name)) {
-            new AlertDialog.Builder(this)
+            dialogBuilder()
                     .setTitle(AndroidLang.t(MainActivity.this, "mobile.b008"))
                     .setMessage(AndroidLang.t(MainActivity.this, "mobile.b009")
                             + AndroidLang.t(MainActivity.this, "mobile.b010"))
@@ -682,7 +682,7 @@ public final class MainActivity extends Activity {
                     String message = result;
                     runOnUiThread(() -> {
                         try { unbindService(this); } catch (IllegalArgumentException ignored) {}
-                        new AlertDialog.Builder(MainActivity.this)
+                        dialogBuilder()
                                 .setTitle(AndroidLang.t(MainActivity.this, "mobile.d003"))
                                 .setMessage(message + AndroidLang.t(MainActivity.this, "mobile.c004")
                                         + AndroidLang.t(MainActivity.this, "mobile.b013")
@@ -710,7 +710,7 @@ public final class MainActivity extends Activity {
             return;
         }
 
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+        AlertDialog.Builder dialog = dialogBuilder()
                 .setTitle(AndroidLang.t(MainActivity.this, "mobile.a097"))
                 .setPositiveButton(AndroidLang.t(MainActivity.this, "mobile.a086"), (d, w) -> selectExternalAppPackage())
                 .setNegativeButton(AndroidLang.t(MainActivity.this, "mobile.a028"), null);
@@ -725,7 +725,7 @@ public final class MainActivity extends Activity {
             }
             dialog.setItems(labels, (d, which) -> {
                 NcappManager.InstalledApp app = installed.get(which);
-                new AlertDialog.Builder(this)
+                dialogBuilder()
                         .setTitle(app.name())
                         .setMessage(AndroidLang.t(MainActivity.this, "mobile.d004") + app.id() + AndroidLang.tr(MainActivity.this, ".ncapp\n")
                                 + AndroidLang.t(MainActivity.this, "mobile.b018") + app.mobileClass()
@@ -740,7 +740,7 @@ public final class MainActivity extends Activity {
     }
 
     private void uninstallNcapp(NcappManager.InstalledApp app) {
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle(AndroidLang.t(MainActivity.this, "mobile.b020") + app.name())
                 .setMessage(AndroidLang.t(MainActivity.this, "mobile.a101"))
                 .setPositiveButton(AndroidLang.t(MainActivity.this, "mobile.a089"), (d, w) -> {
@@ -829,7 +829,7 @@ public final class MainActivity extends Activity {
         final List<com.neurocenter.core.AndroidExternalApps.InstalledApp> apks =
                 com.neurocenter.core.AndroidExternalApps.discover(this);
         if (ncapps.isEmpty() && apks.isEmpty()) {
-            new AlertDialog.Builder(this).setTitle(AndroidLang.t(MainActivity.this, "mobile.a090"))
+            dialogBuilder().setTitle(AndroidLang.t(MainActivity.this, "mobile.a090"))
                     .setMessage(AndroidLang.t(MainActivity.this, "mobile.a102"))
                     .setPositiveButton(AndroidLang.t(MainActivity.this, "mobile.a027"), null).show();
             return;
@@ -839,7 +839,7 @@ public final class MainActivity extends Activity {
             labels[i] = ncapps.get(i).name() + " (.ncapp)";
         for (int i = 0; i < apks.size(); i++)
             labels[ncapps.size() + i] = apks.get(i).name() + " (APK)";
-        new AlertDialog.Builder(this).setTitle(AndroidLang.t(MainActivity.this, "mobile.a091"))
+        dialogBuilder().setTitle(AndroidLang.t(MainActivity.this, "mobile.a091"))
                 .setItems(labels, (dialog, which) -> {
                     if (which < ncapps.size()) editExternalAppPermissions(ncapps.get(which));
                     else editNativeAppPermissions(apks.get(which - ncapps.size()));
@@ -882,7 +882,7 @@ public final class MainActivity extends Activity {
                 text("Este APK no declara capacidades de NeuroCenter.", 15, false));
         ScrollView scroll = new ScrollView(this);
         scroll.addView(options);
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = dialogBuilder()
                 .setTitle(AndroidLang.t(MainActivity.this, "mobile.d005") + app.name())
                 .setView(scroll).setNegativeButton(AndroidLang.t(MainActivity.this, "mobile.a026"), null)
                 .setPositiveButton(AndroidLang.t(MainActivity.this, "mobile.a025"), null).create();
@@ -929,7 +929,7 @@ public final class MainActivity extends Activity {
         }
         ScrollView scroll = new ScrollView(this);
         scroll.addView(options);
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = dialogBuilder()
                 .setTitle(AndroidLang.t(MainActivity.this, "mobile.d005") + app.name())
                 .setView(scroll)
                 .setNegativeButton(AndroidLang.t(MainActivity.this, "mobile.a026"), null)
@@ -997,7 +997,7 @@ public final class MainActivity extends Activity {
                     message.append(AndroidLang.t(MainActivity.this, "mobile.b042"));
                     message.append("\n\nComprueba que el nuevo paquete sea de confianza.");
                 }
-                new AlertDialog.Builder(this)
+                dialogBuilder()
                         .setTitle(update ? AndroidLang.t(MainActivity.this, "mobile.b044") : AndroidLang.t(MainActivity.this, "mobile.b045"))
                         .setMessage(message.toString())
                         .setPositiveButton(update ? AndroidLang.t(MainActivity.this, "mobile.a088") : AndroidLang.t(MainActivity.this, "mobile.a087"), (dialog, choice) -> {
@@ -1254,7 +1254,7 @@ public final class MainActivity extends Activity {
             form.addView(notes);
         }
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = dialogBuilder()
                 .setTitle(existing == null ? (event ? AndroidLang.t(MainActivity.this, "mobile.a032") : AndroidLang.t(MainActivity.this, "mobile.a033"))
                         : (event ? AndroidLang.t(MainActivity.this, "mobile.a034") : AndroidLang.t(MainActivity.this, "mobile.a035")))
                 .setView(form)
@@ -1319,7 +1319,7 @@ public final class MainActivity extends Activity {
     }
 
     private void confirmDelete(AgendaEntry entry) {
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle(AndroidLang.t(MainActivity.this, "mobile.a053"))
                 .setMessage(AndroidLang.t(MainActivity.this, "mobile.d010") + safe(entry.title) + AndroidLang.tr(MainActivity.this, "»?"))
                 .setNegativeButton(AndroidLang.t(MainActivity.this, "mobile.a026"), null)
@@ -1420,7 +1420,7 @@ public final class MainActivity extends Activity {
         if (store == null) return;
         List<AgendaSyncJournal.PeerInfo> peers = store.linkedPeers();
         if (peers.isEmpty()) {
-            new AlertDialog.Builder(this)
+            dialogBuilder()
                     .setTitle(AndroidLang.t(MainActivity.this, "mobile.a018"))
                     .setMessage(AndroidLang.t(MainActivity.this, "mobile.a019"))
                     .setPositiveButton(AndroidLang.t(MainActivity.this, "mobile.a028"), null).show();
@@ -1434,7 +1434,7 @@ public final class MainActivity extends Activity {
             labels[i] = name + (peer.pendingOperations == 0 ? AndroidLang.t(MainActivity.this, "mobile.a020")
                     : " — " + peer.pendingOperations + " operaciones pendientes");
         }
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle(AndroidLang.t(MainActivity.this, "mobile.a018"))
                 .setItems(labels, (dialog, selected) -> showLinkedDeviceDetails(peers.get(selected)))
                 .setNegativeButton(AndroidLang.t(MainActivity.this, "mobile.a028"), null)
@@ -1447,7 +1447,7 @@ public final class MainActivity extends Activity {
         String lastSeen = peer.lastSeenAt == 0 ? AndroidLang.t(this, "android.devices.noData")
                 : java.text.DateFormat.getDateTimeInstance().format(
                         new java.util.Date(peer.lastSeenAt));
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle(name)
                 .setMessage(AndroidLang.t(MainActivity.this, "mobile.device.idPrefix") + peer.deviceId
                         + AndroidLang.t(MainActivity.this, "mobile.b050") + lastSeen
@@ -1457,13 +1457,13 @@ public final class MainActivity extends Activity {
                 .setNegativeButton(AndroidLang.t(MainActivity.this, "mobile.a029"), (dialog, which) -> showLinkedDevicesDialog())
                 .setPositiveButton(AndroidLang.t(MainActivity.this, "mobile.a031"), (dialog, which) -> {
                     if (usbSyncActive || BluetoothSyncService.isRunning()) {
-                        new AlertDialog.Builder(this)
+                        dialogBuilder()
                                 .setTitle(AndroidLang.t(MainActivity.this, "mobile.d012"))
                                 .setMessage(AndroidLang.t(MainActivity.this, "mobile.b054"))
                                 .setPositiveButton(AndroidLang.t(MainActivity.this, "mobile.a027"), null).show();
                         return;
                     }
-                    new AlertDialog.Builder(this)
+                    dialogBuilder()
                             .setTitle(AndroidLang.t(MainActivity.this, "mobile.b055"))
                             .setMessage(AndroidLang.t(MainActivity.this, "mobile.d013") + name + AndroidLang.t(MainActivity.this, "mobile.d011")
                                     + AndroidLang.t(MainActivity.this, "mobile.b056")
@@ -1477,7 +1477,7 @@ public final class MainActivity extends Activity {
                                                 Toast.LENGTH_LONG).show();
                                     }
                                 } catch (RuntimeException error) {
-                                    new AlertDialog.Builder(this)
+                                    dialogBuilder()
                                             .setTitle(AndroidLang.t(MainActivity.this, "mobile.b059"))
                                             .setMessage(AndroidLang.tr(MainActivity.this, error.getMessage()))
                                             .setPositiveButton(AndroidLang.t(MainActivity.this, "mobile.a027"), null).show();
@@ -1487,7 +1487,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showUsbInstructions() {
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle(AndroidLang.t(MainActivity.this, "mobile.a054"))
                 .setMessage(AndroidLang.t(MainActivity.this, "mobile.b060")
                         + AndroidLang.t(MainActivity.this, "mobile.b061")
@@ -1730,7 +1730,7 @@ public final class MainActivity extends Activity {
                         Toast.LENGTH_LONG).show();
                 showLanguageSettings();
             } catch (IOException error) {
-                new AlertDialog.Builder(this)
+                dialogBuilder()
                         .setTitle(AndroidLang.t(this, "android.lang.importError"))
                         .setMessage(AndroidLang.tr(MainActivity.this, error.getMessage()))
                         .setPositiveButton(AndroidLang.t(this, "mobile.a027"), null).show();
@@ -1850,6 +1850,10 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b080") + AndroidLang.tr(MainActivity.this, ex.getCause().getMessage()),
                     Toast.LENGTH_LONG).show();
         }
+    }
+
+    private AlertDialog.Builder dialogBuilder() {
+        return new AlertDialog.Builder(this, AndroidThemeManager.dialogTheme(this));
     }
 
     private EditText field(String hint, String value, int inputType) {
