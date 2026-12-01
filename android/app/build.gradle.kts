@@ -93,6 +93,9 @@ android {
     sourceSets {
         getByName("main") {
             java.directories.add("../../src/main/java/com/neurocenter/apps/agenda")
+            // Reuse the exact same four core .lang files as desktop.
+            // Android overlays mobile-only keys from src/main/assets/mobile-lang.
+            assets.srcDir(file("../../src/main/resources"))
             assets.srcDir(layout.buildDirectory.dir("generated/java21/assets").get().asFile)
             jniLibs.srcDir(layout.buildDirectory.dir("generated/java21/jniLibs").get().asFile)
         }
