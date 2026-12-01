@@ -677,7 +677,7 @@ public final class MainActivity extends Activity {
                         outcome = "Comprobado: el proceso aislado puede leer el archivo "
                                 + "recibido por Binder. No se ha ejecutado código de la app.";
                     } catch (Exception ex) {
-                        outcome = "Error en la comprobación del aislamiento: " + AndroidLang.tr(MainActivity.this, ex.getMessage());
+                        outcome = AndroidLang.tr(MainActivity.this, "Error en la comprobación del aislamiento: ") + AndroidLang.tr(MainActivity.this, ex.getMessage());
                     }
                     final String message = outcome;
                     runOnUiThread(() -> {
@@ -906,7 +906,7 @@ public final class MainActivity extends Activity {
                                         }
                                     }
                                 } catch (Exception failure) {
-                                    outcome = "No se pudo instalar o actualizar: " + AndroidLang.tr(MainActivity.this, failure.getMessage());
+                                    outcome = AndroidLang.tr(MainActivity.this, "No se pudo instalar o actualizar: ") + AndroidLang.tr(MainActivity.this, failure.getMessage());
                                 } finally {
                                     NcappManager.discard(staged);
                                 }
