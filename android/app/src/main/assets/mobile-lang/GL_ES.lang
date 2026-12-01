@@ -406,3 +406,5 @@ android.theme.error.desktopOnly=Este tema non declara compatibilidade con Androi
 android.theme.error.image=O tema contén unha imaxe non válida, ausente ou fóra de resources/.
 android.theme.error.percentage=Escurecemento e transparencia deben estar entre 0 e 100.
 android.theme.missingBackground=Non se puido cargar o fondo do tema.
+android.theme.importConfirm=Instalar o tema «{0}» desde o xestor de ficheiros?
+android.package.error.unsupported=Este ficheiro non é un tema .tme nin unha aplicación .ncapp compatible.
