@@ -50,7 +50,7 @@ public final class AndroidPermissionRequestActivity extends Activity {
                 AndroidLang.tr(this, "Denegar"),
                 AndroidLang.tr(this, "Permitir siempre"),
                 AndroidLang.tr(this, "Denegar siempre")};
-        new AlertDialog.Builder(this)
+        new AlertDialog.Builder(this, AndroidThemeManager.dialogTheme(this))
                 .setTitle(AndroidLang.t(AndroidPermissionRequestActivity.this, "mobile.a106") + name)
                 .setMessage(AndroidLang.t(AndroidPermissionRequestActivity.this, "mobile.c036") + name + AndroidLang.t(AndroidPermissionRequestActivity.this, "mobile.c037") + permission
                         + AndroidLang.tr(AndroidPermissionRequestActivity.this, "\n\nEl acceso está limitado a la capacidad declarada en su AndroidManifest.xml."))
