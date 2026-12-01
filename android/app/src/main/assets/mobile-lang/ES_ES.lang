@@ -443,3 +443,5 @@ android.pdf.error.extract=No se puede extraer el texto de este PDF. Puedes verlo
 android.pdf.error.open=No se pudo abrir el documento.
 android.pdf.error.render=No se pudo mostrar esta página.
 android.pdf.error.noText=Esta página no contiene texto extraíble. Prueba el modo Original (puede ser un escaneo).
+android.pdf.zoomIn=Ampliar
+android.pdf.zoomOut=Reducir
