@@ -328,7 +328,7 @@ final class AgendaSyncJournal {
      * a newly paired PC gets a live snapshot, not historical deletions.
      */
     private void compactAcknowledgedHistory() {
-        if (metadata.peers.isEmpty() || operations.size() < 2) return;
+        if (metadata.peers.isEmpty() || operations.isEmpty()) return;
 
         Map<String, List<AgendaOperation>> byEntry = new LinkedHashMap<>();
         for (AgendaOperation operation : operations) {
