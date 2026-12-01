@@ -24,11 +24,9 @@ public final class PlatformCompatibility {
         public void require(NeuroPlatform platform, String packageDescription) throws IOException {
             if (supports(platform)) return;
 
-            String supported = desktop && mobile ? "escritorio y móvil"
-                    : desktop ? "escritorio" : mobile ? "móvil" : "ninguna plataforma";
-            throw new IOException("Este dispositivo (" + platform.label()
-                    + ") no es compatible con " + packageDescription
-                    + ". Plataformas admitidas por el paquete: " + supported + ".");
+            String supported = desktop && mobile ? Lang.t("platform.both")
+                     : desktop ? Lang.t("platform.desktop") : mobile ? Lang.t("platform.mobile") : Lang.t("platform.none");
+            throw new IOException(Lang.format("platform.incompatible", platform.label(), packageDescription, supported));
         }
     }
 
@@ -41,21 +39,21 @@ public final class PlatformCompatibility {
         Attributes attributes = manifest.getMainAttributes();
         String desktop = attributes.getValue("NeuroCenter-App-Desktop");
         String mobile = attributes.getValue("NeuroCenter-App-Mobile");
-        return parseFlags(desktop, mobile, "el manifiesto de la app");
+        return parseFlags(desktop, mobile, Lang.t("platform.appManifest"));
     }
 
     public static Targets fromThemeManifest(JsonObject manifest) throws IOException {
-        if (manifest == null) throw new IOException("El manifiesto del tema está vacío.");
+        if (manifest == null) throw new IOException(Lang.t("platform.emptyThemeManifest"));
         JsonElement compatibility = manifest.get("compatibility");
         if (compatibility == null) return NO_PLATFORMS;
         if (!compatibility.isJsonObject()) {
-            throw new IOException("«compatibility» debe ser un objeto con los booleanos «desktop» y «mobile».");
+            throw new IOException(Lang.t("platform.invalidCompatibility"));
         }
 
         JsonObject flags = compatibility.getAsJsonObject();
         String desktop = flags.has("desktop") ? booleanString(flags.get("desktop"), "desktop") : null;
         String mobile = flags.has("mobile") ? booleanString(flags.get("mobile"), "mobile") : null;
-        return parseFlags(desktop, mobile, "el manifiesto del tema");
+        return parseFlags(desktop, mobile, Lang.t("platform.themeManifest"));
     }
 
     private static Targets parseFlags(String desktop, String mobile, String source) throws IOException {
@@ -68,12 +66,12 @@ public final class PlatformCompatibility {
     private static boolean parseBoolean(String value, String flag, String source) throws IOException {
         if ("true".equalsIgnoreCase(value)) return true;
         if ("false".equalsIgnoreCase(value)) return false;
-        throw new IOException("El flag " + flag + " de " + source + " debe ser «true» o «false».");
+        throw new IOException(Lang.format("platform.invalidFlag", flag, source));
     }
 
     private static String booleanString(JsonElement value, String flag) throws IOException {
         if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
-            throw new IOException("El flag «" + flag + "» del tema debe ser booleano (true/false).");
+            throw new IOException(Lang.format("platform.nonBooleanFlag", flag));
         }
         return value.getAsString();
     }
