@@ -17,11 +17,11 @@ class AgendaSyncJournalTest {
     Path temporaryDirectory;
 
     @Test
-    void operationsUseJsonFilenameAndNeverMigrateLegacyJsonl() throws Exception {
+    void operationsUseJsonlFilenameAndNeverMigrateWrongJson() throws Exception {
         Path directory = temporaryDirectory.resolve("filename");
         Files.createDirectories(directory);
-        Path oldFile = directory.resolve("agenda-operations.jsonl");
-        Path newFile = directory.resolve("agenda-operations.json");
+        Path oldFile = directory.resolve("agenda-operations.jsonll");
+        Path newFile = directory.resolve("agenda-operations.jsonl");
         Files.writeString(oldFile, "Un fichero antiguo que el programa no debe leer ni mover.",
                 StandardCharsets.UTF_8);
 
@@ -34,7 +34,7 @@ class AgendaSyncJournalTest {
         agenda.add(entry);
         agenda.save();
 
-        assertTrue(Files.isRegularFile(newFile), "The current journal must use .json.");
+        assertTrue(Files.isRegularFile(newFile), "The current journal must use .jsonl.");
         assertTrue(Files.readString(newFile, StandardCharsets.UTF_8).contains("Probar nome"));
         assertEquals("Un fichero antiguo que el programa no debe leer ni mover.",
                 Files.readString(oldFile, StandardCharsets.UTF_8));

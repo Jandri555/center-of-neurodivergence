@@ -27,7 +27,7 @@ import java.util.Map;
  * Guarda y recupera las entradas de la agenda en JSON.
  *
  * Cuando se activa la sincronización, cada cambio se registra además como una
- * operación inmutable en agenda-operations.json. El JSON sigue siendo una
+ * operación inmutable en agenda-operations.jsonl. El JSON sigue siendo una
  * copia materializada para que la agenda de escritorio conserve su arranque simple.
  */
 final class AgendaStore {
