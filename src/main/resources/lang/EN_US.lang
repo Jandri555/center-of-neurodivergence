@@ -494,3 +494,13 @@ language.restartTitle=Change language
 language.restartNow=Restart now
 language.later=Later
 language.hint=Choose an installed language or follow the system setting.
+
+agenda.devices.title=Linked devices
+agenda.devices.empty=No devices are linked yet. They will be added automatically after the first sync.
+agenda.devices.choose=Select a device to unlink. Your Agenda data will not be deleted.
+agenda.devices.upToDate=Up to date
+agenda.devices.pending={0} pending operations
+agenda.devices.disconnect=Disconnect the Bluetooth or USB session before unlinking a device.
+agenda.devices.confirm=Unlink “{0}”?\n\nIts tasks remain saved. Its pending acknowledgements will be forgotten and the history may be cleaned. It will pair as a new device if it reconnects.
+agenda.devices.unlinked=“{0}” has been unlinked. Agenda data is preserved.
+agenda.devices.error=Could not unlink the device: {0}

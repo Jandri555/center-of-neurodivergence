@@ -494,3 +494,13 @@ language.restartTitle=Ŝanĝi lingvon
 language.restartNow=Relanĉi nun
 language.later=Poste
 language.hint=Elektu instalitan lingvon aŭ uzu la sisteman lingvon.
+
+agenda.devices.title=Ligitaj aparatoj
+agenda.devices.empty=Ankoraŭ neniu aparato estas ligita. Aparatoj aldoniĝos aŭtomate post la unua sinkronigo.
+agenda.devices.choose=Elektu aparaton por malligi ĝin. La datumoj de Agendo ne estos forigitaj.
+agenda.devices.upToDate=Ĝisdata
+agenda.devices.pending={0} atendantaj operacioj
+agenda.devices.disconnect=Unue malkonektu la Bluetooth- aŭ USB-seancon antaŭ ol malligi aparaton.
+agenda.devices.confirm=Ĉu malligi «{0}»?\n\nĜiaj taskoj restos konservitaj. Ĝiaj konfirmoj estos forgesitaj kaj la historio povos esti purigita. Ĉe nova konekto ĝi estos ligita denove.
+agenda.devices.unlinked=«{0}» estis malligita. La datumoj de Agendo restas konservitaj.
+agenda.devices.error=Ne eblis malligi la aparaton: {0}

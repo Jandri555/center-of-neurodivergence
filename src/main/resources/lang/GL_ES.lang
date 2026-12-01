@@ -494,3 +494,13 @@ language.restartTitle=Cambiar idioma
 language.restartNow=Reiniciar agora
 language.later=Máis tarde
 language.hint=Podes escoller un idioma instalado ou usar o do sistema.
+
+agenda.devices.title=Dispositivos vinculados
+agenda.devices.empty=Aínda non hai dispositivos vinculados. Engadiranse automaticamente tras a primeira sincronización.
+agenda.devices.choose=Selecciona un dispositivo para desvinculalo. Non se borrarán os datos da axenda.
+agenda.devices.upToDate=Ao día
+agenda.devices.pending={0} operacións pendentes
+agenda.devices.disconnect=Desconecta primeiro a sesión Bluetooth ou USB antes de desvincular un dispositivo.
+agenda.devices.confirm=Desvincular «{0}»?\n\nAs súas tarefas seguirán gardadas. Esqueceranse as confirmacións pendentes e o historial poderá limparse. Se volve conectarse, vincularase de novo.
+agenda.devices.unlinked=«{0}» desvinculouse. Consérvanse os datos da Axenda.
+agenda.devices.error=Non se puido desvincular o dispositivo: {0}
