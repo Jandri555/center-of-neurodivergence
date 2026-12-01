@@ -557,3 +557,19 @@ agenda.sync.error.015=Tamaño de mensaje de sincronización no válido.
 agenda.sync.error.016=Mensaje de sincronización incompatible o incompleto.
 agenda.sync.error.017=El mensaje de sincronización contiene JSON no válido.
 agenda.sync.error.018=Se esperaba {0} y se recibió {1}.
+
+# Validación de Agenda y permisos
+agenda.journal.error.001=No se pudo resolver la carpeta de la agenda.
+agenda.journal.error.002=El archivo de sincronización está vacío.
+agenda.journal.error.003=El archivo de configuración de sincronización está dañado.
+agenda.journal.error.004=Operación inválida en la línea {0}.
+agenda.journal.error.005=Historial de sincronización dañado en la línea {0}.
+agenda.journal.error.006=No se pudo guardar el lote de sincronización.
+agenda.journal.error.007=No se pudo escribir el historial de sincronización.
+agenda.journal.error.008=No se pudo guardar el estado de sincronización.
+agenda.store.error.001=No se pudo abrir el historial de sincronización de la agenda.
+agenda.store.error.002=Activa la sincronización y completa la línea base antes de recibir operaciones.
+agenda.store.error.003=El origen de importación es obligatorio.
+manifest.error.001=La lista de permisos del manifiesto es demasiado larga.
+manifest.error.002=Permiso no reconocido en el manifiesto: {0}
+manifest.error.003=Permiso duplicado: {0}
