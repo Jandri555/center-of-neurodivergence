@@ -170,9 +170,13 @@ public final class MobileDashboard {
         glyph.setBackground(shape(0xFF244E6A, dp(activity, 13)));
         card.addView(glyph, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
         gap(activity, card, 12);
-        card.addView(text(activity, name, 15, true, TEXT));
+        TextView appName = text(activity, name, 15, true, TEXT);
+        appName.setText(name); // App-provided names are not translated as host labels.
+        card.addView(appName);
         gap(activity, card, 4);
-        card.addView(text(activity, detail, 12, false, SUBTLE));
+        TextView appDetail = text(activity, detail, 12, false, SUBTLE);
+        appDetail.setText(detail);
+        card.addView(appDetail);
         gap(activity, card, 12);
         LinearLayout actions = row(activity);
         Button openButton = button(activity, "Abrir", true);

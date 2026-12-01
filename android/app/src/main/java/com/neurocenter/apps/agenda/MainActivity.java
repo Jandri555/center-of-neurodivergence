@@ -1066,6 +1066,7 @@ public final class MainActivity extends Activity {
         }
 
         TextView title = text(safe(entry.title), 17, true);
+        title.setText(safe(entry.title)); // User-entered content is never translated.
         if (entry.done) title.setPaintFlags(title.getPaintFlags()
                 | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
         main.addView(title, new LinearLayout.LayoutParams(0,
@@ -1074,6 +1075,7 @@ public final class MainActivity extends Activity {
 
         if (entry.notes != null && !entry.notes.trim().isEmpty()) {
             TextView notes = text(entry.notes, 13, false);
+            notes.setText(entry.notes); // Preserve arbitrary user notes.
             notes.setPadding(0, dp(4), 0, 0);
             card.addView(notes);
         }
