@@ -524,3 +524,16 @@ theme.error.015=A theme already exists with the identifier "
 theme.error.016=This theme cannot be uninstalled.
 theme.error.017=The theme could not be found.
 theme.error.018=Path not allowed in package.
+
+# Compatibilidad de plataformas
+platform.both=desktop and mobile
+platform.desktop=desktop
+platform.mobile=mobile
+platform.none=no platforms
+platform.incompatible=This device ({0}) is not compatible with {1}. Supported package platforms: {2}.
+platform.appManifest=the app manifest
+platform.emptyThemeManifest=The theme manifest is empty.
+platform.invalidCompatibility="compatibility" must be an object with boolean "desktop" and "mobile" fields.
+platform.themeManifest=the theme manifest
+platform.invalidFlag=Flag {0} in {1} must be "true" or "false".
+platform.nonBooleanFlag=Theme flag "{0}" must be a boolean (true/false).
