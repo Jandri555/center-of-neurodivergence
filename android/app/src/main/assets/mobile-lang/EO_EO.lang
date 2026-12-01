@@ -340,3 +340,5 @@ mobile.report.disconnected=ne konektita
 mobile.report.phase=\nFazo: 
 mobile.report.error=\nEraro: 
 mobile.report.truncated=\n\n[Raporto mallongigita surekrane; kopiu aŭ kunhavigu la plenan raporton]\n\n
+
+mobile.device.idPrefix=ID: 
