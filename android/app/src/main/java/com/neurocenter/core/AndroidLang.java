@@ -81,6 +81,19 @@ public final class AndroidLang {
     public static String tr(Context context, String originalSpanish) {
         if (originalSpanish == null || originalSpanish.isEmpty()) return originalSpanish;
         Catalog cat = catalog(context);
+        // Package validators return stable language keys, not hardcoded Spanish.
+        // An optional value follows a '|'; the value is data, never another key.
+        String exact = cat.strings.getProperty(originalSpanish);
+        if (exact != null) return exact;
+        int delimiter = originalSpanish.indexOf('|');
+        if (delimiter > 0) {
+            String errorKey = originalSpanish.substring(0, delimiter);
+            String template = cat.strings.getProperty(errorKey);
+            if (template != null) {
+                String argument = originalSpanish.substring(delimiter + 1);
+                return template.contains("{0}") ? template.replace("{0}", argument) : template + argument;
+            }
+        }
         String key = cat.spanishLookup.get(originalSpanish);
         if (key != null) return cat.strings.getProperty(key, originalSpanish);
         // Errors with an application name between two translated fragments.
