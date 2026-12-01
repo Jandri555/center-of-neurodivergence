@@ -177,6 +177,7 @@ public final class MainActivity extends Activity {
         handleNcappIntent(intent);
     }
 
+    /** Handle both .ncapp app packages and .tme themes from Android file managers. */
     private void handleNcappIntent(Intent intent) {
         if (intent == null) return;
         if (MobileAppShortcuts.ACTION_OPEN.equals(intent.getAction())) {
@@ -198,19 +199,47 @@ public final class MainActivity extends Activity {
         String fileName = source.getLastPathSegment();
         try (Cursor cursor = getContentResolver().query(source,
                 new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) fileName = cursor.getString(0);
+            if (cursor != null && cursor.moveToFirst()) {
+                String displayed = cursor.getString(0);
+                if (displayed != null && !displayed.isBlank()) fileName = displayed;
+            }
         } catch (RuntimeException ignored) {
-            // Algunos proveedores no ofrecen metadatos; se valida el propio paquete.
+            // Some document providers only expose the URI path segment.
         }
-        if (fileName == null
-                || !fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".ncapp")) {
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b003"),
+        // Do not reopen the package if the activity is subsequently recreated.
+        setIntent(new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN));
+        String lowerName = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
+        if (lowerName.endsWith(".ncapp")) {
+            installNcapp(source);
+        } else if (lowerName.endsWith(".tme")) {
+            confirmThemeImport(source, fileName);
+        } else {
+            Toast.makeText(this, AndroidLang.t(this, "android.package.error.unsupported"),
                     Toast.LENGTH_LONG).show();
-            return;
         }
-        // The file is inspected first; the following dialog shows the actual
-        // app ID and version and offers Install or Update as appropriate.
-        installNcapp(source);
+    }
+
+    /** Explicit confirmation for a theme received through ACTION_VIEW / ACTION_SEND. */
+    private void confirmThemeImport(Uri source, String displayName) {
+        dialogBuilder()
+                .setTitle(AndroidLang.t(this, "android.theme.install"))
+                .setMessage(AndroidLang.format(this, "android.theme.importConfirm", displayName))
+                .setNegativeButton(AndroidLang.t(this, "mobile.a026"), null)
+                .setPositiveButton(AndroidLang.t(this, "mobile.a087"),
+                        (dialog, button) -> installThemeFromUri(source))
+                .show();
+    }
+
+    private void installThemeFromUri(Uri source) {
+        try {
+            String id = AndroidThemeManager.install(this, source);
+            AndroidThemeManager.select(this, id);
+            Toast.makeText(this, AndroidLang.format(this, "android.theme.installed",
+                    AndroidThemeManager.current(this).name()), Toast.LENGTH_LONG).show();
+            refreshThemeAppearance();
+        } catch (IOException | RuntimeException error) {
+            showThemeError(error);
+        }
     }
 
     private void buildHostScreen() {
@@ -1750,15 +1779,7 @@ public final class MainActivity extends Activity {
         }
         if (requestCode == REQUEST_THEME_FILE && resultCode == RESULT_OK
                 && data != null && data.getData() != null) {
-            try {
-                String id = AndroidThemeManager.install(this, data.getData());
-                AndroidThemeManager.select(this, id);
-                Toast.makeText(this, AndroidLang.format(this, "android.theme.installed",
-                        AndroidThemeManager.current(this).name()), Toast.LENGTH_LONG).show();
-                refreshThemeAppearance();
-            } catch (IOException | RuntimeException error) {
-                showThemeError(error);
-            }
+            installThemeFromUri(data.getData());
             return;
         }
     }
