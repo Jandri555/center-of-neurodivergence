@@ -537,3 +537,23 @@ platform.invalidCompatibility=«compatibility» debe ser un objeto con los boole
 platform.themeManifest=el manifiesto del tema
 platform.invalidFlag=El flag {0} de {1} debe ser «true» o «false».
 platform.nonBooleanFlag=El flag «{0}» del tema debe ser booleano (true/false).
+
+# Errores del protocolo de sincronización de Agenda
+agenda.sync.error.001=Este ordenador ya está vinculado a otro móvil. Desvincúlalo antes de cambiar de teléfono.
+agenda.sync.error.002=La modalidad de sincronización cambió durante el intercambio.
+agenda.sync.error.003=El otro dispositivo no ha confirmado todas las operaciones recibidas.
+agenda.sync.error.004=La identidad o modalidad de sincronización inicial no coincide.
+agenda.sync.error.005=La confirmación del iniciador no cubre todo el estado enviado.
+agenda.sync.error.006=La instantánea inicial contiene una entrada incompleta.
+agenda.sync.error.007=La instantánea inicial contiene un estado causal no válido.
+agenda.sync.error.008=Se interrumpió la sesión de sincronización.
+agenda.sync.error.009=El dispositivo remoto no comunica su identidad. Actualiza Agenda en ese equipo.
+agenda.sync.error.010=La identidad del dispositivo remoto coincide con la local.
+agenda.sync.error.011=No hay una agenda disponible para sincronizar.
+agenda.sync.error.012=No se pudo preparar automáticamente la agenda.
+agenda.sync.error.013=El lote de sincronización supera el tamaño máximo permitido.
+agenda.sync.error.014=La conexión se cerró antes de completar la sincronización.
+agenda.sync.error.015=Tamaño de mensaje de sincronización no válido.
+agenda.sync.error.016=Mensaje de sincronización incompatible o incompleto.
+agenda.sync.error.017=El mensaje de sincronización contiene JSON no válido.
+agenda.sync.error.018=Se esperaba {0} y se recibió {1}.
