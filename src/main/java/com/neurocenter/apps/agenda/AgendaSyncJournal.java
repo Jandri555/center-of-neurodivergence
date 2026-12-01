@@ -29,8 +29,9 @@ import java.util.UUID;
  * se encarga de deduplicarlas, mantener el reloj causal y reconstruir el estado.</p>
  *
  * <p>Las operaciones se conservan en el dispositivo para que una sincronización
- * interrumpida pueda reintentarse. Más adelante podrán compactarse cuando todos
- * los dispositivos emparejados confirmen que las han recibido.</p>
+ * interrumpida pueda reintentarse. Solo se compactan las versiones obsoletas
+ * confirmadas por TODOS los dispositivos vinculados. Se conservan las últimas
+ * versiones causales y los borrados (tombstones) para nuevos dispositivos.</p>
  */
 final class AgendaSyncJournal {
 
@@ -124,9 +125,9 @@ final class AgendaSyncJournal {
      * Persiste lo que un equipo remoto confirma conocer. El reloj se guarda
      * por peer, nunca como un único "último sincronizado" global.
      *
-     * No se compacta aquí el diario: las operaciones y los tombstones se
-     * conservan incluso cuando todos los peers actuales las han confirmado.
-     * Así un equipo añadido más adelante recibe también el historial completo.
+     * La compactación elimina únicamente operaciones obsoletas que todos los
+     * peers actuales confirman conocer. Los estados finales y tombstones se
+     * conservan para que un equipo vinculado más tarde sincronice correctamente.
      */
     synchronized void acknowledgePeer(String peerId, String peerName, Map<String, Long> peerClock) {
         if (peerId == null || peerId.trim().isEmpty()
@@ -154,6 +155,7 @@ final class AgendaSyncJournal {
             });
         }
         saveMetadataUnchecked();
+        compactAcknowledgedHistory();
     }
 
     synchronized int pendingOperationsForPeer(String peerId) {
@@ -277,6 +279,12 @@ final class AgendaSyncJournal {
         for (AgendaOperation operation : incoming) {
             if (operation == null || !operation.isValid()
                     || knownOperationIds.contains(operation.operationId)) continue;
+            // A peer may resend a historical operation that was already
+            // compacted. Do not reintroduce a version dominated by one of
+            // the retained full-state operations (including tombstones).
+            if (operations.stream().anyMatch(current ->
+                    current.entryId.equals(operation.entryId)
+                            && happensBefore(operation, current))) continue;
             append(operation);
             operations.add(operation);
             knownOperationIds.add(operation.operationId);
@@ -286,6 +294,69 @@ final class AgendaSyncJournal {
             changed = true;
         }
         if (changed) saveMetadataUnchecked();
+    }
+
+    /**
+     * Remove only causally superseded operations ACKed by every paired device.
+     * A recent edit cannot be dropped merely because it is old by wall-clock
+     * time: offline peers may still need it. Keep causal heads (including
+     * tombstones) for fresh devices even after all current peers ACK them.
+     */
+    private void compactAcknowledgedHistory() {
+        if (metadata.peers.isEmpty() || operations.size() < 2) return;
+
+        Map<String, List<AgendaOperation>> byEntry = new LinkedHashMap<>();
+        for (AgendaOperation operation : operations) {
+            byEntry.computeIfAbsent(operation.entryId, ignored -> new ArrayList<>()).add(operation);
+        }
+
+        List<AgendaOperation> retained = new ArrayList<>();
+        for (AgendaOperation operation : operations) {
+            boolean acknowledgedByAll = metadata.peers.values().stream().allMatch(peer ->
+                    peer != null && peer.acknowledgedVectorClock != null
+                            && peer.acknowledgedVectorClock.getOrDefault(
+                            operation.deviceId, 0L) >= operation.counter);
+            boolean superseded = acknowledgedByAll && byEntry.get(operation.entryId).stream()
+                    .anyMatch(other -> other != operation && happensBefore(operation, other));
+            if (!superseded) retained.add(operation);
+        }
+        if (retained.size() == operations.size()) return;
+
+        // Persist an entire replacement to a sibling file, then atomically
+        // replace the old journal. Never modify in-memory state before commit.
+        try {
+            rewriteOperations(retained);
+            operations.clear();
+            operations.addAll(retained);
+            knownOperationIds.clear();
+            for (AgendaOperation operation : retained) knownOperationIds.add(operation.operationId);
+        } catch (IOException ex) {
+            // Sync has succeeded; failure to reclaim disk space must not
+            // interrupt it or risk losing the non-compacted journal.
+            System.err.println("Could not compact Agenda sync history: " + ex.getMessage());
+        }
+    }
+
+    private void rewriteOperations(List<AgendaOperation> retained) throws IOException {
+        Files.createDirectories(operationsFile.getParent());
+        Path temporary = operationsFile.resolveSibling(operationsFile.getFileName() + ".tmp");
+        try {
+            try (FileChannel channel = FileChannel.open(temporary,
+                    StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                for (AgendaOperation operation : retained) {
+                    byte[] data = (gson.toJson(operation) + "\n").getBytes(StandardCharsets.UTF_8);
+                    ByteBuffer buffer = ByteBuffer.wrap(data);
+                    while (buffer.hasRemaining()) channel.write(buffer);
+                }
+                channel.force(true);
+            }
+            Files.move(temporary, operationsFile,
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            // If atomic replacement is unavailable, do not overwrite the old
+            // journal with a non-atomic in-place rewrite.
+            Files.deleteIfExists(temporary);
+        }
     }
 
     synchronized List<AgendaEntry> materialize() {
