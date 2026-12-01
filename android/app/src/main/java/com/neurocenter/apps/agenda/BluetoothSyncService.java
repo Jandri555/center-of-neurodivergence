@@ -41,7 +41,7 @@ public final class BluetoothSyncService extends Service {
     private static final int NOTIFICATION_ID = 7104;
 
     private static volatile boolean running;
-    private static volatile String currentStatus = "Bluetooth desconectado.";
+    private static volatile String currentStatus = "mobile.a061";
 
     private volatile boolean userRequestedStop;
     private BluetoothSyncServer server;
@@ -90,12 +90,12 @@ public final class BluetoothSyncService extends Service {
         try {
             // Promover el servicio inmediatamente: Android limita el tiempo
             // disponible para llamar a startForeground() tras su arranque.
-            enterForeground("Preparando conexión Bluetooth…");
+            enterForeground("mobile.a062");
 
             store = ((AgendaApplication) getApplication()).getAgendaStore();
             BluetoothManager manager = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
             BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
-            if (adapter == null) throw new IOException("Este dispositivo no dispone de Bluetooth.");
+            if (adapter == null) throw new IOException("mobile.c044");
 
             server = new BluetoothSyncServer(adapter);
             running = true;
@@ -104,11 +104,11 @@ public final class BluetoothSyncService extends Service {
                 thread.setDaemon(false);
                 return thread;
             });
-            publishStatus("Esperando al ordenador. Puedes cerrar la pantalla o quitar Agenda de recientes.", true);
+            publishStatus("mobile.a063", true);
             executor.execute(this::serveBluetooth);
         } catch (Exception ex) {
             running = false;
-            publishStatus("No se pudo iniciar Bluetooth: " + messageOf(ex), false);
+            publishStatus(AndroidLang.t(this, "mobile.c045") + AndroidLang.tr(this, messageOf(ex)), false);
             releaseWakeLock();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
@@ -132,12 +132,12 @@ public final class BluetoothSyncService extends Service {
                     },
                     () -> {
                         acquireWakeLock();
-                        publishStatus("Ordenador conectado. Negociando sincronización…", true);
+                        publishStatus("mobile.a064", true);
                     },
-                    () -> publishStatus("Conectado por Bluetooth. Sincronización automática bidireccional activa.", true),
+                    () -> publishStatus("mobile.a060", true),
                     () -> {
                         releaseWakeLock();
-                        publishStatus("Conexión interrumpida. Esperando de nuevo al ordenador…", true);
+                        publishStatus("mobile.a059", true);
                     });
         } catch (Exception ex) {
             if (!userRequestedStop) failure = messageOf(ex);
@@ -156,10 +156,10 @@ public final class BluetoothSyncService extends Service {
             releaseWakeLock();
             if (executor != null) executor.shutdown();
             if (stoppedByUser) {
-                publishStatus("Bluetooth desconectado.", false);
+                publishStatus("mobile.a061", false);
             } else {
-                publishStatus("Servicio Bluetooth detenido: "
-                        + (failure == null ? "la conexión ya no está disponible." : failure), false);
+                publishStatus(AndroidLang.t(this, "mobile.c046")
+                        + (failure == null ? AndroidLang.t(this, "mobile.c047") : AndroidLang.tr(this, failure)), false);
             }
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
@@ -169,7 +169,7 @@ public final class BluetoothSyncService extends Service {
     private void stopBluetooth() {
         userRequestedStop = true;
         running = false;
-        publishStatus("Bluetooth desconectado.", false);
+        publishStatus("mobile.a061", false);
 
         BluetoothSyncServer current = server;
         if (current != null) {
@@ -236,11 +236,11 @@ public final class BluetoothSyncService extends Service {
 
         Notification.Action disconnectAction = new Notification.Action.Builder(
                 Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel),
-                AndroidLang.tr(this, "Desconectar"), stopPending).build();
+                AndroidLang.t(this, "mobile.b081"), stopPending).build();
 
         return new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle(AndroidLang.tr(BluetoothSyncService.this, "Agenda · Sincronización Bluetooth"))
+                .setContentTitle(AndroidLang.t(BluetoothSyncService.this, "mobile.a066"))
                 .setContentText(AndroidLang.tr(this, status))
                 .setStyle(new Notification.BigTextStyle().bigText(AndroidLang.tr(this, status)))
                 .setContentIntent(openPending)
@@ -255,10 +255,9 @@ public final class BluetoothSyncService extends Service {
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, AndroidLang.tr(this, "Sincronización Bluetooth"),
+                CHANNEL_ID, AndroidLang.t(this, "mobile.a065"),
                 NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription(AndroidLang.tr(this,
-                "Indica cuándo la agenda mantiene una conexión Bluetooth activa."));
+        channel.setDescription(AndroidLang.t(this, "mobile.a067"));
         manager.createNotificationChannel(channel);
     }
 
