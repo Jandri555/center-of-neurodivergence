@@ -1,5 +1,6 @@
 package com.neurocenter.apps.agenda;
 
+import com.neurocenter.core.Lang;
 import com.neurocenter.api.NeuroApp;
 import com.neurocenter.api.AppContext;
 import com.neurocenter.api.services.AgendaService;
@@ -34,10 +35,10 @@ public final class AgendaApp implements NeuroApp {
     }
 
     @Override public String id() { return "agenda"; }
-    @Override public String name() { return "Agenda"; }
+    @Override public String name() { return Lang.t("reminder.001"); }
 
     @Override public String description() {
-        return "Calendario y tareas por día, con avisos para tus eventos.";
+        return Lang.t("reminder.002");
     }
 
     @Override
@@ -81,8 +82,8 @@ public final class AgendaApp implements NeuroApp {
                 if (!today.isBefore(dayBefore) && due.isAfter(now)) {
                     e.notifiedDayBefore = true;
                     changed = true;
-                    String when = today.equals(dayBefore) ? "Mañana" : "El " + e.date;
-                    notifications.add("• " + when + " a las " + e.time + " — " + e.title + " (aviso del día anterior)");
+                    String when = today.equals(dayBefore) ? Lang.t("reminder.003") : Lang.t("reminder.004") + e.date;
+                    notifications.add("• " + when + Lang.t("reminder.005") + e.time + " — " + e.title + Lang.t("reminder.006"));
                 }
             }
 
@@ -108,24 +109,24 @@ public final class AgendaApp implements NeuroApp {
             ex.printStackTrace();
         }
 
-        StringBuilder msg = new StringBuilder("Tienes avisos de eventos en tu agenda:\n\n");
+        StringBuilder msg = new StringBuilder(Lang.t("reminder.007"));
         for (String line : notifications) {
             msg.append(line).append("\n");
         }
         context.requestAttention();
-        JOptionPane.showMessageDialog(context.window(), msg.toString(), "Aviso de la agenda",
+        JOptionPane.showMessageDialog(context.window(), msg.toString(), Lang.t("reminder.008"),
                 JOptionPane.INFORMATION_MESSAGE);
     }
 
     private static String formatAdvance(int minutes) {
         if (minutes % 1440 == 0) {
             int days = minutes / 1440;
-            return days == 1 ? "falta 1 día" : "faltan " + days + " días";
+            return days == 1 ? Lang.t("reminder.009") : Lang.t("reminder.010") + days + Lang.t("reminder.011");
         }
         if (minutes % 60 == 0) {
             int hours = minutes / 60;
-            return hours == 1 ? "falta 1 hora" : "faltan " + hours + " horas";
+            return hours == 1 ? Lang.t("reminder.012") : Lang.t("reminder.010") + hours + Lang.t("reminder.013");
         }
-        return minutes == 1 ? "falta 1 minuto" : "faltan " + minutes + " minutos";
+        return minutes == 1 ? Lang.t("reminder.014") : Lang.t("reminder.010") + minutes + Lang.t("reminder.015");
     }
 }

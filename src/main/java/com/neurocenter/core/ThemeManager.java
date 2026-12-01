@@ -108,8 +108,8 @@ public final class ThemeManager {
 
     public static synchronized void refreshThemes() {
         THEMES.clear();
-        addBuiltIn("light", "Claro", "light");
-        addBuiltIn("dark", "Oscuro", "dark");
+        addBuiltIn("light", Lang.t("themes.001"), "light");
+        addBuiltIn("dark", Lang.t("themes.002"), "dark");
         Path root = AppPaths.themesDir();
         try (var dirs = Files.list(root)) {
             dirs.filter(Files::isDirectory).forEach(dir -> {
@@ -120,11 +120,11 @@ public final class ThemeManager {
                     ThemeInfo info = parseTheme(json, dir);
                     if (info != null && !THEMES.containsKey(info.id())) THEMES.put(info.id(), info);
                 } catch (Exception ex) {
-                    System.err.println("Tema ignorado (" + dir.getFileName() + "): " + ex.getMessage());
+                    System.err.println(Lang.t("themes.003") + dir.getFileName() + "): " + ex.getMessage());
                 }
             });
         } catch (IOException ex) {
-            System.err.println("No se pudieron leer los temas: " + ex.getMessage());
+            System.err.println(Lang.t("themes.004") + ex.getMessage());
         }
     }
 
@@ -189,7 +189,7 @@ public final class ThemeManager {
         Path centerIcon = centerIconResource == null ? null
                 : resolveImageResource(dir, centerIconResource, "centerIcon");
 
-        return new ThemeInfo(id, name, stringOr(json, "author", "Desconocido"),
+        return new ThemeInfo(id, name, stringOr(json, "author", Lang.t("themes.005")),
                 stringOr(json, "version", "1.0"), base, dir, colors, icons,
                 centerIcon, background, compatibility);
     }
@@ -216,7 +216,7 @@ public final class ThemeManager {
         if (!theme.compatibility().supports(com.neurocenter.api.NeuroPlatform.DESKTOP)) {
             try {
                 theme.compatibility().require(com.neurocenter.api.NeuroPlatform.DESKTOP,
-                        "el tema «" + theme.name() + "»");
+                        Lang.t("themes.006") + theme.name() + "»");
             } catch (IOException ex) {
                 throw new IllegalArgumentException(ex.getMessage(), ex);
             }
@@ -260,11 +260,11 @@ public final class ThemeManager {
 
         activeTheme = theme;
         BufferedImage backgroundSource = theme.background() == null
-                ? null : readImageOrNull(theme.background().image(), "imagen de fondo");
+                ? null : readImageOrNull(theme.background().image(), Lang.t("themes.007"));
         activeBackgroundImage = backgroundSource == null ? null
                 : darkenImage(backgroundSource, theme.background().darkening());
         activeCenterIconImage = theme.centerIcon() == null
-                ? null : readImageOrNull(theme.centerIcon(), "icono de NeuroCenter");
+                ? null : readImageOrNull(theme.centerIcon(), Lang.t("themes.008"));
         FlatLaf.updateUI();
     }
 

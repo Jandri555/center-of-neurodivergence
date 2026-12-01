@@ -39,31 +39,31 @@ public final class WindowsStartupManager {
     /** Adds or removes the value for the current user. Changes take effect on next logon. */
     public static void setEnabled(boolean enabled) throws IOException {
         if (!isWindows()) {
-            throw new IOException("El inicio automático solo está disponible en Windows.");
+            throw new IOException(Lang.t("startup.001"));
         }
 
         if (enabled) {
             Path executable = WindowsShortcutManager.applicationExecutable();
             if (executable == null) {
-                throw new IOException("No se ha encontrado el ejecutable instalado de NeuroCenter. "
-                        + "Abre NeuroCenter desde su instalación, no desde el JAR o el IDE.");
+                throw new IOException(Lang.t("startup.002")
+                        + Lang.t("startup.003"));
             }
             CommandResult result = runReg("add", RUN_KEY, "/v", VALUE_NAME, "/t", "REG_SZ",
                     "/d", startupCommand(executable), "/f");
             if (result.exitCode() != 0) {
-                throw new IOException("Windows no pudo registrar el inicio automático: " + result.output());
+                throw new IOException(Lang.t("startup.004") + result.output());
             }
             if (!isEnabled()) {
-                throw new IOException("Windows no ha confirmado el inicio automático de NeuroCenter.");
+                throw new IOException(Lang.t("startup.005"));
             }
         } else {
             if (readRunValue() == null) return;
             CommandResult result = runReg("delete", RUN_KEY, "/v", VALUE_NAME, "/f");
             if (result.exitCode() != 0) {
-                throw new IOException("Windows no pudo quitar el inicio automático: " + result.output());
+                throw new IOException(Lang.t("startup.006") + result.output());
             }
             if (readRunValue() != null) {
-                throw new IOException("Windows sigue mostrando la entrada de inicio de NeuroCenter.");
+                throw new IOException(Lang.t("startup.007"));
             }
         }
     }
@@ -108,14 +108,14 @@ public final class WindowsStartupManager {
         try {
             if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
-                throw new IOException("La consulta del registro de Windows ha agotado el tiempo de espera.");
+                throw new IOException(Lang.t("startup.008"));
             }
             String output = new String(process.getInputStream().readAllBytes(), Charset.defaultCharset()).trim();
             return new CommandResult(process.exitValue(), output);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             process.destroyForcibly();
-            throw new IOException("La consulta de inicio automático se ha interrumpido.", ex);
+            throw new IOException(Lang.t("startup.009"), ex);
         }
     }
 

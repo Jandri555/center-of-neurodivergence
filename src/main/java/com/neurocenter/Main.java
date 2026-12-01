@@ -1,5 +1,6 @@
 package com.neurocenter;
 
+import com.neurocenter.core.Lang;
 import com.neurocenter.core.AppPaths;
 import com.neurocenter.core.MainWindow;
 import com.neurocenter.core.NeuroCenterSecurity;
@@ -35,9 +36,9 @@ public final class Main {
                     AppPaths.root(), requestedNcapp, !backgroundStartup);
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(null,
-                    "No se pudo comprobar si Center of Neurodivergence ya está abierto.\n\n"
+                    Lang.t("main.001")
                             + ex.getMessage(),
-                    "No se pudo iniciar", JOptionPane.ERROR_MESSAGE);
+                    Lang.t("main.002"), JOptionPane.ERROR_MESSAGE);
             return;
         }
         if (singleInstance == null) return;
@@ -48,9 +49,9 @@ public final class Main {
         } catch (Exception ex) {
             singleInstance.close();
             JOptionPane.showMessageDialog(null,
-                    "No se pudo activar la protección de aplicaciones externas.\n\n"
+                    Lang.t("main.003")
                             + ex.getMessage(),
-                    "No se pudo iniciar", JOptionPane.ERROR_MESSAGE);
+                    Lang.t("main.002"), JOptionPane.ERROR_MESSAGE);
             return;
         }
 
@@ -88,12 +89,12 @@ public final class Main {
                 settings.put("theme", "light");
                 ThemeManager.apply("light");
                 if (backgroundStartup) {
-                    System.err.println("NeuroCenter: tema incompatible; se ha restaurado el tema Claro. "
+                    System.err.println(Lang.t("main.004")
                             + ex.getMessage());
                 } else {
                     JOptionPane.showMessageDialog(null, ex.getMessage()
-                                    + "\n\nSe ha restaurado el tema Claro.",
-                            "Tema no compatible", JOptionPane.ERROR_MESSAGE);
+                                    + Lang.t("main.005"),
+                            Lang.t("main.006"), JOptionPane.ERROR_MESSAGE);
                 }
             }
 
@@ -107,10 +108,10 @@ public final class Main {
             }
 
             // Botones de los diálogos en español
-            UIManager.put("OptionPane.okButtonText", "Aceptar");
-            UIManager.put("OptionPane.cancelButtonText", "Cancelar");
-            UIManager.put("OptionPane.yesButtonText", "Sí");
-            UIManager.put("OptionPane.noButtonText", "No");
+            UIManager.put("OptionPane.okButtonText", Lang.t("main.007"));
+            UIManager.put("OptionPane.cancelButtonText", Lang.t("main.008"));
+            UIManager.put("OptionPane.yesButtonText", Lang.t("main.009"));
+            UIManager.put("OptionPane.noButtonText", Lang.t("main.010"));
             MainWindow window = new MainWindow(settings, backgroundStartup);
             // Do not briefly show and hide: Windows Startup must never flash
             // a window. Fall back to the normal UI if the tray is unavailable.

@@ -35,7 +35,7 @@ final class DesktopPermissionPrompts {
             return Boolean.TRUE.equals(decision)
                     || (decision == null && sessionAllowed.getOrDefault(app.id(), Set.of()).contains(permission));
         } catch (SQLException ex) {
-            throw new SecurityException("No se pudo comprobar el permiso.", ex);
+            throw new SecurityException(Lang.t("permissions.001"), ex);
         }
     }
 
@@ -43,8 +43,8 @@ final class DesktopPermissionPrompts {
         // Must reject an undeclared permission BEFORE any user-facing dialog.
         if (!NeuroCenterSecurity.isSupportedPermission(permission)
                 || !registryDeclared(app.id(), permission))
-            throw new SecurityException("La aplicación «" + app.name()
-                    + "» solicita un permiso que no declara: " + permission);
+            throw new SecurityException(Lang.t("permissions.002") + app.name()
+                    + Lang.t("permissions.003") + permission);
         try {
             Boolean saved = registry.storedDecision(app.id(), permission);
             if (saved != null) {
@@ -56,14 +56,14 @@ final class DesktopPermissionPrompts {
 
             NeuroCenterSecurity.AppPermission description = NeuroCenterSecurity.supportedPermissions()
                     .stream().filter(p -> p.id().equals(permission)).findFirst().orElseThrow();
-            Object[] options = {"Permitir", "Denegar", "Permitir siempre", "Denegar siempre"};
+            Object[] options = {Lang.t("permissions.004"), Lang.t("permissions.005"), Lang.t("permissions.006"), Lang.t("permissions.007")};
             FutureTask<Integer> prompt = new FutureTask<>(() ->
                 JOptionPane.showOptionDialog(window,
-                    "La aplicación «" + app.name() + "» solicita el permiso:\n\n"
+                    Lang.t("permissions.002") + app.name() + Lang.t("permissions.008")
                             + description.name() + " (" + permission + ")\n"
                             + description.description() + "\n\n"
-                            + "«Permitir» y «Denegar» se aplican a esta sesión.",
-                    "Permiso solicitado por «" + app.name() + "»",
+                            + Lang.t("permissions.009"),
+                    Lang.t("permissions.010") + app.name() + "»",
                     JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
                     null, options, options[1]));
             if (SwingUtilities.isEventDispatchThread()) prompt.run();
@@ -87,7 +87,7 @@ final class DesktopPermissionPrompts {
             Thread.currentThread().interrupt();
             return false;
         } catch (Exception ex) {
-            throw new SecurityException("No se pudo solicitar el permiso.", ex);
+            throw new SecurityException(Lang.t("permissions.011"), ex);
         }
     }
 
@@ -108,13 +108,13 @@ final class DesktopPermissionPrompts {
                 java.util.jar.Manifest manifest = archive.getManifest();
                 if (manifest == null || !app.id().equalsIgnoreCase(
                         manifest.getMainAttributes().getValue("NeuroCenter-App-Id"))) {
-                    throw new SecurityException("El manifiesto instalado ya no coincide con la app.");
+                    throw new SecurityException(Lang.t("permissions.012"));
                 }
                 granted.retainAll(AppPermissionManifest.parse(manifest));
             }
             NeuroCenterSecurity.registerExternalApp(jar, app.id(), granted);
         } catch (Exception ex) {
-            throw new SecurityException("No se pudo actualizar la política de seguridad.", ex);
+            throw new SecurityException(Lang.t("permissions.013"), ex);
         }
     }
 
@@ -128,7 +128,7 @@ final class DesktopPermissionPrompts {
         try {
             return registry.declaredPermissions(appId).contains(permission);
         } catch (SQLException ex) {
-            throw new SecurityException("No se pudo leer el manifiesto de permisos.", ex);
+            throw new SecurityException(Lang.t("permissions.014"), ex);
         }
     }
 }

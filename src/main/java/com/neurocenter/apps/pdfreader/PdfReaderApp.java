@@ -1,5 +1,6 @@
 package com.neurocenter.apps.pdfreader;
 
+import com.neurocenter.core.Lang;
 import com.neurocenter.api.NeuroApp;
 import com.neurocenter.api.AppContext;
 
@@ -15,7 +16,7 @@ public final class PdfReaderApp implements NeuroApp {
     @Override public String name() { return "Bionic PDF"; }
 
     @Override public String description() {
-        return "Lector PDF con Bionic Reading, vista original y ajustes de lectura.";
+        return Lang.t("pdfapp.001");
     }
 
     @Override
