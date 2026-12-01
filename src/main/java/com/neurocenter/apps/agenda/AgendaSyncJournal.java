@@ -105,6 +105,9 @@ final class AgendaSyncJournal {
                     ? defaultDeviceName() : deviceName.trim();
         }
         loadOperations();
+        // Reclaim previously acknowledged history even if no device is
+        // connected this time; the per-PC acknowledgements are persisted.
+        compactAcknowledgedHistory();
         saveMetadata();
     }
 
@@ -600,6 +603,10 @@ final class AgendaSyncJournal {
                 if (operation == null || !operation.isValid()) {
                     throw new IOException("Operación inválida en la línea " + (i + 1) + ".");
                 }
+                // A crash between saving the compact deletion index and
+                // rewriting the journal may leave a redundant old line. The
+                // durable deletion index remains authoritative on restart.
+                if (metadata.retiredEntryIds.contains(operation.entryId)) continue;
                 if (knownOperationIds.add(operation.operationId)) {
                     operations.add(operation);
                     mergeClock(operation.vectorClock);
