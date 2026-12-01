@@ -367,3 +367,8 @@ mobile.capability.error.001=Capacidad no reconocida:
 mobile.capability.error.002=Capacidad no declarada: 
 mobile.capability.error.003=Huella de firma Android no válida.
 mobile.capability.error.004=Nombre de paquete Android no válido.
+
+# Errores de importación de idiomas
+android.lang.error.tooLarge=El archivo de idioma supera 1 MiB.
+android.lang.error.badName=Selecciona un archivo de idioma llamado XX_YY.lang.
+android.lang.error.open=No se pudo abrir el documento seleccionado.
