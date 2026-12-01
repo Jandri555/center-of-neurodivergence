@@ -189,6 +189,19 @@ final class AgendaStore {
         return syncJournal.linkedPeers();
     }
 
+    /** Whether this peer was previously synchronized with this device. */
+    synchronized boolean knowsPeer(String deviceId) {
+        return syncJournal.knowsPeer(deviceId);
+    }
+
+    /**
+     * Causal live-state snapshot for first pairing. Contains at most one
+     * upsert per current entry, no historical changes or deleted entries.
+     */
+    synchronized List<AgendaOperation> exportLiveSnapshot() {
+        return syncJournal.exportLiveSnapshot();
+    }
+
     synchronized int pendingOperationsForPeer(String peerId) {
         return syncJournal.pendingOperationsForPeer(peerId);
     }
