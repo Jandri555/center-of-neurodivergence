@@ -78,7 +78,7 @@ final class AgendaSyncProtocol {
         SyncMessage request = controlMessage("SYNC_REQUEST", store);
         request.snapshotMode = plan.snapshotMode;
         if (plan.snapshotMode) {
-            request.snapshot = store.exportLiveSnapshot();
+            request.snapshot = encodeSnapshot(store.exportLiveSnapshot());
         } else {
             request.operations = store.exportOperationsAfter(plan.vectorClock);
         }
@@ -95,7 +95,7 @@ final class AgendaSyncProtocol {
             // Retire stale copies from a PC restored from an old backup
             // BEFORE its new baseline is persisted and acknowledged.
             store.retireEntries(response.rejectedIds);
-            merger.merge(response.snapshot);
+            merger.merge(decodeSnapshot(response.snapshot));
             // The snapshot includes all live state for response.vectorClock.
             // Mark deleted/superseded historical actions as covered too.
             store.acceptSnapshotClock(response.vectorClock);
@@ -150,9 +150,10 @@ final class AgendaSyncProtocol {
 
         List<String> rejected = List.of();
         if (freshPairing) {
-            rejected = store.rejectedSnapshotEntries(request.snapshot);
+            List<AgendaOperation> currentVersions = decodeSnapshot(request.snapshot);
+            rejected = store.rejectedSnapshotEntries(currentVersions);
             List<AgendaOperation> accepted = new ArrayList<>();
-            for (AgendaOperation version : request.snapshot) {
+            for (AgendaOperation version : currentVersions) {
                 if (version != null && !rejected.contains(version.entryId)) accepted.add(version);
             }
             merger.merge(accepted);
@@ -166,7 +167,7 @@ final class AgendaSyncProtocol {
         response.snapshotMode = freshPairing;
         response.rejectedIds = rejected;
         if (freshPairing) {
-            response.snapshot = store.exportLiveSnapshot();
+            response.snapshot = encodeSnapshot(store.exportLiveSnapshot());
         } else {
             response.operations = store.exportOperationsAfter(hello.vectorClock);
         }
@@ -184,6 +185,37 @@ final class AgendaSyncProtocol {
         SyncMessage complete = controlMessage("SYNC_COMPLETE", store);
         complete.vectorClock = responseClock;
         send(output, complete);
+    }
+
+    /**
+     * A first pairing transfers state records, not historical action
+     * messages. Provenance is kept so concurrent updates can still be
+     * resolved with the same causal rules after the snapshot is received.
+     */
+    private static List<SnapshotEntry> encodeSnapshot(List<AgendaOperation> versions) {
+        List<SnapshotEntry> snapshot = new ArrayList<>(versions.size());
+        for (AgendaOperation version : versions) snapshot.add(new SnapshotEntry(version));
+        return snapshot;
+    }
+
+    private static List<AgendaOperation> decodeSnapshot(List<SnapshotEntry> snapshot)
+            throws IOException {
+        List<AgendaOperation> versions = new ArrayList<>(snapshot.size());
+        for (SnapshotEntry entry : snapshot) {
+            if (entry == null || entry.deviceId == null || entry.entry == null
+                    || entry.entry.id == null || entry.vectorClock == null) {
+                throw new IOException("La instantánea inicial contiene una entrada incompleta.");
+            }
+            AgendaOperation version = new AgendaOperation(
+                    entry.deviceId + ":" + entry.counter, entry.deviceId,
+                    entry.counter, entry.lamport, AgendaOperation.UPSERT,
+                    entry.entry.id, entry.entry, entry.vectorClock);
+            if (!version.isValid()) {
+                throw new IOException("La instantánea inicial contiene un estado causal no válido.");
+            }
+            versions.add(version);
+        }
+        return versions;
     }
 
     private static List<String> knownPeerIds(AgendaStore store) {
@@ -354,6 +386,25 @@ final class AgendaSyncProtocol {
         return true;
     }
 
+    /** Wire-only live state; no action type, operation ID or tombstones. */
+    private static final class SnapshotEntry {
+        String deviceId;
+        long counter;
+        long lamport;
+        Map<String, Long> vectorClock;
+        AgendaEntry entry;
+
+        SnapshotEntry() {}
+
+        SnapshotEntry(AgendaOperation head) {
+            this.deviceId = head.deviceId;
+            this.counter = head.counter;
+            this.lamport = head.lamport;
+            this.vectorClock = new LinkedHashMap<>(head.vectorClock);
+            this.entry = head.entry.syncCopy();
+        }
+    }
+
     private static final class SyncMessage {
         String kind;
         int protocolVersion;
@@ -361,7 +412,7 @@ final class AgendaSyncProtocol {
         String deviceName;
         List<AgendaOperation> operations = new ArrayList<>();
         /** Current live versions only, not the historical operation journal. */
-        List<AgendaOperation> snapshot = new ArrayList<>();
+        List<SnapshotEntry> snapshot = new ArrayList<>();
         List<String> knownPeerIds = new ArrayList<>();
         // Deleted IDs are exchanged only when the joining PC actually has
         // a stale copy; the full tombstone index is never sent over the wire.
