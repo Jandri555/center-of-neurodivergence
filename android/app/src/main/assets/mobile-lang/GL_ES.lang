@@ -367,3 +367,8 @@ mobile.capability.error.001=Capacidade non recoñecida:
 mobile.capability.error.002=Capacidade non declarada: 
 mobile.capability.error.003=Pegada da sinatura de Android non válida.
 mobile.capability.error.004=Nome de paquete Android non válido.
+
+# Errores de importación de idiomas
+android.lang.error.tooLarge=O ficheiro de idioma supera 1 MiB.
+android.lang.error.badName=Selecciona un ficheiro de idioma chamado XX_YY.lang.
+android.lang.error.open=Non se puido abrir o documento seleccionado.
