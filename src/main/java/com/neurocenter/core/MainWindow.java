@@ -1729,8 +1729,37 @@ public final class MainWindow extends JFrame {
     private final class Ctx implements AppContext {
         private final NeuroApp app;
         private PropertiesStore store;
+        private AppTranslations appTranslations;
 
         Ctx(NeuroApp app) { this.app = app; }
+
+        @Override public java.util.Locale uiLocale() {
+            return Lang.displayLocale();
+        }
+
+        @Override public String languageCode() {
+            return Lang.activeLanguageCode();
+        }
+
+        @Override public String translate(String key) {
+            if (key == null) return "";
+            if (!externalAppIds.contains(app.id())) {
+                // Built-in apps already use the central language files.
+                return Lang.t(key);
+            }
+            return AccessController.doPrivileged((PrivilegedAction<String>) () ->
+                    translations().text(key));
+        }
+
+        private synchronized AppTranslations translations() {
+            if (appTranslations == null) {
+                String filename = externalJarByAppId.get(app.id());
+                Path archive = filename == null ? null : AppPaths.appsDir().resolve(filename);
+                Path overrides = dataDir().resolve("lang");
+                appTranslations = AppTranslations.load(archive, overrides, Lang.activeLanguageCode());
+            }
+            return appTranslations;
+        }
 
         @Override public boolean requestPermission(String id) {
             if (!externalAppIds.contains(app.id())) return true;
