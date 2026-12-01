@@ -45,7 +45,8 @@ public final class AndroidLang {
     }
 
     private record Catalog(String language, Properties strings, Map<String, String> spanishLookup,
-                           List<Map.Entry<String, String>> prefixes) {}
+                           List<Map.Entry<String, String>> prefixes,
+                           String missingAppPrefix, String missingAppSuffix) {}
 
     public static void reload() { cached = null; }
 
@@ -82,6 +83,15 @@ public final class AndroidLang {
         Catalog cat = catalog(context);
         String key = cat.spanishLookup.get(originalSpanish);
         if (key != null) return cat.strings.getProperty(key, originalSpanish);
+        // Errors with an application name between two translated fragments.
+        if (cat.missingAppPrefix != null && cat.missingAppSuffix != null
+                && originalSpanish.startsWith(cat.missingAppPrefix)
+                && originalSpanish.endsWith(cat.missingAppSuffix)) {
+            String name = originalSpanish.substring(cat.missingAppPrefix.length(),
+                    originalSpanish.length() - cat.missingAppSuffix.length());
+            return cat.strings.getProperty("mobile.external.error.missingAppPrefix", cat.missingAppPrefix)
+                    + name + cat.strings.getProperty("mobile.external.error.missingAppSuffix", cat.missingAppSuffix);
+        }
         for (Map.Entry<String, String> prefix : cat.prefixes) {
             if (originalSpanish.startsWith(prefix.getKey())) {
                 String translated = cat.strings.getProperty(prefix.getValue(), prefix.getKey());
@@ -136,7 +146,9 @@ public final class AndroidLang {
             }
         }
         prefixes.sort(Comparator.comparingInt((Map.Entry<String, String> e) -> e.getKey().length()).reversed());
-        return new Catalog(selected, texts, Map.copyOf(lookup), List.copyOf(prefixes));
+        return new Catalog(selected, texts, Map.copyOf(lookup), List.copyOf(prefixes),
+                spanish.getProperty("mobile.external.error.missingAppPrefix"),
+                spanish.getProperty("mobile.external.error.missingAppSuffix"));
     }
 
     private static String normalizedCode(String code) {
