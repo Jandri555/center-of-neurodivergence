@@ -61,7 +61,7 @@ final class UsbAoaClient {
 
     static void synchronize(AgendaStore store, BooleanSupplier keepAlive, Runnable onConnected, Runnable onRemoteChange) throws IOException {
         if (store == null || !store.isSyncEnabled()) {
-            throw new IOException("Activa primero el historial de sincronización de la agenda.");
+            throw new IOException(Lang.t("usb.002"));
         }
 
         Context context = new Context();
