@@ -45,7 +45,11 @@ public final class AndroidPermissionRequestActivity extends Activity {
                     getPackageManager().getApplicationInfo(caller, 0));
         } catch (Exception ex) { label = caller; }
         String name = label.toString();
-        String[] options = {"Permitir", "Denegar", "Permitir siempre", "Denegar siempre"};
+        String[] options = {
+                AndroidLang.tr(this, "Permitir"),
+                AndroidLang.tr(this, "Denegar"),
+                AndroidLang.tr(this, "Permitir siempre"),
+                AndroidLang.tr(this, "Denegar siempre")};
         new AlertDialog.Builder(this)
                 .setTitle(AndroidLang.tr(AndroidPermissionRequestActivity.this, "Permiso solicitado por ") + name)
                 .setMessage(AndroidLang.tr(AndroidPermissionRequestActivity.this, "La aplicación «") + name + AndroidLang.tr(AndroidPermissionRequestActivity.this, "» solicita:\n\n") + permission
