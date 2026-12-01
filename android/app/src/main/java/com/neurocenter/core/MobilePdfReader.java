@@ -336,7 +336,11 @@ public final class MobilePdfReader {
                 try {
                     PDFBoxResourceLoader.init(activity.getApplicationContext());
                     texts = PDDocument.load(tmp.toFile());
-                } catch (Exception textFailure) {
+                } catch (Exception | LinkageError | OutOfMemoryError textFailure) {
+                    // Optional PDFBox initialization must never take down the host.
+                    // Even if font resources are unavailable, Original mode still works.
+                    android.util.Log.w("NeuroCenter-PDF",
+                            "Optional PDF text extraction unavailable", textFailure);
                     texts = null;
                 }
                 if (disposed || token != generation) return;
@@ -355,7 +359,8 @@ public final class MobilePdfReader {
                     updateControls();
                     drawPage();
                 });
-            } catch (Exception failure) {
+            } catch (Exception | LinkageError | OutOfMemoryError failure) {
+                android.util.Log.e("NeuroCenter-PDF", "Could not open PDF", failure);
                 activity.runOnUiThread(() -> {
                     if (!disposed && token == generation) {
                         updateControls();
@@ -438,7 +443,8 @@ public final class MobilePdfReader {
                         updateControls();
                     });
                 }
-            } catch (Exception | OutOfMemoryError failure) {
+            } catch (Exception | LinkageError | OutOfMemoryError failure) {
+                android.util.Log.e("NeuroCenter-PDF", "Could not render PDF page", failure);
                 activity.runOnUiThread(() -> {
                     if (valid(token, ticket)) error(
                             failure.getMessage() == null ? t("android.pdf.error.render")
@@ -464,8 +470,9 @@ public final class MobilePdfReader {
         int screenDp = (int) (activity.getResources().getDisplayMetrics().widthPixels
                 / activity.getResources().getDisplayMetrics().density);
         int columnDp = Math.min(screenDp - 20, widthDp);
-        textView.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // ScrollView extends FrameLayout: a generic ViewGroup.LayoutParams is NOT
+        // accepted by FrameLayout.onMeasure and crashes on the first Bionic page.
+        // Preserve the FrameLayout.LayoutParams created by textScroll.addView().
         int side = Math.max(dp(18), (activity.getResources().getDisplayMetrics().widthPixels
                 - dp(columnDp)) / 2);
         textView.setPadding(side, dp(22), side, dp(48));
@@ -604,7 +611,12 @@ public final class MobilePdfReader {
             try { textDocument.close(); } catch (IOException ignored) { }
             textDocument = null;
         }
-        if (renderer != null) { renderer.close(); renderer = null; }
+        if (renderer != null) {
+            try { renderer.close(); }
+            catch (RuntimeException closeFailure) {
+                android.util.Log.w("NeuroCenter-PDF", "Closing PDF renderer", closeFailure);
+            } finally { renderer = null; }
+        }
         if (descriptor != null) {
             try { descriptor.close(); } catch (IOException ignored) { }
             descriptor = null;
