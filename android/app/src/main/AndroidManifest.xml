@@ -54,13 +54,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Apertura desde gestores de archivos. Se comprueba el nombre del
-                 archivo y se pide confirmación al usuario antes de instalarlo. -->
+            <!-- Apertura de paquetes .ncapp y temas .tme desde gestores de archivos.
+                 El selector se basa en la extensión real del documento, nunca solo en MIME. -->
             <intent-filter android:label="Abrir con NeuroCenter">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" android:mimeType="application/x-neurocenter-app" />
+                <data android:scheme="content" android:mimeType="application/x-neurocenter-theme" />
+                <data android:scheme="content" android:mimeType="application/zip" />
+                <data android:scheme="content" android:mimeType="application/x-zip-compressed" />
                 <data android:scheme="content" android:mimeType="application/java-archive" />
                 <data android:scheme="content" android:mimeType="application/octet-stream" />
             </intent-filter>
@@ -69,6 +72,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/x-neurocenter-app" />
                 <data android:mimeType="application/java-archive" />
+                <data android:mimeType="application/x-neurocenter-theme" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_ACCESSORY_ATTACHED" />
