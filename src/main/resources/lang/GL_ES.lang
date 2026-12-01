@@ -586,3 +586,6 @@ shortcut.error.004=PowerShell non puido actualizar os accesos directos. {0}
 shortcut.error.005=Windows non devolveu o número de accesos directos actualizados.
 windows.icon.error.001=A icona personalizada non é unha imaxe válida.
 windows.icon.error.002=Non se puido codificar a icona para Windows.
+
+platform.appDescription=a aplicación «{0}»
+platform.themeDescription=o tema «{0}»
