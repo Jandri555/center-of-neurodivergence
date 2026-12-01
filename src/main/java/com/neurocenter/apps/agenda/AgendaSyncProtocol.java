@@ -93,7 +93,9 @@ final class AgendaSyncProtocol {
         if (response.snapshotMode) {
             // Both devices keep their local live entries. Initial pairing
             // combines the two snapshots without consulting old deletions.
-            merger.merge(decodeSnapshot(response.snapshot));
+            List<AgendaOperation> initial = decodeSnapshot(response.snapshot);
+            merger.merge(initial);
+            store.preserveMissingInitialEntries(initial);
             // The snapshot includes all live state for response.vectorClock.
             // Mark deleted/superseded historical actions as covered too.
             store.acceptSnapshotClock(response.vectorClock);
@@ -147,7 +149,9 @@ final class AgendaSyncProtocol {
         }
 
         if (freshPairing) {
-            merger.merge(decodeSnapshot(request.snapshot));
+            List<AgendaOperation> initial = decodeSnapshot(request.snapshot);
+            merger.merge(initial);
+            store.preserveMissingInitialEntries(initial);
             store.acceptSnapshotClock(request.vectorClock);
         } else {
             merger.merge(request.operations);

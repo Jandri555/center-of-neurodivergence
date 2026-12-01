@@ -212,6 +212,35 @@ final class AgendaStore {
         syncJournal.acceptSnapshotClock(clock);
     }
 
+    /**
+     * A device deliberately paired afresh may supply a live task whose
+     * historical causal counter has already been compacted locally.
+     * Merge the ordinary snapshot first; for any still-missing task,
+     * create a fresh LOCAL upsert so it can propagate to other PCs.
+     * This is not a tombstone migration or an ID index.
+     */
+    synchronized void preserveMissingInitialEntries(List<AgendaOperation> snapshot) {
+        if (snapshot == null || snapshot.isEmpty()) return;
+        java.util.Set<String> existing = new java.util.HashSet<>();
+        for (AgendaEntry entry : entries) {
+            if (entry.id != null) existing.add(entry.id);
+        }
+        boolean imported = false;
+        for (AgendaOperation version : snapshot) {
+            if (version == null || !version.isValid()
+                    || !AgendaOperation.UPSERT.equals(version.type)
+                    || version.entry == null || version.entry.id == null
+                    || !existing.add(version.entry.id)) continue;
+            syncJournal.recordUpsert(version.entry.syncCopy());
+            imported = true;
+        }
+        if (!imported) return;
+        entries.clear();
+        entries.addAll(syncJournal.materialize());
+        writeSnapshot();
+        rememberSavedState();
+    }
+
     synchronized int pendingOperationsForPeer(String peerId) {
         return syncJournal.pendingOperationsForPeer(peerId);
     }
