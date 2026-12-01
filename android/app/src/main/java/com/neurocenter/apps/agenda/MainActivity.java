@@ -607,7 +607,7 @@ public final class MainActivity extends Activity {
             String[] labels = new String[installed.size()];
             for (int i = 0; i < installed.size(); i++) {
                 NcappManager.InstalledApp app = installed.get(i);
-                labels[i] = app.name() + "  ·  " + app.version();
+                labels[i] = app.name() + "  ·  " + AndroidLang.tr(MainActivity.this, app.version());
             }
             dialog.setItems(labels, (d, which) -> {
                 NcappManager.InstalledApp app = installed.get(which);
@@ -869,9 +869,9 @@ public final class MainActivity extends Activity {
                 boolean update = old != null;
                 StringBuilder message = new StringBuilder("Aplicación: " + candidate.name()
                         + "\nID: " + candidate.id()
-                        + "\nVersión nueva: " + candidate.version());
+                        + "\nVersión nueva: " + AndroidLang.tr(MainActivity.this, candidate.version()));
                 if (update) {
-                    message.append("\nVersión instalada: ").append(old.version());
+                    message.append("\nVersión instalada: ").append(AndroidLang.tr(MainActivity.this, old.version()));
                     java.util.Set<String> newPerms =
                             new java.util.HashSet<>(candidate.declaredPermissions());
                     newPerms.removeAll(old.declaredPermissions());
@@ -893,7 +893,7 @@ public final class MainActivity extends Activity {
                                 try {
                                     NcappManager.InstalledApp installed = NcappManager.activate(this, staged);
                                     outcome = (update ? "Actualizada " : "Instalada ")
-                                            + installed.name() + " (" + installed.version() + ").";
+                                            + installed.name() + " (" + AndroidLang.tr(MainActivity.this, installed.version()) + ").";
                                     if (update) {
                                         try {
                                             // Old SHA-256 grants must not carry over.
