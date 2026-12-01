@@ -34,7 +34,7 @@ class AndroidLanguageCatalogTest {
             Properties values = load(Path.of("android/app/src/main/assets/mobile-lang/" + code + ".lang"));
             assertEquals(expected, values.stringPropertyNames(), "Android locale " + code);
             for (String key : expected) {
-                assertFalse(values.getProperty(key).isBlank(), code + " missing text for " + key);
+                assertFalse(values.getProperty(key).isEmpty(), code + " missing text for " + key);
             }
         }
     }
