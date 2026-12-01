@@ -121,17 +121,14 @@ class LangTest {
                     "Every bundled language must define exactly the same keys.");
         }
 
-        Pattern reference = Pattern.compile("Lang\\.t\\(\"([\\w.]+)\"\\)");
-        List<Path> uiClasses = List.of(
-                Path.of("src/main/java/com/neurocenter/Main.java"),
-                Path.of("src/main/java/com/neurocenter/core/MainWindow.java"),
-                Path.of("src/main/java/com/neurocenter/core/DesktopPermissionPrompts.java"),
-                Path.of("src/main/java/com/neurocenter/core/ThemeManager.java"),
-                Path.of("src/main/java/com/neurocenter/core/WindowsStartupManager.java"),
-                Path.of("src/main/java/com/neurocenter/apps/agenda/AgendaPanel.java"),
-                Path.of("src/main/java/com/neurocenter/apps/agenda/AgendaApp.java"),
-                Path.of("src/main/java/com/neurocenter/apps/pdfreader/PdfReaderPanel.java"),
-                Path.of("src/main/java/com/neurocenter/apps/pdfreader/PdfReaderApp.java"));
+        // Scan every production Java source, including validators and services,
+        // so adding a new localized error cannot silently reference a missing key.
+        Pattern reference = Pattern.compile("(?<![A-Za-z])Lang\\\\.(?:t|format)\\\\(\\\"([\\\\w.]+)\\\"");
+        List<Path> uiClasses;
+        try (var sources = Files.walk(Path.of("src/main/java"))) {
+            uiClasses = sources.filter(Files::isRegularFile)
+                    .filter(path -> path.toString().endsWith(".java")).toList();
+        }
         int translated = 0;
         for (Path classFile : uiClasses) {
             Matcher matcher = reference.matcher(Files.readString(classFile, StandardCharsets.UTF_8));
