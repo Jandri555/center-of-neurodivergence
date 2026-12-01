@@ -19,15 +19,45 @@ public final class NeuroCenterLocale {
         if (hostContext == null) return Locale.getDefault(Locale.Category.DISPLAY);
         String configured = hostContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
                 .getString(LANGUAGE, "SYSTEM");
+        Locale requested = null;
         if (configured != null) {
             String code = configured.trim().toUpperCase(Locale.ROOT);
             if (!"SYSTEM".equals(code) && code.matches("[A-Z]{2,3}(_[A-Z]{2})?")) {
-                return Locale.forLanguageTag(code.replace('_', '-'));
+                requested = Locale.forLanguageTag(code.replace('_', '-'));
             }
         }
-        android.os.LocaleList locales = hostContext.getResources().getConfiguration().getLocales();
-        return locales != null && !locales.isEmpty() ? locales.get(0)
-                : Locale.getDefault(Locale.Category.DISPLAY);
+        if (requested == null) {
+            android.os.LocaleList locales = hostContext.getResources().getConfiguration().getLocales();
+            requested = locales != null && !locales.isEmpty() ? locales.get(0)
+                    : Locale.getDefault(Locale.Category.DISPLAY);
+        }
+        String base = switch (requested.getLanguage().toLowerCase(Locale.ROOT)) {
+            case "es" -> "ES_ES";
+            case "en" -> "EN_US";
+            case "gl" -> "GL_ES";
+            case "eo" -> "EO_EO";
+            default -> requested.getLanguage().toUpperCase(Locale.ROOT)
+                    + (requested.getCountry().isEmpty() ? "" : "_"
+                    + requested.getCountry().toUpperCase(Locale.ROOT));
+        };
+        String exact = requested.getLanguage().toUpperCase(Locale.ROOT)
+                + (requested.getCountry().isEmpty() ? "" : "_"
+                + requested.getCountry().toUpperCase(Locale.ROOT));
+        if (hasLanguage(hostContext, base) || hasLanguage(hostContext, exact)) return requested;
+        // An unsupported system language must not silently fall back to Spanish.
+        return Locale.forLanguageTag("eo");
+    }
+
+    private static boolean hasLanguage(Context context, String code) {
+        if (code == null || !code.matches("[A-Z]{2,3}(_[A-Z]{2})?")) return false;
+        java.io.File external = new java.io.File(
+                new java.io.File(context.getFilesDir(), "lang"), code + ".lang");
+        if (external.isFile()) return true;
+        try (java.io.InputStream input = context.getAssets().open("lang/" + code + ".lang")) {
+            return input.read() != -1;
+        } catch (java.io.IOException ignored) {
+            return false;
+        }
     }
 
     public static String code(Context hostContext) {
