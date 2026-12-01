@@ -296,4 +296,7 @@ mobile.d016=Executando «
 mobile.d017=JSON demasiado grande.
 mobile.d018=Demasiadas solicitudes consecutivas ao anfitrión.
 mobile.d019=\nPaquete: 
-mobile.d020=\nFase: 
+mobile.d020=\nFase:
+
+mobile.accessibility.pinAgenda=Engadir Agenda á pantalla de inicio de Android
+mobile.accessibility.pinApp=Engadir {0} á pantalla de inicio de Android
