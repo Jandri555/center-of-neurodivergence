@@ -381,9 +381,11 @@ public final class MainActivity extends Activity {
      */
     private void showLanguageSettings() {
         List<AndroidLang.LanguageOption> options = AndroidLang.availableLanguages(this);
-        Spinner selector = new Spinner(this);
+        android.view.ContextThemeWrapper dialogContext = new android.view.ContextThemeWrapper(
+                this, AndroidThemeManager.dialogTheme(this));
+        Spinner selector = new Spinner(dialogContext);
         ArrayAdapter<AndroidLang.LanguageOption> adapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_dropdown_item, options);
+                dialogContext, android.R.layout.simple_spinner_dropdown_item, options);
         selector.setAdapter(adapter);
         String chosen = getSharedPreferences(NeuroCenterLocale.PREFERENCES, MODE_PRIVATE)
                 .getString(NeuroCenterLocale.LANGUAGE, "SYSTEM");
