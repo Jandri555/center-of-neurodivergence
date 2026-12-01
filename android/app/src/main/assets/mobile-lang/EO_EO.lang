@@ -443,3 +443,5 @@ android.pdf.error.extract=Ne eblas eltiri tekston el ĉi tiu PDF. Uzu Originalan
 android.pdf.error.open=Ne eblis malfermi la dokumenton.
 android.pdf.error.render=Ne eblis montri ĉi tiun paĝon.
 android.pdf.error.noText=Ĉi tiu paĝo ne enhavas eltirablan tekston. Provu Originalan reĝimon (eble ĝi estas skanaĵo).
+android.pdf.zoomIn=Pligrandigi
+android.pdf.zoomOut=Malpligrandigi
