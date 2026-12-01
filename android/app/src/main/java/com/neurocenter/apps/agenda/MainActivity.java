@@ -31,10 +31,14 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
 import android.widget.PopupWindow;
 import android.graphics.drawable.ColorDrawable;
 import com.neurocenter.core.MobileDashboard;
+import com.neurocenter.core.AndroidLang;
+import com.neurocenter.api.NeuroCenterLocale;
 import com.neurocenter.core.MobileAppShortcuts;
 import com.neurocenter.core.AndroidExternalApps;
 
@@ -94,6 +98,7 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_DISCOVERABLE = 7103;
     private static final int REQUEST_NOTIFICATION_PERMISSION = 7105;
     private static final int REQUEST_NCAPP = 7310;
+    private static final int REQUEST_LANGUAGE_FILE = 7311;
     private static final int DISCOVERABLE_SECONDS = 300;
     private static final String ACTION_USB_PERMISSION =
             "com.neurocenter.action.USB_ACCESSORY_PERMISSION";
@@ -237,12 +242,68 @@ public final class MainActivity extends Activity {
         openAppsButton = button("Abiertas ▾");
         openAppsButton.setOnClickListener(this::showOpenAppsMenu);
         toolbar.addView(openAppsButton, new LinearLayout.LayoutParams(dp(118), dp(42)));
+        Button settings = button("⚙");
+        settings.setContentDescription(AndroidLang.t(this, "android.lang.settings"));
+        settings.setOnClickListener(v -> showLanguageSettings());
+        toolbar.addView(settings, new LinearLayout.LayoutParams(dp(52), dp(42)));
         shell.addView(toolbar);
         hostContent = new FrameLayout(this);
         shell.addView(hostContent, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(shell);
         showHome();
+    }
+
+    /**
+     * The choice is GLOBAL, stored in the same preference the mobile app
+     * contexts and isolated .ncapp language capability already consult.
+     */
+    private void showLanguageSettings() {
+        List<AndroidLang.LanguageOption> options = AndroidLang.availableLanguages(this);
+        Spinner selector = new Spinner(this);
+        ArrayAdapter<AndroidLang.LanguageOption> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, options);
+        selector.setAdapter(adapter);
+        String chosen = getSharedPreferences(NeuroCenterLocale.PREFERENCES, MODE_PRIVATE)
+                .getString(NeuroCenterLocale.LANGUAGE, "SYSTEM");
+        int selected = 0;
+        for (int i = 0; i < options.size(); i++) {
+            if (options.get(i).code().equalsIgnoreCase(chosen)) { selected = i; break; }
+        }
+        selector.setSelection(selected);
+
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(8), dp(20), dp(4));
+        form.addView(text(AndroidLang.t(this, "android.lang.description"), 14, false));
+        form.addView(selector);
+
+        new AlertDialog.Builder(this)
+                .setTitle(AndroidLang.t(this, "android.lang.settings"))
+                .setView(form)
+                .setNeutralButton(AndroidLang.t(this, "android.lang.import"),
+                        (dialog, index) -> selectLanguageFile())
+                .setNegativeButton(AndroidLang.tr(this, "Cancelar"), null)
+                .setPositiveButton(AndroidLang.tr(this, "Guardar"), (dialog, index) -> {
+                    AndroidLang.LanguageOption value =
+                            (AndroidLang.LanguageOption) selector.getSelectedItem();
+                    if (value == null || value.code().equalsIgnoreCase(chosen)) return;
+                    getSharedPreferences(NeuroCenterLocale.PREFERENCES, MODE_PRIVATE)
+                            .edit().putString(NeuroCenterLocale.LANGUAGE, value.code()).commit();
+                    AndroidLang.reload();
+                    // Recreate host screens and open .ncapp sessions with
+                    // the newly selected locale; no Android process restart.
+                    recreate();
+                })
+                .show();
+    }
+
+    private void selectLanguageFile() {
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("*/*");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(picker, REQUEST_LANGUAGE_FILE);
     }
 
     private void showHome() {
@@ -1536,6 +1597,21 @@ public final class MainActivity extends Activity {
         if (requestCode == REQUEST_NCAPP && resultCode == RESULT_OK
                 && data != null && data.getData() != null) {
             installNcapp(data.getData());
+            return;
+        }
+        if (requestCode == REQUEST_LANGUAGE_FILE && resultCode == RESULT_OK
+                && data != null && data.getData() != null) {
+            try {
+                String imported = AndroidLang.importLanguage(this, data.getData());
+                Toast.makeText(this, AndroidLang.format(this, "android.lang.imported", imported),
+                        Toast.LENGTH_LONG).show();
+                showLanguageSettings();
+            } catch (IOException error) {
+                new AlertDialog.Builder(this)
+                        .setTitle(AndroidLang.t(this, "android.lang.importError"))
+                        .setMessage(error.getMessage())
+                        .setPositiveButton(AndroidLang.tr(this, "Aceptar"), null).show();
+            }
         }
     }
 
@@ -1643,21 +1719,21 @@ public final class MainActivity extends Activity {
         EditText field = new EditText(this);
         field.setSingleLine(inputType != (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE));
         field.setInputType(inputType);
-        field.setHint(hint);
+        field.setHint(AndroidLang.tr(this, hint));
         field.setText(value == null ? "" : value);
         return field;
     }
 
     private Button button(String label) {
         Button button = new Button(this);
-        button.setText(label);
+        button.setText(AndroidLang.tr(this, label));
         button.setAllCaps(false);
         return button;
     }
 
     private TextView text(String value, int size, boolean bold) {
         TextView view = new TextView(this);
-        view.setText(value);
+        view.setText(AndroidLang.tr(this, value));
         view.setTextSize(size);
         if (bold) view.setTypeface(null, android.graphics.Typeface.BOLD);
         return view;
