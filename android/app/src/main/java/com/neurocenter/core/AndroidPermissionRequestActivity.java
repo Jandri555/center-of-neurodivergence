@@ -51,8 +51,8 @@ public final class AndroidPermissionRequestActivity extends Activity {
                 AndroidLang.tr(this, "Permitir siempre"),
                 AndroidLang.tr(this, "Denegar siempre")};
         new AlertDialog.Builder(this)
-                .setTitle(AndroidLang.tr(AndroidPermissionRequestActivity.this, "Permiso solicitado por ") + name)
-                .setMessage(AndroidLang.tr(AndroidPermissionRequestActivity.this, "La aplicación «") + name + AndroidLang.tr(AndroidPermissionRequestActivity.this, "» solicita:\n\n") + permission
+                .setTitle(AndroidLang.t(AndroidPermissionRequestActivity.this, "mobile.a106") + name)
+                .setMessage(AndroidLang.t(AndroidPermissionRequestActivity.this, "mobile.c036") + name + AndroidLang.t(AndroidPermissionRequestActivity.this, "mobile.c037") + permission
                         + AndroidLang.tr(AndroidPermissionRequestActivity.this, "\n\nEl acceso está limitado a la capacidad declarada en su AndroidManifest.xml."))
                 .setItems(options, (dialog, selected) -> {
                     try (NeuroCenterCapabilityStore store = new NeuroCenterCapabilityStore(this)) {
