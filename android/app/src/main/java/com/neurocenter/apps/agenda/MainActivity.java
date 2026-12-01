@@ -36,7 +36,10 @@ import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
 import android.widget.PopupWindow;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.Bitmap;
+import android.widget.ImageView;
 import com.neurocenter.core.MobileDashboard;
+import com.neurocenter.core.AndroidThemeManager;
 import com.neurocenter.core.AndroidLang;
 import com.neurocenter.api.NeuroCenterLocale;
 import com.neurocenter.core.MobileAppShortcuts;
@@ -99,6 +102,7 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_NOTIFICATION_PERMISSION = 7105;
     private static final int REQUEST_NCAPP = 7310;
     private static final int REQUEST_LANGUAGE_FILE = 7311;
+    private static final int REQUEST_THEME_FILE = 7312;
     private static final int DISCOVERABLE_SECONDS = 300;
     private static final String ACTION_USB_PERMISSION =
             "com.neurocenter.action.USB_ACCESSORY_PERMISSION";
@@ -210,9 +214,15 @@ public final class MainActivity extends Activity {
     }
 
     private void buildHostScreen() {
+        AndroidThemeManager.Palette colors = AndroidThemeManager.palette(this);
+        boolean light = "light".equals(AndroidThemeManager.current(this).base());
+        getWindow().setStatusBarColor(colors.toolbar());
+        getWindow().setNavigationBarColor(colors.background());
+        getWindow().getDecorView().setSystemUiVisibility(light
+                ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setBackgroundColor(0xFF0C1424);
+        shell.setBackgroundColor(colors.background());
         // Android 15+ draws apps behind system bars by default. Keep the header
         // below the status icons and controls above the gesture navigation bar.
         if (Build.VERSION.SDK_INT >= 35) {
@@ -228,10 +238,18 @@ public final class MainActivity extends Activity {
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setPadding(dp(14), dp(10), dp(14), dp(10));
-        toolbar.setBackgroundColor(0xFF111E31);
+        toolbar.setBackgroundColor(colors.toolbar());
 
         TextView brand = text("N  NEUROCENTER", 16, true);
-        brand.setTextColor(0xFFF4FAFF);
+        brand.setTextColor(colors.toolbarText());
+        Bitmap centerIcon = AndroidThemeManager.centerIcon(this, dp(40));
+        if (centerIcon != null) {
+            ImageView image = new ImageView(this);
+            image.setImageBitmap(centerIcon);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            toolbar.addView(image, new LinearLayout.LayoutParams(dp(38), dp(38)));
+            brand.setText(" NEUROCENTER");
+        }
         brand.setOnClickListener(v -> showHome());
         toolbar.addView(brand, new LinearLayout.LayoutParams(0, dp(50), 1f));
         brand.setGravity(Gravity.CENTER_VERTICAL);
@@ -243,11 +261,12 @@ public final class MainActivity extends Activity {
         openAppsButton.setOnClickListener(this::showOpenAppsMenu);
         toolbar.addView(openAppsButton, new LinearLayout.LayoutParams(dp(118), dp(42)));
         Button settings = button("⚙");
-        settings.setContentDescription(AndroidLang.t(this, "android.lang.settings"));
-        settings.setOnClickListener(v -> showLanguageSettings());
+        settings.setContentDescription(AndroidLang.t(this, "android.settings.title"));
+        settings.setOnClickListener(v -> showSettings());
         toolbar.addView(settings, new LinearLayout.LayoutParams(dp(52), dp(42)));
         shell.addView(toolbar);
         hostContent = new FrameLayout(this);
+        hostContent.setBackgroundColor(colors.background());
         shell.addView(hostContent, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(shell);
@@ -335,7 +354,6 @@ public final class MainActivity extends Activity {
                     @Override public void install() { selectExternalAppPackage(); }
                     @Override public void manage() { showExternalApps(); }
                     @Override public void permissions() { showExternalAppPermissions(); }
-                    @Override public void diagnostics() { probeJava21Runtime(); }
                 });
         hostContent.removeAllViews();
         hostContent.addView(home);
@@ -397,7 +415,7 @@ public final class MainActivity extends Activity {
         LinearLayout menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
         menu.setPadding(dp(10), dp(10), dp(10), dp(10));
-        menu.setBackground(MobileDashboard.shape(0xFF22304A, dp(14)));
+        menu.setBackground(MobileDashboard.shape(AndroidThemeManager.palette(this).surface(), dp(14)));
         PopupWindow popup = new PopupWindow(menu, dp(270),
                 ViewGroup.LayoutParams.WRAP_CONTENT, true);
         popup.setBackgroundDrawable(new ColorDrawable(android.graphics.Color.TRANSPARENT));
@@ -440,7 +458,7 @@ public final class MainActivity extends Activity {
         }
         if (!agendaOpened && openIds.isEmpty()) {
             TextView empty = text(AndroidLang.t(MainActivity.this, "mobile.a004"), 13, false);
-            empty.setTextColor(0xFFACBED1);
+            empty.setTextColor(AndroidThemeManager.palette(this).secondaryText());
             empty.setPadding(dp(8), dp(16), dp(8), dp(8));
             menu.addView(empty);
         }
@@ -472,17 +490,18 @@ public final class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(14), dp(16), dp(12));
-        root.setBackgroundColor(0xFFF7F9FD);
+        root.setBackground(AndroidThemeManager.wallpaper(this));
 
         TextView heading = new TextView(this);
         heading.setText(AndroidLang.t(MainActivity.this, "mobile.a005"));
-        heading.setTextColor(0xFF12243A);
+        heading.setTextColor(AndroidThemeManager.palette(this).foreground());
         heading.setTextSize(26);
         heading.setTypeface(null, android.graphics.Typeface.BOLD);
         root.addView(heading);
 
         pageTitle = new TextView(this);
         pageTitle.setTextSize(14);
+        pageTitle.setTextColor(AndroidThemeManager.palette(this).foreground());
         pageTitle.setPadding(0, dp(2), 0, dp(12));
         root.addView(pageTitle);
 
@@ -1038,7 +1057,7 @@ public final class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(12), dp(10), dp(12), dp(10));
-        card.setBackgroundColor(0xFFF0F1F4);
+        card.setBackground(MobileDashboard.shape(AndroidThemeManager.palette(this).surface(), dp(12)));
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         cardParams.bottomMargin = dp(8);
@@ -1730,6 +1749,9 @@ public final class MainActivity extends Activity {
         field.setInputType(inputType);
         field.setHint(AndroidLang.tr(this, hint));
         field.setText(value == null ? "" : value);
+        AndroidThemeManager.Palette colors = AndroidThemeManager.palette(this);
+        field.setTextColor(colors.foreground());
+        field.setHintTextColor(colors.secondaryText());
         return field;
     }
 
@@ -1737,6 +1759,9 @@ public final class MainActivity extends Activity {
         Button button = new Button(this);
         button.setText(AndroidLang.tr(this, label));
         button.setAllCaps(false);
+        AndroidThemeManager.Palette colors = AndroidThemeManager.palette(this);
+        button.setTextColor(colors.secondaryButtonText());
+        button.setBackground(MobileDashboard.shape(colors.secondaryButton(), dp(9)));
         return button;
     }
 
@@ -1745,6 +1770,7 @@ public final class MainActivity extends Activity {
         view.setText(AndroidLang.tr(this, value));
         view.setTextSize(size);
         if (bold) view.setTypeface(null, android.graphics.Typeface.BOLD);
+        view.setTextColor(AndroidThemeManager.palette(this).foreground());
         return view;
     }
 
