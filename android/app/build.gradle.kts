@@ -27,8 +27,8 @@ android {
         targetSdk = 36
         // El JRE de OpenJDK 21 incluido actualmente es para ARM64.
         ndk.abiFilters += "arm64-v8a"
-        versionCode = 39
-        versionName = "1.7.9"
+        versionCode = 40
+        versionName = "1.8.0"
     }
 
     buildFeatures {
@@ -203,4 +203,6 @@ tasks.withType<JavaCompile>().configureEach {
 dependencies {
     implementation(project(":neurocenter-api"))
     implementation("com.google.code.gson:gson:2.11.0")
+    // Android-native fork: text extraction and exact glyph positions for Bionic PDF (API 29+).
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 }
