@@ -2,25 +2,22 @@ package com.neurocenter.core;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.List;
 
-/** Responsive dark home screen. Agenda and external apps share the same launcher. */
+/** Theme-aware home screen shared by Agenda and external apps. */
 public final class MobileDashboard {
-    private static final int BACK = 0xFF0C1424;
-    private static final int SURFACE = 0xFF18243A;
-    private static final int TEXT = 0xFFF1F6FD;
-    private static final int SUBTLE = 0xFF9CB1C8;
-    private static final int ACCENT = 0xFF6BD5E4;
     private MobileDashboard() {}
 
     public interface Actions {
@@ -31,14 +28,18 @@ public final class MobileDashboard {
         void install();
         void manage();
         void permissions();
-        void diagnostics();
     }
 
     public static View create(Activity activity, List<NcappManager.InstalledApp> apps,
                               List<AndroidExternalApps.InstalledApp> nativeApps, Actions actions) {
+        AndroidThemeManager.Palette palette = AndroidThemeManager.palette(activity);
+        int BACK = palette.background();
+        int TEXT = palette.foreground();
+        int SUBTLE = palette.secondaryText();
+        int ACCENT = palette.accent();
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
-        scroll.setBackgroundColor(BACK);
+        scroll.setBackground(AndroidThemeManager.wallpaper(activity));
         LinearLayout page = column(activity);
         page.setPadding(dp(activity, 20), dp(activity, 24), dp(activity, 20), dp(activity, 30));
         scroll.addView(page);
@@ -56,7 +57,8 @@ public final class MobileDashboard {
         LinearLayout hero = column(activity);
         hero.setPadding(dp(activity, 18), dp(activity, 17), dp(activity, 18), dp(activity, 17));
         GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF173D52, 0xFF273A63});
+                new int[]{blend(palette.surface(), palette.accent(), 0.21f),
+                        blend(palette.surface(), palette.accent(), 0.11f)});
         background.setCornerRadius(dp(activity, 20));
         hero.setBackground(background);
         hero.addView(text(activity, AndroidLang.t(activity, "mobile.a070"), 12, true, ACCENT));
@@ -64,7 +66,7 @@ public final class MobileDashboard {
         hero.addView(text(activity, AndroidLang.t(activity, "mobile.a071"), 24, true, TEXT));
         gap(activity, hero, 5);
         hero.addView(text(activity, AndroidLang.t(activity, "mobile.a072"),
-                14, false, 0xFFDBE7F3));
+                14, false, TEXT));
         gap(activity, hero, 14);
         LinearLayout controls = new LinearLayout(activity);
         controls.setOrientation(LinearLayout.HORIZONTAL);
@@ -105,12 +107,12 @@ public final class MobileDashboard {
                 AndroidAppLang catalog = AndroidAppLang.forApp(activity, app);
                 String localizedName = catalog.t("app.name", app.name());
                 String detail = catalog.t("app.description", AndroidLang.tr(activity, app.version()));
-                tiles.add(appCard(activity, localizedName, detail,
+                tiles.add(appCard(activity, app.id(), localizedName, detail,
                         () -> actions.openNcapp(app),
                         () -> actions.pin(app.id(), localizedName), true));
             }
             for (AndroidExternalApps.InstalledApp app : nativeApps) {
-                tiles.add(appCard(activity, app.name(), AndroidLang.t(activity, "mobile.a079"),
+                tiles.add(appCard(activity, app.id(), app.name(), AndroidLang.t(activity, "mobile.a079"),
                         () -> actions.openNative(app), null, false));
             }
             for (int i = 0; i < tiles.size(); i += 2) {
@@ -145,10 +147,6 @@ public final class MobileDashboard {
         Button permissions = button(activity, AndroidLang.t(activity, "mobile.a083"), false);
         permissions.setOnClickListener(v -> actions.permissions());
         page.addView(permissions, full(activity));
-        gap(activity, page, 8);
-        Button diagnostics = button(activity, AndroidLang.t(activity, "mobile.a084"), false);
-        diagnostics.setOnClickListener(v -> actions.diagnostics());
-        page.addView(diagnostics, full(activity));
 
         gap(activity, page, 20);
         page.addView(text(activity, AndroidLang.t(activity, "mobile.a112")
@@ -157,18 +155,29 @@ public final class MobileDashboard {
         return scroll;
     }
 
-    private static View appCard(Activity activity, String name, String detail, Runnable open,
+    private static View appCard(Activity activity, String appId, String name, String detail, Runnable open,
                                 Runnable pin, boolean ncapp) {
+        AndroidThemeManager.Palette palette = AndroidThemeManager.palette(activity);
+        int TEXT = palette.foreground();
+        int SUBTLE = palette.secondaryText();
         LinearLayout card = card(activity);
         card.setMinimumHeight(dp(activity, 172));
         card.setOnClickListener(v -> open.run());
         card.setClickable(true);
         card.setFocusable(true);
-        String initial = name.isBlank() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
-        TextView glyph = text(activity, initial, 24, true, TEXT);
-        glyph.setGravity(Gravity.CENTER);
-        glyph.setBackground(shape(0xFF244E6A, dp(activity, 13)));
-        card.addView(glyph, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
+        Bitmap customIcon = AndroidThemeManager.appIcon(activity, appId, dp(activity, 96));
+        if (customIcon != null) {
+            ImageView image = new ImageView(activity);
+            image.setImageBitmap(customIcon);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            card.addView(image, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
+        } else {
+            String initial = name.isBlank() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+            TextView glyph = text(activity, initial, 24, true, palette.foreground());
+            glyph.setGravity(Gravity.CENTER);
+            glyph.setBackground(shape(blend(palette.surface(), palette.accent(), 0.30f), dp(activity, 13)));
+            card.addView(glyph, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
+        }
         gap(activity, card, 12);
         TextView appName = text(activity, name, 15, true, TEXT);
         appName.setText(name); // App-provided names are not translated as host labels.
@@ -194,6 +203,13 @@ public final class MobileDashboard {
         return card;
     }
 
+    private static int blend(int base, int overlay, float weight) {
+        float inv = 1f - weight;
+        return Color.rgb(Math.round(Color.red(base) * inv + Color.red(overlay) * weight),
+                Math.round(Color.green(base) * inv + Color.green(overlay) * weight),
+                Math.round(Color.blue(base) * inv + Color.blue(overlay) * weight));
+    }
+
     public static GradientDrawable shape(int color, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
@@ -205,8 +221,9 @@ public final class MobileDashboard {
         b.setAllCaps(false);
         b.setText(AndroidLang.tr(a, title));
         b.setTextSize(14);
-        b.setTextColor(primary ? BACK : TEXT);
-        b.setBackground(shape(primary ? ACCENT : 0xFF2B3C55, dp(a, 12)));
+        AndroidThemeManager.Palette palette = AndroidThemeManager.palette(a);
+        b.setTextColor(primary ? palette.accentText() : palette.secondaryButtonText());
+        b.setBackground(shape(primary ? palette.accent() : palette.secondaryButton(), dp(a, 12)));
         b.setPadding(dp(a, 8), 0, dp(a, 8), 0);
         b.setMinHeight(dp(a, 42));
         b.setElevation(dp(a, 1));
@@ -223,7 +240,7 @@ public final class MobileDashboard {
     private static LinearLayout card(Activity a) {
         LinearLayout box = column(a);
         box.setPadding(dp(a, 15), dp(a, 15), dp(a, 15), dp(a, 15));
-        box.setBackground(shape(SURFACE, dp(a, 18)));
+        box.setBackground(shape(AndroidThemeManager.palette(a).surface(), dp(a, 18)));
         return box;
     }
     private static LinearLayout column(Activity a) {
