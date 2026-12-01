@@ -228,8 +228,8 @@ public final class NcappManager {
                 throw new IOException("mobile.ncapp.error.027");
             }
             return new InstalledApp(id, optional(meta, "Implementation-Title", id),
-                    optional(meta, "Implementation-Version", "mobile.ncapp.error.028"),
-                    optional(meta, "Implementation-Vendor", "Desconocido"),
+                    optional(meta, "Implementation-Version", "mobile.ncapp.info.noVersion"),
+                    optional(meta, "Implementation-Vendor", "mobile.ncapp.info.unknownVendor"),
                     digest(file), mobileClass, file, Set.copyOf(declaredPermissions));
         } catch (IllegalArgumentException error) {
             throw new IOException("mobile.ncapp.error.029", error);
