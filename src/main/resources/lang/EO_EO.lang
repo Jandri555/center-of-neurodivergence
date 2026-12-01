@@ -573,3 +573,16 @@ agenda.store.error.003=Importfonto estas deviga.
 manifest.error.001=La listo de manifestaj permesoj estas tro longa.
 manifest.error.002=Nerekonita manifesta permeso: {0}
 manifest.error.003=Duobla permeso: {0}
+
+# Errores de Windows, instancia única e iconos
+single.error.001=La kontrolo de la ekzistanta instanco estis interrompita.
+single.error.002=Instanco jam funkcias, sed ĝia fenestro ne povis esti aktivigita.
+single.error.003=La aktiviga traktilo ne rajtas esti nula.
+single.error.004=Mankas la .ncapp-traktilo.
+shortcut.error.001=Ne eblis trovi la instalitan ruleblan dosieron de NeuroCenter.
+shortcut.error.002=Propra piktogramo ne troviĝis: {0}
+shortcut.error.003=Ĝisdatigo de Vindozaj ŝparvojoj superis la tempolimon.
+shortcut.error.004=PowerShell ne povis ĝisdatigi la ŝparvojojn. {0}
+shortcut.error.005=Vindozo ne raportis la nombron de ĝisdatigitaj ŝparvojoj.
+windows.icon.error.001=La propra piktogramo ne estas valida bildo.
+windows.icon.error.002=Ne eblis kodigi la piktogramon por Vindozo.
