@@ -24,13 +24,14 @@ public final class MobileAppShortcuts {
     public static final String ACTION_OPEN = "com.neurocenter.action.OPEN_INTERNAL_SHORTCUT";
     public static final String EXTRA_APP_ID = "com.neurocenter.extra.INTERNAL_APP_ID";
     public static final String AGENDA_ID = "agenda";
+    public static final String PDF_ID = "pdf-reader";
     private static final String PREFIX = "internal:";
     private static final String PREFS = "neurocenter_launcher_usage";
 
     private MobileAppShortcuts() {}
 
     public static void recordUse(Context context, String id) {
-        if (!AGENDA_ID.equals(id) && !isInstalled(context, id)) return;
+        if (!AGENDA_ID.equals(id) && !PDF_ID.equals(id) && !isInstalled(context, id)) return;
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         int count = prefs.getInt(id, 0);
         prefs.edit().putInt(id, count == Integer.MAX_VALUE ? count : count + 1).apply();
@@ -47,7 +48,7 @@ public final class MobileAppShortcuts {
     }
 
     public static boolean requestHomeShortcut(Context context, String id, String label) {
-        if (!AGENDA_ID.equals(id) && !isInstalled(context, id)) return false;
+        if (!AGENDA_ID.equals(id) && !PDF_ID.equals(id) && !isInstalled(context, id)) return false;
         ShortcutManager manager = context.getSystemService(ShortcutManager.class);
         if (manager == null || !manager.isRequestPinShortcutSupported()) return false;
         try {
@@ -77,6 +78,7 @@ public final class MobileAppShortcuts {
             if (limit <= 0) return;
             List<Entry> choices = new ArrayList<>();
             choices.add(new Entry(AGENDA_ID, AndroidLang.tr(context, "Agenda"), 0));
+            choices.add(new Entry(PDF_ID, AndroidLang.t(context, "android.pdf.title"), 0));
             SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             for (NcappManager.InstalledApp app : NcappManager.list(context)) {
                 String title = AndroidAppLang.forApp(context, app).t("app.name", app.name());
@@ -89,7 +91,10 @@ public final class MobileAppShortcuts {
             List<ShortcutInfo> dynamic = new ArrayList<>();
             dynamic.add(build(context, AGENDA_ID,
                     AndroidLang.tr(context, "Agenda"), 0));
+            if (limit > 1) dynamic.add(build(context, PDF_ID,
+                    AndroidLang.t(context, "android.pdf.title"), 1));
             for (Entry entry : favorites) {
+                if (PDF_ID.equals(entry.id())) continue;
                 if (dynamic.size() >= limit) break;
                 dynamic.add(build(context, entry.id(), entry.title(), dynamic.size()));
             }
@@ -136,7 +141,7 @@ public final class MobileAppShortcuts {
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         paint.setTextSize(44f);
         paint.setTextAlign(Paint.Align.CENTER);
-        String symbol = AGENDA_ID.equals(id) ? "A"
+        String symbol = AGENDA_ID.equals(id) ? "A" : PDF_ID.equals(id) ? "P"
                 : title.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
         Paint.FontMetrics metrics = paint.getFontMetrics();
         canvas.drawText(symbol, 48f, 48f - (metrics.ascent + metrics.descent) / 2f, paint);
