@@ -136,6 +136,13 @@ public final class AndroidThemeManager {
                 null, new JsonObject(), new JsonObject(), null, null);
     }
 
+    /** Match host dialogs to the selected light/dark base, including external apps. */
+    public static int dialogTheme(Context context) {
+        return "dark".equals(current(context).base())
+                ? android.R.style.Theme_Material_Dialog_Alert
+                : android.R.style.Theme_Material_Light_Dialog_Alert;
+    }
+
     public static Palette palette(Context context) {
         Theme theme = current(context);
         boolean dark = "dark".equals(theme.base());
