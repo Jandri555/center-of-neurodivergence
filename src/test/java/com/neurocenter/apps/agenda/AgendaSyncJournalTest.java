@@ -20,7 +20,7 @@ class AgendaSyncJournalTest {
     void operationsUseJsonlFilenameAndNeverMigrateWrongJson() throws Exception {
         Path directory = temporaryDirectory.resolve("filename");
         Files.createDirectories(directory);
-        Path oldFile = directory.resolve("agenda-operations.jsonll");
+        Path oldFile = directory.resolve("agenda-operations.json");
         Path newFile = directory.resolve("agenda-operations.jsonl");
         Files.writeString(oldFile, "Un fichero antiguo que el programa no debe leer ni mover.",
                 StandardCharsets.UTF_8);
