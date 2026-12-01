@@ -443,3 +443,5 @@ android.pdf.error.extract=Text cannot be extracted from this PDF. You can use Or
 android.pdf.error.open=Could not open the document.
 android.pdf.error.render=Could not display this page.
 android.pdf.error.noText=This page has no extractable text. Try Original mode (it may be a scan).
+android.pdf.zoomIn=Zoom in
+android.pdf.zoomOut=Zoom out
