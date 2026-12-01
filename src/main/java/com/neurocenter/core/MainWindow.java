@@ -247,12 +247,12 @@ public final class MainWindow extends JFrame {
         }
 
         PopupMenu menu = new PopupMenu();
-        MenuItem openItem = new MenuItem("Abrir");
+        MenuItem openItem = new MenuItem(Lang.t("window.001"));
         openItem.addActionListener(e -> restoreFromTray());
         menu.add(openItem);
         menu.addSeparator();
 
-        MenuItem exitItem = new MenuItem("Salir");
+        MenuItem exitItem = new MenuItem(Lang.t("window.002"));
         exitItem.addActionListener(e -> shutdown());
         menu.add(exitItem);
 
@@ -440,7 +440,7 @@ public final class MainWindow extends JFrame {
         rootPanel.add(buildSidebar(), BorderLayout.WEST);
 
         settingsButton = new JButton("⚙");
-        settingsButton.setToolTipText("Ajustes generales");
+        settingsButton.setToolTipText(Lang.t("window.003"));
         settingsButton.setFont(settingsButton.getFont().deriveFont(Font.PLAIN, 25f));
         settingsButton.setPreferredSize(new Dimension(48, 44));
         settingsButton.setMargin(new Insets(4, 8, 4, 8));
@@ -482,7 +482,7 @@ public final class MainWindow extends JFrame {
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
         side.add(title);
 
-        JLabel version = new JLabel("Versión " + AppInfo.VERSION);
+        JLabel version = new JLabel(Lang.t("window.004") + AppInfo.VERSION);
         version.setFont(title.getFont().deriveFont(Font.PLAIN, 11f));
         Color muted = UIManager.getColor("Label.disabledForeground");
         if (muted != null) version.setForeground(muted);
@@ -493,7 +493,7 @@ public final class MainWindow extends JFrame {
 
         // Inicio siempre está visible. Las apps aparecen debajo solo mientras
         // tienen una sesión abierta.
-        addNav(side, HOME, "Inicio", new BadgeIcon("I", HOME, 24), false);
+        addNav(side, HOME, Lang.t("window.005"), new BadgeIcon("I", HOME, 24), false);
         side.add(Box.createVerticalStrut(10));
 
         openAppsList.setLayout(new BoxLayout(openAppsList, BoxLayout.Y_AXIS));
@@ -541,8 +541,8 @@ public final class MainWindow extends JFrame {
         if (closable) {
             JButton close = new JButton("×");
             close.setToolTipText("agenda".equals(id)
-                    ? "Quitar Agenda de recientes (seguirá funcionando)"
-                    : "Cerrar " + text);
+                    ? Lang.t("window.006")
+                    : Lang.t("window.007") + text);
             close.setFocusable(false);
             close.setOpaque(false);
             close.setContentAreaFilled(false);
@@ -576,8 +576,8 @@ public final class MainWindow extends JFrame {
         root.setOpaque(false);
         root.setBorder(new EmptyBorder(36, 44, 24, 44));
 
-        JLabel heading = new JLabel("<html><div style='font-size:22pt'><b>Tus apps</b></div>"
-                + "<div style='margin-top:6px'>Elige uno para empezar.</div></html>");
+        JLabel heading = new JLabel(Lang.t("window.008")
+                + Lang.t("window.009"));
         root.add(heading, BorderLayout.NORTH);
 
         JPanel grid = new JPanel(new GridLayout(0, 2, 16, 16));
@@ -593,7 +593,7 @@ public final class MainWindow extends JFrame {
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         root.add(scroll, BorderLayout.CENTER);
 
-        JLabel hint = new JLabel("<html>Puedes instalar o desinstalar apps desde <b>Ajustes generales → Gestionar apps</b>.</html>");
+        JLabel hint = new JLabel(Lang.t("window.010"));
         root.add(hint, BorderLayout.SOUTH);
         return root;
     }
@@ -607,13 +607,13 @@ public final class MainWindow extends JFrame {
         icon.putClientProperty("theme.appId", p.id());
         icon.setVerticalAlignment(SwingConstants.TOP);
 
-        String kind = externalAppIds.contains(p.id()) ? "App externa, versión " + safeVersion(p) : "Integrado";
+        String kind = externalAppIds.contains(p.id()) ? Lang.t("window.011") + safeVersion(p) : Lang.t("window.012");
         JLabel text = new JLabel("<html><body style='width:220px'><b style='font-size:13pt'>" + esc(p.name())
                 + "</b><br>" + esc(p.description())
                 + "<br><br><span style='color:gray'>" + esc(kind) + "</span></body></html>");
         text.setVerticalAlignment(SwingConstants.TOP);
 
-        JButton open = new JButton("Abrir");
+        JButton open = new JButton(Lang.t("window.001"));
         open.addActionListener(e -> showApp(p.id()));
         JPanel south = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         south.setOpaque(false);
@@ -655,7 +655,7 @@ public final class MainWindow extends JFrame {
         AppSession existing = appSessions.get(id);
         if (existing != null) {
             if (existing.closing) {
-                if (activate) statusLabel.setText("La aplicación se está cerrando…");
+                if (activate) statusLabel.setText(Lang.t("window.013"));
                 return;
             }
             // An always-running Agenda can be hidden from recent apps without
@@ -681,7 +681,7 @@ public final class MainWindow extends JFrame {
         appSessions.put(id, session);
 
         JPanel loading = new JPanel(new GridBagLayout());
-        loading.add(new JLabel("Iniciando " + app.name() + "…"));
+        loading.add(new JLabel(Lang.t("window.014") + app.name() + "…"));
         session.panel = loading;
         content.add(loading, id);
 
@@ -715,7 +715,7 @@ public final class MainWindow extends JFrame {
 
         if (startFailure != null) {
             setAppPanel(session, errorPanel(session.app, startFailure));
-            statusLabel.setText("No se pudo iniciar " + session.app.name() + ".");
+            statusLabel.setText(Lang.t("window.015") + session.app.name() + ".");
             return;
         }
 
@@ -726,7 +726,7 @@ public final class MainWindow extends JFrame {
             setAppPanel(session, panel);
         } catch (Throwable t) {
             setAppPanel(session, errorPanel(session.app, t));
-            statusLabel.setText("No se pudo abrir " + session.app.name() + ".");
+            statusLabel.setText(Lang.t("window.016") + session.app.name() + ".");
         }
     }
 
@@ -750,12 +750,12 @@ public final class MainWindow extends JFrame {
         if (session == null || session.closing) return;
 
         if (hasUnsavedChanges(session.app)) {
-            String[] options = { "Aceptar", "Cerrar de todos modos" };
+            String[] options = { Lang.t("window.017"), Lang.t("window.018") };
             int choice = JOptionPane.showOptionDialog(
                     this,
-                    "Esta aplicación indica que puede tener cambios sin guardar.\n\n"
-                            + "Pulsa «Aceptar» para mantenerla abierta o «Cerrar de todos modos» para finalizarla.",
-                    "Posibles cambios sin guardar",
+                    Lang.t("window.019")
+                            + Lang.t("window.020"),
+                    Lang.t("window.021"),
                     JOptionPane.DEFAULT_OPTION,
                     JOptionPane.WARNING_MESSAGE,
                     null,
@@ -806,7 +806,7 @@ public final class MainWindow extends JFrame {
         openAppsList.repaint();
         updateNavAppearance();
 
-        statusLabel.setText("Cerrando " + session.app.name() + "…");
+        statusLabel.setText(Lang.t("window.022") + session.app.name() + "…");
 
         // stop() se ejecuta en el mismo hilo de la app y después de start().
         session.worker.execute(() -> {
@@ -832,7 +832,7 @@ public final class MainWindow extends JFrame {
                         appSessions.remove(session.id);
                     }
                     if (!shuttingDown
-                            && statusLabel.getText().equals("Cerrando " + session.app.name() + "…")) {
+                            && statusLabel.getText().equals(Lang.t("window.022") + session.app.name() + "…")) {
                         statusLabel.setText(" ");
                     }
                     if (!shuttingDown && afterClosed != null) afterClosed.run();
@@ -891,7 +891,7 @@ public final class MainWindow extends JFrame {
     private JComponent errorPanel(NeuroApp p, Throwable t) {
         StringWriter sw = new StringWriter();
         t.printStackTrace(new PrintWriter(sw));
-        JTextArea area = new JTextArea("«" + p.name() + "» no se ha podido abrir.\n\n" + sw);
+        JTextArea area = new JTextArea("«" + p.name() + Lang.t("window.023") + sw);
         area.setEditable(false);
         area.setLineWrap(true);
         area.setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -905,21 +905,21 @@ public final class MainWindow extends JFrame {
     private void openSettings() {
         // Diálogo propio en lugar de JOptionPane: este último asigna foco
         // automáticamente al primer botón y FlatLaf lo resalta como predeterminado.
-        JDialog dialog = new JDialog(this, "Ajustes", true);
+        JDialog dialog = new JDialog(this, Lang.t("window.024"), true);
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         JPanel root = new JPanel(new BorderLayout(0, 18));
         root.setBorder(new EmptyBorder(18, 18, 14, 18));
 
-        JLabel message = new JLabel("Ajustes generales");
+        JLabel message = new JLabel(Lang.t("window.003"));
         root.add(message, BorderLayout.NORTH);
 
         JPanel generalOptions = new JPanel();
         generalOptions.setLayout(new BoxLayout(generalOptions, BoxLayout.Y_AXIS));
         if (WindowsStartupManager.isWindows()) {
-            JCheckBox startup = new JCheckBox("Iniciar Neurocenter con Windows (en segundo plano)");
+            JCheckBox startup = new JCheckBox(Lang.t("window.025"));
             startup.setFocusable(false);
             startup.setAlignmentX(Component.LEFT_ALIGNMENT);
-            startup.setToolTipText("Abre Neurocenter en la bandeja al iniciar sesión, con la Agenda activa.");
+            startup.setToolTipText(Lang.t("window.026"));
 
             boolean installedLauncher = WindowsStartupManager.hasInstalledLauncher();
             startup.setEnabled(installedLauncher);
@@ -928,11 +928,11 @@ public final class MainWindow extends JFrame {
                     startup.setSelected(WindowsStartupManager.isEnabled());
                 } catch (IOException ex) {
                     startup.setEnabled(false);
-                    startup.setToolTipText("No se pudo consultar el inicio automático: " + ex.getMessage());
+                    startup.setToolTipText(Lang.t("window.027") + ex.getMessage());
                     System.err.println("Neurocenter: " + ex.getMessage());
                 }
             } else {
-                startup.setToolTipText("Disponible al ejecutar el .exe instalado, no desde el IDE o un JAR.");
+                startup.setToolTipText(Lang.t("window.028"));
             }
             startup.addActionListener(e -> {
                 boolean requested = startup.isSelected();
@@ -950,8 +950,8 @@ public final class MainWindow extends JFrame {
                             startup.setSelected(!requested);
                             Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
                             JOptionPane.showMessageDialog(dialog,
-                                    "No se pudo cambiar el inicio automático:\n" + cause.getMessage(),
-                                    "Inicio automático", JOptionPane.ERROR_MESSAGE);
+                                    Lang.t("window.029") + cause.getMessage(),
+                                    Lang.t("window.030"), JOptionPane.ERROR_MESSAGE);
                         } finally {
                             startup.setEnabled(WindowsStartupManager.hasInstalledLauncher());
                         }
@@ -960,8 +960,8 @@ public final class MainWindow extends JFrame {
             });
             generalOptions.add(startup);
 
-            JLabel startupHint = new JLabel("<html>Al iniciar sesión, permanece en la bandeja. "
-                    + "La Agenda y su sincronización siguen activas.</html>");
+            JLabel startupHint = new JLabel(Lang.t("window.031")
+                    + Lang.t("window.032"));
             startupHint.setAlignmentX(Component.LEFT_ALIGNMENT);
             startupHint.setBorder(new EmptyBorder(6, 22, 0, 0));
             generalOptions.add(startupHint);
@@ -969,7 +969,7 @@ public final class MainWindow extends JFrame {
         root.add(generalOptions, BorderLayout.CENTER);
 
         JPanel buttons = new JPanel(new GridLayout(1, 4, 8, 0));
-        String[] labels = {"Cambiar tema", "Gestionar temas", "Gestionar apps", "Gestionar plugins"};
+        String[] labels = {Lang.t("window.033"), Lang.t("window.034"), Lang.t("window.035"), Lang.t("window.036")};
         Runnable[] actions = {
                 this::chooseTheme,
                 this::manageThemes,
@@ -998,41 +998,41 @@ public final class MainWindow extends JFrame {
 
     private void managePlugins() {
         if (pluginManager == null) {
-            JOptionPane.showMessageDialog(this, "El gestor de plugins no se pudo inicializar.", "Gestionar plugins", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, Lang.t("window.037"), Lang.t("window.036"), JOptionPane.ERROR_MESSAGE);
             return;
         }
-        String[] actions = {"Instalar plugin", "Activar o desactivar", "Desinstalar plugin", "Cerrar"};
+        String[] actions = {Lang.t("window.038"), Lang.t("window.039"), Lang.t("window.040"), Lang.t("window.041")};
         int action = JOptionPane.showOptionDialog(this,
-                "Los plugins tienen acceso completo al sistema. Instala solo paquetes de confianza.\nLos cambios de estado requieren reiniciar NeuroCenter.",
-                "Gestionar plugins", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
+                Lang.t("window.042"),
+                Lang.t("window.036"), JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
                 null, actions, actions[0]);
         try {
             if (action == 0) {
                 javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
-                chooser.setDialogTitle("Instalar plugin de NeuroCenter");
-                chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Plugins NeuroCenter (*.ncp)", "ncp"));
+                chooser.setDialogTitle(Lang.t("window.043"));
+                chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(Lang.t("window.044"), "ncp"));
                 if (chooser.showOpenDialog(this) == javax.swing.JFileChooser.APPROVE_OPTION) {
                     pluginManager.install(chooser.getSelectedFile().toPath());
-                    JOptionPane.showMessageDialog(this, "Plugin instalado. Reinicia NeuroCenter para cargarlo.");
+                    JOptionPane.showMessageDialog(this, Lang.t("window.045"));
                 }
             } else if (action == 1 || action == 2) {
                 List<String> packages = pluginManager.installedPackageNames();
-                if (packages.isEmpty()) { JOptionPane.showMessageDialog(this, "No hay plugins instalados."); return; }
-                String selected = (String) JOptionPane.showInputDialog(this, "Selecciona un paquete:",
-                        "Gestionar plugins", JOptionPane.PLAIN_MESSAGE, null, packages.toArray(), packages.get(0));
+                if (packages.isEmpty()) { JOptionPane.showMessageDialog(this, Lang.t("window.046")); return; }
+                String selected = (String) JOptionPane.showInputDialog(this, Lang.t("window.047"),
+                        Lang.t("window.036"), JOptionPane.PLAIN_MESSAGE, null, packages.toArray(), packages.get(0));
                 if (selected == null) return;
                 if (action == 1) {
                     boolean enabled = !pluginManager.isEnabled(selected);
                     pluginManager.setEnabled(selected, enabled);
-                    JOptionPane.showMessageDialog(this, (enabled ? "Se activará" : "Se desactivará")
-                            + " «" + selected + "» al reiniciar NeuroCenter.");
+                    JOptionPane.showMessageDialog(this, (enabled ? Lang.t("window.048") : Lang.t("window.049"))
+                            + " «" + selected + Lang.t("window.050"));
                 } else {
                     pluginManager.uninstall(selected);
-                    JOptionPane.showMessageDialog(this, "Plugin desinstalado.");
+                    JOptionPane.showMessageDialog(this, Lang.t("window.051"));
                 }
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al gestionar plugins", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, ex.getMessage(), Lang.t("window.052"), JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -1049,7 +1049,7 @@ public final class MainWindow extends JFrame {
         }
 
         int choice = JOptionPane.showOptionDialog(this,
-                "Selecciona el aspecto de la aplicación:", "Temas",
+                Lang.t("window.053"), Lang.t("window.054"),
                 JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, names, names[selected]);
         if (choice >= 0 && choice < themes.size()) {
             String themeId = themes.get(choice).id();
@@ -1062,7 +1062,7 @@ public final class MainWindow extends JFrame {
                     refreshThemeIcons();
                 } catch (IllegalArgumentException ex) {
                     JOptionPane.showMessageDialog(this, ex.getMessage(),
-                            "Tema no compatible", JOptionPane.ERROR_MESSAGE);
+                            Lang.t("window.055"), JOptionPane.ERROR_MESSAGE);
                 }
             }
         }
@@ -1091,37 +1091,37 @@ public final class MainWindow extends JFrame {
     }
 
     private void manageThemes() {
-        String[] options = {"Instalar tema (.tme)", "Desinstalar tema", "Volver"};
+        String[] options = {Lang.t("window.056"), Lang.t("window.057"), Lang.t("window.058")};
         int choice = JOptionPane.showOptionDialog(this,
-                "Los temas son paquetes de apariencia. Solo se admiten archivos .tme con JSON y recursos; no ejecutan código.",
-                "Gestor de temas", JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                Lang.t("window.059"),
+                Lang.t("window.060"), JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
                 null, options, options[0]);
         if (choice == 0) {
             javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
-            chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Temas (*.tme)", "tme"));
+            chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(Lang.t("window.061"), "tme"));
             if (chooser.showOpenDialog(this) == javax.swing.JFileChooser.APPROVE_OPTION) {
                 try {
                     String id = ThemeArchive.install(chooser.getSelectedFile().toPath());
-                    JOptionPane.showMessageDialog(this, "Tema «" + id + "» instalado. Ya puedes seleccionarlo en Cambiar tema.");
+                    JOptionPane.showMessageDialog(this, Lang.t("window.062") + id + Lang.t("window.063"));
                 } catch (java.io.IOException ex) {
-                    JOptionPane.showMessageDialog(this, "No se pudo instalar el tema: " + ex.getMessage(),
-                            "Error al instalar", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, Lang.t("window.064") + ex.getMessage(),
+                            Lang.t("window.065"), JOptionPane.ERROR_MESSAGE);
                 }
             }
         } else if (choice == 1) {
             List<ThemeManager.ThemeInfo> installed = ThemeManager.availableThemes().stream()
                     .filter(theme -> !theme.builtIn()).toList();
             if (installed.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "No hay temas externos instalados.");
+                JOptionPane.showMessageDialog(this, Lang.t("window.066"));
                 return;
             }
             ThemeManager.ThemeInfo[] themes = installed.toArray(ThemeManager.ThemeInfo[]::new);
             ThemeManager.ThemeInfo selected = (ThemeManager.ThemeInfo) JOptionPane.showInputDialog(
-                    this, "Selecciona el tema que quieres desinstalar:", "Desinstalar tema",
+                    this, Lang.t("window.067"), Lang.t("window.057"),
                     JOptionPane.WARNING_MESSAGE, null, themes, themes[0]);
             if (selected != null && JOptionPane.showConfirmDialog(this,
-                    "Se eliminará el tema «" + selected.name() + "». ¿Continuar?",
-                    "Confirmar desinstalación", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                    Lang.t("window.068") + selected.name() + Lang.t("window.069"),
+                    Lang.t("window.070"), JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
                 try {
                     boolean active = selected.id().equals(appSettings.get("theme", "light"));
                     ThemeArchive.uninstall(selected.id());
@@ -1130,10 +1130,10 @@ public final class MainWindow extends JFrame {
                         ThemeManager.apply("light");
                         refreshThemeIcons();
                     }
-                    JOptionPane.showMessageDialog(this, "Tema desinstalado.");
+                    JOptionPane.showMessageDialog(this, Lang.t("window.071"));
                 } catch (java.io.IOException ex) {
-                    JOptionPane.showMessageDialog(this, "No se pudo desinstalar el tema: " + ex.getMessage(),
-                            "Error al desinstalar", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, Lang.t("window.072") + ex.getMessage(),
+                            Lang.t("window.073"), JOptionPane.ERROR_MESSAGE);
                 }
             }
         }
@@ -1141,25 +1141,25 @@ public final class MainWindow extends JFrame {
 
     private void manageApps() {
         if (appRegistry == null) {
-            JOptionPane.showMessageDialog(this, "El registro SQLite de aplicaciones no está disponible.",
-                    "Gestionar apps", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, Lang.t("window.074"),
+                    Lang.t("window.035"), JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        String[] options = {"Instalar o actualizar (.ncapp)", "Desinstalar app", "Configurar inicio automático",
-                "Configurar permisos"};
+        String[] options = {Lang.t("window.075"), Lang.t("window.076"), Lang.t("window.077"),
+                Lang.t("window.078")};
         int choice = JOptionPane.showOptionDialog(this,
-                "Formato único de aplicaciones: .ncapp (escritorio y Android). "
-                        + "Cada paquete declara las plataformas que admite. "
-                        + "Los permisos se limitan a los declarados en su manifiesto.",
-                "Gestor de apps", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
+                Lang.t("window.079")
+                        + Lang.t("window.080")
+                        + Lang.t("window.081"),
+                Lang.t("window.082"), JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
                 null, options, options[0]);
 
         if (choice == 0) {
             javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
-            chooser.setDialogTitle("Instalar o actualizar una aplicación (.ncapp)");
+            chooser.setDialogTitle(Lang.t("window.083"));
             chooser.setAcceptAllFileFilterUsed(false);
-            chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Aplicaciones NeuroCenter (*.ncapp)", "ncapp"));
+            chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(Lang.t("window.084"), "ncapp"));
             if (chooser.showOpenDialog(this) == javax.swing.JFileChooser.APPROVE_OPTION) {
                 installNcapp(chooser.getSelectedFile().toPath());
             }
@@ -1183,8 +1183,8 @@ public final class MainWindow extends JFrame {
         }
         activateFromAnotherLaunch();
         if (appRegistry == null) {
-            JOptionPane.showMessageDialog(this, "El registro de aplicaciones no está disponible.",
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, Lang.t("window.085"),
+                    Lang.t("window.086"), JOptionPane.ERROR_MESSAGE);
             return;
         }
 
@@ -1197,42 +1197,42 @@ public final class MainWindow extends JFrame {
                     .findFirst().orElse(null);
             if (current != null && !externalAppIds.contains(metadata.id())
                     && apps.containsKey(metadata.id())) {
-                throw new IOException("Hay una aplicación integrada con ese ID; no se puede sustituir.");
+                throw new IOException(Lang.t("window.087"));
             }
             if (current == null && apps.containsKey(metadata.id())) {
-                throw new IOException("Ya existe una aplicación o plugin con el ID " + metadata.id());
+                throw new IOException(Lang.t("window.088") + metadata.id());
             }
             AppSession existing = appSessions.get(metadata.id());
             if (existing != null && existing.closing)
-                throw new IOException("La aplicación está cerrándose. Inténtalo de nuevo cuando termine.");
+                throw new IOException(Lang.t("window.089"));
 
-            String operation = current == null ? "Instalar" : "Actualizar";
+            String operation = current == null ? Lang.t("window.090") : Lang.t("window.091");
             StringBuilder confirmation = new StringBuilder();
             confirmation.append(operation).append(" «").append(metadata.name()).append("»");
-            confirmation.append("\nVersión del paquete: ").append(metadata.version());
+            confirmation.append(Lang.t("window.092")).append(metadata.version());
             if (current != null) {
-                confirmation.append("\nVersión instalada: ").append(current.version());
+                confirmation.append(Lang.t("window.093")).append(current.version());
                 Set<String> previous = appRegistry.declaredPermissions(current.id());
                 Set<String> added = new HashSet<>(metadata.declaredPermissions());
                 added.removeAll(previous);
                 if (!added.isEmpty()) {
-                    confirmation.append("\n\nPermisos nuevos declarados (NO se concederán automáticamente):");
+                    confirmation.append(Lang.t("window.094"));
                     for (String permission : added)
                         confirmation.append("\n  • ").append(permission);
                 }
-                confirmation.append("\n\nSe conservarán los datos, el inicio automático");
-                confirmation.append("\ny las decisiones de permisos que sigan declarados.");
+                confirmation.append(Lang.t("window.095"));
+                confirmation.append(Lang.t("window.096"));
                 if (existing != null && hasUnsavedChanges(existing.app)) {
-                    confirmation.append("\n\nATENCIÓN: esta app tiene cambios sin guardar.");
-                    confirmation.append("\nSe cerrará la app antes de actualizarla.");
+                    confirmation.append(Lang.t("window.097"));
+                    confirmation.append(Lang.t("window.098"));
                 }
-                confirmation.append("\n\nEl paquete debe proceder de una fuente de confianza:");
-                confirmation.append("\nNeuroCenter no verifica firmas criptográficas .ncapp.");
+                confirmation.append(Lang.t("window.099"));
+                confirmation.append(Lang.t("window.100"));
             } else {
-                confirmation.append("\n\nSe instalará y podrá abrirse ahora, sin reiniciar NeuroCenter.");
+                confirmation.append(Lang.t("window.101"));
             }
             int reply = JOptionPane.showConfirmDialog(this, confirmation.toString(),
-                    operation + " aplicación NeuroCenter", JOptionPane.YES_NO_OPTION,
+                    operation + Lang.t("window.102"), JOptionPane.YES_NO_OPTION,
                     current != null ? JOptionPane.WARNING_MESSAGE : JOptionPane.QUESTION_MESSAGE);
             if (reply != JOptionPane.YES_OPTION) return;
 
@@ -1243,7 +1243,7 @@ public final class MainWindow extends JFrame {
             AppRegistry.PackageInfo copied = AppRegistry.inspectPackage(staged);
             if (!copied.id().equals(metadata.id())
                     || !copied.declaredPermissions().equals(metadata.declaredPermissions()))
-                throw new IOException("El contenido del .ncapp cambió durante la copia.");
+                throw new IOException(Lang.t("window.103"));
 
             Set<String> previousGrants = current == null
                     ? Set.of() : appRegistry.grantedPermissions(current.id());
@@ -1253,7 +1253,7 @@ public final class MainWindow extends JFrame {
                     metadata.id(), grants, metadata.declaredPermissions());
             AppLoader.Result validation = AppLoader.load(AppPaths.appsDir(), Map.of(stagedName, profile));
             if (validation.apps().size() != 1 || !validation.errors().isEmpty())
-                throw new IOException("La nueva aplicación no se pudo cargar: "
+                throw new IOException(Lang.t("window.104")
                         + String.join(" | ", validation.errors()));
             prepared = validation.apps().get(0);
 
@@ -1263,8 +1263,8 @@ public final class MainWindow extends JFrame {
                 externalClassLoaders.put(metadata.id(), prepared.classLoader());
                 refreshHomeCards();
                 JOptionPane.showMessageDialog(this,
-                        "«" + metadata.name() + "» instalada correctamente. Ya puedes abrirla.",
-                        "Instalación completada", JOptionPane.INFORMATION_MESSAGE);
+                        "«" + metadata.name() + Lang.t("window.105"),
+                        Lang.t("window.106"), JOptionPane.INFORMATION_MESSAGE);
             } else {
                 final Path preparedArchive = staged;
                 final AppLoader.LoadedApp ready = prepared;
@@ -1278,8 +1278,8 @@ public final class MainWindow extends JFrame {
             staged = null;
             prepared = null;
         } catch (Exception error) {
-            JOptionPane.showMessageDialog(this, "No se pudo instalar o actualizar la aplicación:\n"
-                    + error.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, Lang.t("window.107")
+                    + error.getMessage(), Lang.t("window.086"), JOptionPane.ERROR_MESSAGE);
         } finally {
             if (prepared != null) closePreparedPackage(prepared, staged);
             else if (staged != null) {
@@ -1301,9 +1301,9 @@ public final class MainWindow extends JFrame {
             appRegistry.updateJar(old.id(), staged);
         } catch (Exception failed) {
             closePreparedPackage(prepared, staged);
-            JOptionPane.showMessageDialog(this, "La actualización no se ha aplicado:\n"
-                    + failed.getMessage() + "\nLa versión anterior permanece instalada.",
-                    "Error al actualizar", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, Lang.t("window.108")
+                    + failed.getMessage() + Lang.t("window.109"),
+                    Lang.t("window.110"), JOptionPane.ERROR_MESSAGE);
             return;
         }
 
@@ -1327,9 +1327,9 @@ public final class MainWindow extends JFrame {
 
         if (reopen) launchApp(old.id(), activate);
         JOptionPane.showMessageDialog(this, "«" + prepared.app().name()
-                        + "» actualizada a " + safeVersion(prepared.app())
-                        + ".\nNo ha sido necesario reiniciar NeuroCenter.",
-                "Actualización completada", JOptionPane.INFORMATION_MESSAGE);
+                        + Lang.t("window.111") + safeVersion(prepared.app())
+                        + Lang.t("window.112"),
+                Lang.t("window.113"), JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void closePreparedPackage(AppLoader.LoadedApp prepared, Path staged) {
@@ -1350,7 +1350,7 @@ public final class MainWindow extends JFrame {
                     java.nio.file.StandardOpenOption.APPEND);
             return true;
         } catch (IOException failure) {
-            System.err.println("No se pudo programar la limpieza del paquete antiguo: " + failure);
+            System.err.println(Lang.t("window.114") + failure);
             return false;
         }
     }
@@ -1406,7 +1406,7 @@ public final class MainWindow extends JFrame {
             scroll.setBorder(BorderFactory.createEmptyBorder());
             scroll.setPreferredSize(new Dimension(550, Math.min(410, 95 + installed.size() * 43)));
             int answer = JOptionPane.showConfirmDialog(this, scroll,
-                    "Configurar inicio automático", JOptionPane.OK_CANCEL_OPTION,
+                    Lang.t("window.077"), JOptionPane.OK_CANCEL_OPTION,
                     JOptionPane.PLAIN_MESSAGE);
             if (answer != JOptionPane.OK_OPTION) return;
 
@@ -1424,7 +1424,7 @@ public final class MainWindow extends JFrame {
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this,
                     "No se pudo configurar el inicio automático: " + ex.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                    Lang.t("window.086"), JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -1483,7 +1483,7 @@ public final class MainWindow extends JFrame {
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this,
                     "No se pudieron guardar los permisos: " + ex.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                    Lang.t("window.086"), JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -1496,7 +1496,7 @@ public final class MainWindow extends JFrame {
                 return;
             }
             AppRegistry.AppRecord selected = (AppRegistry.AppRecord) JOptionPane.showInputDialog(
-                    this, "Selecciona la aplicación que quieres desinstalar:", "Desinstalar app",
+                    this, "Selecciona la aplicación que quieres desinstalar:", Lang.t("window.076"),
                     JOptionPane.WARNING_MESSAGE, null,
                     installed.toArray(AppRegistry.AppRecord[]::new), installed.get(0));
             if (selected == null) return;
@@ -1506,7 +1506,7 @@ public final class MainWindow extends JFrame {
             if (running != null && running.closing) {
                 JOptionPane.showMessageDialog(this,
                         "Esta aplicación todavía está cerrándose. Inténtalo de nuevo cuando termine.",
-                        "Desinstalar app", JOptionPane.WARNING_MESSAGE);
+                        Lang.t("window.076"), JOptionPane.WARNING_MESSAGE);
                 return;
             }
             boolean unsaved = running != null && hasUnsavedChanges(running.app);
@@ -1517,7 +1517,7 @@ public final class MainWindow extends JFrame {
                     + "Se revocarán los permisos de la app; su carpeta de datos se conservará."
                     + (unsaved ? "\n\nATENCIÓN: la aplicación declara cambios sin guardar." : "");
             if (JOptionPane.showConfirmDialog(this, message,
-                    "Confirmar desinstalación", JOptionPane.YES_NO_OPTION,
+                    Lang.t("window.070"), JOptionPane.YES_NO_OPTION,
                     JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) return;
 
             if (running != null) {
@@ -1528,7 +1528,7 @@ public final class MainWindow extends JFrame {
             }
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "No se pudo gestionar la app: " + ex.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                    Lang.t("window.086"), JOptionPane.ERROR_MESSAGE);
         }
     }
 
