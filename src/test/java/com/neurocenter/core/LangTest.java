@@ -72,6 +72,8 @@ class LangTest {
         try {
             Lang.configure("EO_EO");
             assertEquals("EO_EO", Lang.preference());
+            assertEquals("EO_EO", Lang.activeLanguageCode());
+            assertEquals("eo", Lang.displayLocale().getLanguage());
             assertEquals("Malfermi", Lang.t("window.001"));
             assertTrue(Lang.isEsperantoActive());
             assertEquals("Open", Lang.englishForVisible("Malfermi"));
@@ -79,11 +81,13 @@ class LangTest {
             assertEquals(5_000, EsperantoButtonHints.HOVER_DELAY_MS);
 
             Lang.configure("GL_ES");
+            assertEquals("GL_ES", Lang.activeLanguageCode());
             assertEquals("Saír", Lang.t("window.002"));
             assertFalse(Lang.isEsperantoActive());
             assertNull(Lang.englishForVisible("Saír"));
 
             Lang.configure("EN_US");
+            assertEquals("EN_US", Lang.activeLanguageCode());
             assertEquals("Open", Lang.t("window.001"));
             assertFalse(Lang.isEsperantoActive());
         } finally {
