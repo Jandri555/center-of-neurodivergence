@@ -152,7 +152,8 @@ class AgendaSyncJournalTest {
         reopened.load();
 
         assertTrue(reopened.isSyncEnabled());
-        assertEquals(2, reopened.exportOperations().size());
+        assertEquals(1, reopened.exportOperations().size(),
+                "On startup, old versions can be compacted when no peers are awaiting them.");
         assertEquals("Comprar material de clase", reopened.all().get(0).title);
     }
 
