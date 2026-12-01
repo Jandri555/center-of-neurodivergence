@@ -1222,7 +1222,8 @@ public final class MainActivity extends Activity {
         date.setContentDescription(AndroidLang.t(MainActivity.this, "mobile.b048"));
         date.setOnClickListener(v -> {
             LocalDate initial = chosenDate[0];
-            new DatePickerDialog(this, (picker, year, zeroBasedMonth, day) -> {
+            new DatePickerDialog(this, AndroidThemeManager.dialogTheme(this),
+                    (picker, year, zeroBasedMonth, day) -> {
                 chosenDate[0] = AgendaDateFormat.fromPicker(year, zeroBasedMonth, day);
                 date.setText(AndroidLang.t(MainActivity.this, "mobile.a038") + AgendaDateFormat.display(chosenDate[0]));
             }, initial.getYear(), initial.getMonthValue() - 1, initial.getDayOfMonth()).show();
@@ -1234,7 +1235,8 @@ public final class MainActivity extends Activity {
                 + (chosenTime[0] == null ? "Seleccionar" : chosenTime[0].format(clockFormat)));
         time.setOnClickListener(v -> {
             LocalTime initial = chosenTime[0] == null ? LocalTime.now() : chosenTime[0];
-            new TimePickerDialog(this, (picker, hour, minute) -> {
+            new TimePickerDialog(this, AndroidThemeManager.dialogTheme(this),
+                    (picker, hour, minute) -> {
                 chosenTime[0] = LocalTime.of(hour, minute);
                 time.setText((event ? AndroidLang.t(MainActivity.this, "mobile.a039") : AndroidLang.t(MainActivity.this, "mobile.a040")) + chosenTime[0].format(clockFormat));
             }, initial.getHour(), initial.getMinute(), true).show();
