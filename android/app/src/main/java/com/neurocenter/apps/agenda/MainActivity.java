@@ -152,7 +152,7 @@ public final class MainActivity extends Activity {
         try {
             store = ((AgendaApplication) getApplication()).getAgendaStore();
         } catch (RuntimeException ex) {
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b002") + ex.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b002") + AndroidLang.tr(MainActivity.this, ex.getMessage()), Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -317,7 +317,7 @@ public final class MainActivity extends Activity {
         try { apps = NcappManager.list(this); }
         catch (IOException error) {
             apps = List.of();
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b004") + error.getMessage(),
+            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b004") + AndroidLang.tr(MainActivity.this, error.getMessage()),
                     Toast.LENGTH_LONG).show();
         }
         View home = MobileDashboard.create(this, apps, AndroidExternalApps.discover(this),
@@ -327,7 +327,7 @@ public final class MainActivity extends Activity {
                     @Override public void openNative(AndroidExternalApps.InstalledApp app) {
                         try { AndroidExternalApps.launch(MainActivity.this, app); }
                         catch (RuntimeException error) {
-                            Toast.makeText(MainActivity.this, AndroidLang.t(MainActivity.this, "mobile.b005") + error.getMessage(),
+                            Toast.makeText(MainActivity.this, AndroidLang.t(MainActivity.this, "mobile.b005") + AndroidLang.tr(MainActivity.this, error.getMessage()),
                                     Toast.LENGTH_LONG).show();
                         }
                     }
@@ -372,7 +372,7 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b006"),
                     Toast.LENGTH_LONG).show();
         } catch (IOException error) {
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b007") + error.getMessage(),
+            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b007") + AndroidLang.tr(MainActivity.this, error.getMessage()),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -592,7 +592,7 @@ public final class MainActivity extends Activity {
         try {
             installed = NcappManager.list(this);
         } catch (IOException ex) {
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b017") + AndroidLang.tr(MainActivity.this, ex.getMessage()), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b017") + AndroidLang.tr(MainActivity.this, eAndroidLang.tr(MainActivity.this, x.getMessage())), Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -650,7 +650,7 @@ public final class MainActivity extends Activity {
                         Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.a100"),
                                 Toast.LENGTH_SHORT).show();
                     } catch (IOException ex) {
-                        Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b023") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
+                        Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b023") + AndroidLang.tr(MainActivity.this, eAndroidLang.tr(MainActivity.this, x.getMessage())),
                                 Toast.LENGTH_LONG).show();
                     }
                 })
@@ -677,7 +677,7 @@ public final class MainActivity extends Activity {
                         outcome = "Comprobado: el proceso aislado puede leer el archivo "
                                 + "recibido por Binder. No se ha ejecutado código de la app.";
                     } catch (Exception ex) {
-                        outcome = AndroidLang.t(MainActivity.this, "mobile.b027") + AndroidLang.tr(MainActivity.this, ex.getMessage());
+                        outcome = AndroidLang.t(MainActivity.this, "mobile.b027") + AndroidLang.tr(MainActivity.this, eAndroidLang.tr(MainActivity.this, x.getMessage()));
                     }
                     final String message = outcome;
                     runOnUiThread(() -> {
@@ -699,7 +699,7 @@ public final class MainActivity extends Activity {
                 Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b029"), Toast.LENGTH_LONG).show();
             }
         } catch (RuntimeException ex) {
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b030") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
+            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b030") + AndroidLang.tr(MainActivity.this, eAndroidLang.tr(MainActivity.this, x.getMessage())),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -709,7 +709,7 @@ public final class MainActivity extends Activity {
         try {
             ncapps = NcappManager.list(this);
         } catch (IOException ex) {
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b031") + AndroidLang.tr(MainActivity.this, ex.getMessage()), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b031") + AndroidLang.tr(MainActivity.this, eAndroidLang.tr(MainActivity.this, x.getMessage())), Toast.LENGTH_LONG).show();
             return;
         }
         final List<com.neurocenter.core.AndroidExternalApps.InstalledApp> apks =
@@ -760,7 +760,7 @@ public final class MainActivity extends Activity {
                 options.addView(picker);
             }
         } catch (IOException | RuntimeException ex) {
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b032") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
+            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b032") + AndroidLang.tr(MainActivity.this, eAndroidLang.tr(MainActivity.this, x.getMessage())),
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -783,7 +783,7 @@ public final class MainActivity extends Activity {
                         }
                         dialog.dismiss();
                     } catch (IOException | RuntimeException ex) {
-                        Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b033") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
+                        Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b033") + AndroidLang.tr(MainActivity.this, eAndroidLang.tr(MainActivity.this, x.getMessage())),
                                 Toast.LENGTH_LONG).show();
                     }
                 }));
@@ -832,7 +832,7 @@ public final class MainActivity extends Activity {
                         Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.a105"),
                                 Toast.LENGTH_LONG).show();
                     } catch (RuntimeException ex) {
-                        Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b034") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
+                        Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b034") + AndroidLang.tr(MainActivity.this, eAndroidLang.tr(MainActivity.this, x.getMessage())),
                                 Toast.LENGTH_LONG).show();
                     }
                 }));
@@ -847,7 +847,7 @@ public final class MainActivity extends Activity {
         try {
             startActivityForResult(picker, REQUEST_NCAPP);
         } catch (RuntimeException ex) {
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b035") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
+            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b035") + AndroidLang.tr(MainActivity.this, eAndroidLang.tr(MainActivity.this, x.getMessage())),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -859,7 +859,7 @@ public final class MainActivity extends Activity {
                 staged = NcappManager.prepare(this, source);
             } catch (Exception failure) {
                 runOnUiThread(() -> Toast.makeText(this,
-                        AndroidLang.t(MainActivity.this, "mobile.b036") + AndroidLang.tr(MainActivity.this, failure.getMessage()),
+                        AndroidLang.t(MainActivity.this, "mobile.b036") + AndroidLang.tr(MainActivity.this, fAndroidLang.tr(MainActivity.this, ailure.getMessage())),
                         Toast.LENGTH_LONG).show());
                 return;
             }
@@ -906,7 +906,7 @@ public final class MainActivity extends Activity {
                                         }
                                     }
                                 } catch (Exception failure) {
-                                    outcome = AndroidLang.t(MainActivity.this, "mobile.b047") + AndroidLang.tr(MainActivity.this, failure.getMessage());
+                                    outcome = AndroidLang.t(MainActivity.this, "mobile.b047") + AndroidLang.tr(MainActivity.this, fAndroidLang.tr(MainActivity.this, ailure.getMessage()));
                                 } finally {
                                     NcappManager.discard(staged);
                                 }
@@ -1197,7 +1197,7 @@ public final class MainActivity extends Activity {
                 dialog.dismiss();
                 refresh();
             } catch (RuntimeException ex) {
-                Toast.makeText(this, ex.getMessage() == null ? AndroidLang.t(MainActivity.this, "mobile.a052") : ex.getMessage(),
+                Toast.makeText(this, AndroidLang.tr(MainActivity.this, ex.getMessage()) == null ? AndroidLang.t(MainActivity.this, "mobile.a052") : AndroidLang.tr(MainActivity.this, ex.getMessage()),
                         Toast.LENGTH_LONG).show();
             }
         }));
@@ -1365,7 +1365,7 @@ public final class MainActivity extends Activity {
                                 } catch (RuntimeException error) {
                                     new AlertDialog.Builder(this)
                                             .setTitle(AndroidLang.t(MainActivity.this, "mobile.b059"))
-                                            .setMessage(error.getMessage())
+                                            .setMessage(AndroidLang.tr(MainActivity.this, error.getMessage()))
                                             .setPositiveButton(AndroidLang.t(MainActivity.this, "mobile.a027"), null).show();
                                 }
                             }).show();
@@ -1444,7 +1444,7 @@ public final class MainActivity extends Activity {
                         () -> runOnUiThread(() ->
                                 syncStatus.setText(AndroidLang.t(MainActivity.this, "mobile.a055"))));
             } catch (Exception ex) {
-                failure = ex.getMessage() == null ? ex.toString() : ex.getMessage();
+                failure = AndroidLang.tr(MainActivity.this, ex.getMessage()) == null ? ex.toString() : AndroidLang.tr(MainActivity.this, ex.getMessage());
             } finally {
                 try {
                     descriptor.close();
@@ -1563,7 +1563,7 @@ public final class MainActivity extends Activity {
             discoverable.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, DISCOVERABLE_SECONDS);
             startActivityForResult(discoverable, REQUEST_DISCOVERABLE);
         } catch (SecurityException ex) {
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b071") + ex.getMessage(),
+            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b071") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -1618,7 +1618,7 @@ public final class MainActivity extends Activity {
             } catch (IOException error) {
                 new AlertDialog.Builder(this)
                         .setTitle(AndroidLang.t(this, "android.lang.importError"))
-                        .setMessage(error.getMessage())
+                        .setMessage(AndroidLang.tr(MainActivity.this, error.getMessage()))
                         .setPositiveButton(AndroidLang.t(this, "mobile.a027"), null).show();
             }
         }
@@ -1639,7 +1639,7 @@ public final class MainActivity extends Activity {
             syncStatus.setText(AndroidLang.t(MainActivity.this, "mobile.b077"));
         } catch (RuntimeException ex) {
             Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b078")
-                    + ex.getMessage(), Toast.LENGTH_LONG).show();
+                    + AndroidLang.tr(MainActivity.this, ex.getMessage()), Toast.LENGTH_LONG).show();
             updateBluetoothControls(false);
         }
     }
@@ -1660,7 +1660,7 @@ public final class MainActivity extends Activity {
         try {
             descriptor.close();
         } catch (IOException ex) {
-            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b079") + ex.getMessage(),
+            Toast.makeText(this, AndroidLang.t(MainActivity.this, "mobile.b079") + AndroidLang.tr(MainActivity.this, ex.getMessage()),
                     Toast.LENGTH_LONG).show();
         }
     }
