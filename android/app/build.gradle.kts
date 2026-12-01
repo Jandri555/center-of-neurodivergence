@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
 }
@@ -109,9 +111,9 @@ val verifyAndroidLanguages by tasks.registering {
     description = "Checks Spanish, English, Galician and Esperanto .lang catalogs"
     doLast {
         val locales = listOf("ES_ES", "EN_US", "GL_ES", "EO_EO")
-        fun load(file: java.io.File): java.util.Properties {
+        fun load(file: java.io.File): Properties {
             check(file.isFile) { "Missing bundled language: ${file.path}" }
-            val props = java.util.Properties()
+            val props = Properties()
             file.reader(Charsets.UTF_8).use { props.load(it) }
             return props
         }
