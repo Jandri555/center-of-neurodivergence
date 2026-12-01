@@ -189,6 +189,11 @@ final class AgendaStore {
         return syncJournal.linkedPeers();
     }
 
+    /** Unlinks only the pairing; never deletes local Agenda entries. */
+    synchronized boolean unlinkPeer(String deviceId) {
+        return syncJournal.unlinkPeer(deviceId);
+    }
+
     /** Whether this peer was previously synchronized with this device. */
     synchronized boolean knowsPeer(String deviceId) {
         return syncJournal.knowsPeer(deviceId);
@@ -205,20 +210,6 @@ final class AgendaStore {
     /** Mark causal history as covered after a full snapshot was persisted. */
     synchronized void acceptSnapshotClock(Map<String, Long> clock) {
         syncJournal.acceptSnapshotClock(clock);
-    }
-
-    /** Old copies are not valid new records when the mobile already deleted them. */
-    synchronized List<String> rejectedSnapshotEntries(List<AgendaOperation> snapshot) {
-        return syncJournal.rejectedSnapshotEntries(snapshot);
-    }
-
-    synchronized void retireEntries(List<String> rejectedIds) {
-        if (rejectedIds == null || rejectedIds.isEmpty()) return;
-        syncJournal.retireEntries(rejectedIds);
-        java.util.Set<String> ids = new java.util.HashSet<>(rejectedIds);
-        entries.removeIf(entry -> ids.contains(entry.id));
-        writeSnapshot();
-        rememberSavedState();
     }
 
     synchronized int pendingOperationsForPeer(String peerId) {

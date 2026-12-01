@@ -31,7 +31,7 @@ import java.util.UUID;
  * <p>Las operaciones se conservan en el dispositivo para que una sincronización
  * interrumpida pueda reintentarse. Solo se compactan las versiones obsoletas
  * confirmadas por TODOS los dispositivos vinculados. Se conservan las últimas
- * versiones causales y los borrados (tombstones) para nuevos dispositivos.</p>
+ * versiones causales vivas; los borrados confirmados no se conservan.</p>
  */
 final class AgendaSyncJournal {
 
@@ -84,9 +84,6 @@ final class AgendaSyncJournal {
         // Persistent causal frontier for discarded operations, preventing
         // a disconnected peer from resurrecting an already-delivered delete.
         Map<String, Long> compactedVectorClock = new LinkedHashMap<>();
-        // Identity-only tombstone index: old copied tasks cannot be
-        // resurrected by a newly paired PC after its deletion was compacted.
-        Set<String> retiredEntryIds = new LinkedHashSet<>();
         Map<String, PeerState> peers = new LinkedHashMap<>();
     }
 
@@ -139,8 +136,8 @@ final class AgendaSyncJournal {
      * por peer, nunca como un único "último sincronizado" global.
      *
      * Cada PC tiene su propio ACK. Las modificaciones antiguas se compactan
-     * cuando todos confirman el estado ganador, y las entradas eliminadas
-     * se reducen a un índice de IDs sin conservar sus acciones históricas.
+     * cuando todos confirman el estado ganador. Los borrados confirmados
+     * desaparecen: los PC nuevos incorporan su propia agenda al móvil.
      */
     synchronized void acknowledgePeer(String peerId, String peerName, Map<String, Long> peerClock) {
         if (peerId == null || peerId.trim().isEmpty()
@@ -195,6 +192,19 @@ final class AgendaSyncJournal {
             if (operation.counter > acknowledged.getOrDefault(operation.deviceId, 0L)) pending++;
         }
         return pending;
+    }
+
+    /**
+     * Removes only the peer's sync acknowledgement and its pairing.
+     * Agenda entries remain untouched. Outstanding changes are no longer
+     * held for this unlinked device and can be compacted.
+     */
+    synchronized boolean unlinkPeer(String peerId) {
+        if (peerId == null || !metadata.peers.containsKey(peerId)) return false;
+        metadata.peers.remove(peerId);
+        saveMetadataUnchecked();
+        compactAcknowledgedHistory();
+        return true;
     }
 
     synchronized List<PeerInfo> linkedPeers() {
@@ -311,17 +321,12 @@ final class AgendaSyncJournal {
         }
         Set<String> seenIds = new LinkedHashSet<>(knownOperationIds);
         List<AgendaOperation> accepted = new ArrayList<>();
-        List<AgendaOperation> retired = new ArrayList<>();
 
         for (AgendaOperation operation : incoming) {
             if (operation == null || !operation.isValid()
                     || seenIds.contains(operation.operationId)) continue;
             if (operation.counter <= metadata.compactedVectorClock
                     .getOrDefault(operation.deviceId, 0L)) continue;
-            if (metadata.retiredEntryIds.contains(operation.entryId)) {
-                retired.add(operation);
-                continue;
-            }
             if (byEntry.getOrDefault(operation.entryId, List.of()).stream()
                     .anyMatch(current -> happensBefore(operation, current))) continue;
 
@@ -342,25 +347,17 @@ final class AgendaSyncJournal {
             metadata.vectorClock.merge(operation.deviceId, operation.counter, Math::max);
             metadata.lamport = Math.max(metadata.lamport, operation.lamport);
         }
-        for (AgendaOperation operation : retired) {
-            // Remember rejected causal versions so the peer will not
-            // replay deleted tasks indefinitely.
-            mergeClock(operation.vectorClock);
-            metadata.vectorClock.merge(operation.deviceId, operation.counter, Math::max);
-            metadata.compactedVectorClock.merge(operation.deviceId, operation.counter, Math::max);
-            metadata.lamport = Math.max(metadata.lamport, operation.lamport);
-        }
-        if (!accepted.isEmpty() || !retired.isEmpty()) saveMetadataUnchecked();
+        if (!accepted.isEmpty()) saveMetadataUnchecked();
     }
 
     /**
      * Retain live state heads and any changes still needed by an offline peer.
-     * Once EVERY registered peer has ACKed the entire history of a deleted
-     * item, its tombstone and superseded versions can be dropped completely:
-     * a newly paired PC gets a live snapshot, not historical deletions.
+     * Once EVERY registered peer has ACKed an item's deletion, its
+     * tombstone can be dropped. A newly paired PC merges live snapshots;
+     * its pre-existing tasks are accepted as distinct records.
      */
     private void compactAcknowledgedHistory() {
-        if (metadata.peers.isEmpty() || operations.isEmpty()) return;
+        if (operations.isEmpty()) return;
 
         Map<String, List<AgendaOperation>> byEntry = new LinkedHashMap<>();
         for (AgendaOperation operation : operations) {
@@ -401,7 +398,6 @@ final class AgendaSyncJournal {
         // operation records. A crash between these writes can leave extra
         // operations (safe), never a pruned file with a missing frontier.
         try {
-            metadata.retiredEntryIds.addAll(fullyAcknowledgedDeletions);
             for (AgendaOperation operation : removed) {
                 metadata.compactedVectorClock.merge(
                         operation.deviceId, operation.counter, Math::max);
@@ -465,58 +461,6 @@ final class AgendaSyncJournal {
             if (AgendaOperation.DELETE.equals(op.type)) deletes.add(op);
         }
         return (deletes.isEmpty() ? heads : deletes).stream().max(ORDER).orElse(null);
-    }
-
-    /** IDs deleted on this hub, including compacted tombstones. */
-    synchronized List<String> rejectedSnapshotEntries(List<AgendaOperation> snapshot) {
-        if (snapshot == null || snapshot.isEmpty()) return List.of();
-        Set<String> deleted = new LinkedHashSet<>(metadata.retiredEntryIds);
-        Map<String, List<AgendaOperation>> byEntry = new LinkedHashMap<>();
-        for (AgendaOperation op : operations) {
-            byEntry.computeIfAbsent(op.entryId, ignored -> new ArrayList<>()).add(op);
-        }
-        for (Map.Entry<String, List<AgendaOperation>> entry : byEntry.entrySet()) {
-            AgendaOperation latest = winner(entry.getValue());
-            if (latest != null && AgendaOperation.DELETE.equals(latest.type)) {
-                deleted.add(entry.getKey());
-            }
-        }
-        Set<String> rejected = new LinkedHashSet<>();
-        for (AgendaOperation op : snapshot) {
-            if (op != null && deleted.contains(op.entryId)) rejected.add(op.entryId);
-        }
-        return List.copyOf(rejected);
-    }
-
-    /** Discard copied obsolete entries during first pairing. No migration. */
-    synchronized void retireEntries(List<String> rejected) {
-        if (rejected == null || rejected.isEmpty()) return;
-        Set<String> ids = new LinkedHashSet<>();
-        for (String id : rejected) {
-            if (id != null && !id.isBlank()) ids.add(id);
-        }
-        if (ids.isEmpty()) return;
-        List<AgendaOperation> retained = new ArrayList<>();
-        List<AgendaOperation> removed = new ArrayList<>();
-        for (AgendaOperation op : operations) {
-            (ids.contains(op.entryId) ? removed : retained).add(op);
-        }
-        try {
-            metadata.retiredEntryIds.addAll(ids);
-            for (AgendaOperation op : removed) {
-                metadata.compactedVectorClock.merge(op.deviceId, op.counter, Math::max);
-            }
-            saveMetadata();
-            if (!removed.isEmpty()) {
-                rewriteOperations(retained);
-                operations.clear();
-                operations.addAll(retained);
-                knownOperationIds.clear();
-                for (AgendaOperation op : retained) knownOperationIds.add(op.operationId);
-            }
-        } catch (IOException ex) {
-            throw new UncheckedIOException("No se pudo descartar una tarea obsoleta al vincular el PC.", ex);
-        }
     }
 
     private void rewriteOperations(List<AgendaOperation> retained) throws IOException {
@@ -603,7 +547,6 @@ final class AgendaSyncJournal {
             if (loaded.deviceId == null || loaded.deviceId.trim().isEmpty()) loaded.deviceId = UUID.randomUUID().toString();
             if (loaded.vectorClock == null) loaded.vectorClock = new LinkedHashMap<>();
             if (loaded.compactedVectorClock == null) loaded.compactedVectorClock = new LinkedHashMap<>();
-            if (loaded.retiredEntryIds == null) loaded.retiredEntryIds = new LinkedHashSet<>();
             if (loaded.peers == null) loaded.peers = new LinkedHashMap<>();
             for (Map.Entry<String, PeerState> item : loaded.peers.entrySet()) {
                 PeerState peer = item.getValue();
@@ -643,10 +586,6 @@ final class AgendaSyncJournal {
                 if (operation == null || !operation.isValid()) {
                     throw new IOException("Operación inválida en la línea " + (i + 1) + ".");
                 }
-                // A crash between saving the compact deletion index and
-                // rewriting the journal may leave a redundant old line. The
-                // durable deletion index remains authoritative on restart.
-                if (metadata.retiredEntryIds.contains(operation.entryId)) continue;
                 if (knownOperationIds.add(operation.operationId)) {
                     operations.add(operation);
                     mergeClock(operation.vectorClock);

@@ -57,7 +57,7 @@ final class AgendaSyncProtocol {
             OutputStream output,
             AgendaStore store,
             OperationMerger merger) throws IOException {
-        requireEnabled(store);
+        prepareAutomatically(store);
 
         // First advertise identity/causal frontier only. Sending the old
         // full journal before knowing who is listening wastes bandwidth.
@@ -91,10 +91,8 @@ final class AgendaSyncProtocol {
             throw new IOException("La modalidad de sincronización cambió durante el intercambio.");
         }
         if (response.snapshotMode) {
-            // The phone is authoritative about IDs it previously deleted.
-            // Retire stale copies from a PC restored from an old backup
-            // BEFORE its new baseline is persisted and acknowledged.
-            store.retireEntries(response.rejectedIds);
+            // Both devices keep their local live entries. Initial pairing
+            // combines the two snapshots without consulting old deletions.
             merger.merge(decodeSnapshot(response.snapshot));
             // The snapshot includes all live state for response.vectorClock.
             // Mark deleted/superseded historical actions as covered too.
@@ -128,7 +126,7 @@ final class AgendaSyncProtocol {
             OutputStream output,
             AgendaStore store,
             OperationMerger merger) throws IOException {
-        requireEnabled(store);
+        prepareAutomatically(store);
 
         SyncMessage hello = receive(input);
         requireKind(hello, "SYNC_HELLO");
@@ -148,16 +146,8 @@ final class AgendaSyncProtocol {
             throw new IOException("La identidad o modalidad de sincronización inicial no coincide.");
         }
 
-        List<String> rejected = List.of();
         if (freshPairing) {
-            List<AgendaOperation> currentVersions = decodeSnapshot(request.snapshot);
-            rejected = store.rejectedSnapshotEntries(currentVersions);
-            java.util.Set<String> rejectedSet = new java.util.HashSet<>(rejected);
-            List<AgendaOperation> accepted = new ArrayList<>();
-            for (AgendaOperation version : currentVersions) {
-                if (version != null && !rejectedSet.contains(version.entryId)) accepted.add(version);
-            }
-            merger.merge(accepted);
+            merger.merge(decodeSnapshot(request.snapshot));
             store.acceptSnapshotClock(request.vectorClock);
         } else {
             merger.merge(request.operations);
@@ -166,7 +156,6 @@ final class AgendaSyncProtocol {
 
         SyncMessage response = controlMessage("SYNC_RESPONSE", store);
         response.snapshotMode = freshPairing;
-        response.rejectedIds = rejected;
         if (freshPairing) {
             response.snapshot = encodeSnapshot(store.exportLiveSnapshot());
         } else {
@@ -321,9 +310,14 @@ final class AgendaSyncProtocol {
         }
     }
 
-    private static void requireEnabled(AgendaStore store) throws IOException {
-        if (store == null || !store.isSyncEnabled()) {
-            throw new IOException("Activa la sincronización de la agenda en ambos dispositivos antes de conectar.");
+    private static void prepareAutomatically(AgendaStore store) throws IOException {
+        if (store == null) throw new IOException("No hay una agenda disponible para sincronizar.");
+        try {
+            // The first actual sync connection initializes its operation
+            // baseline. No separate "Prepare synchronization" button.
+            store.enableSync();
+        } catch (RuntimeException error) {
+            throw new IOException("No se pudo preparar automáticamente la agenda.", error);
         }
     }
 
@@ -365,7 +359,6 @@ final class AgendaSyncProtocol {
             if (message.operations == null) message.operations = new ArrayList<>();
             if (message.snapshot == null) message.snapshot = new ArrayList<>();
             if (message.knownPeerIds == null) message.knownPeerIds = new ArrayList<>();
-            if (message.rejectedIds == null) message.rejectedIds = new ArrayList<>();
             return message;
         } catch (JsonParseException ex) {
             throw new IOException("El mensaje de sincronización contiene JSON no válido.", ex);
@@ -415,9 +408,6 @@ final class AgendaSyncProtocol {
         /** Current live versions only, not the historical operation journal. */
         List<SnapshotEntry> snapshot = new ArrayList<>();
         List<String> knownPeerIds = new ArrayList<>();
-        // Deleted IDs are exchanged only when the joining PC actually has
-        // a stale copy; the full tombstone index is never sent over the wire.
-        List<String> rejectedIds = new ArrayList<>();
         boolean snapshotMode;
         Map<String, Long> vectorClock = new LinkedHashMap<>();
     }
