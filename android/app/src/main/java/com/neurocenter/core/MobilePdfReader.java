@@ -100,6 +100,8 @@ public final class MobilePdfReader {
     private TextView status;
     private TextView pageLabel;
     private TextView zoomLabel;
+    private Button zoomMinus;
+    private Button zoomPlus;
     private TextView documentTitle;
     private Button previous;
     private Button next;
@@ -195,15 +197,17 @@ public final class MobilePdfReader {
         next.setContentDescription(t("android.pdf.next"));
         next.setOnClickListener(v -> setPage(pageIndex + 1));
         navigation.addView(next, new LinearLayout.LayoutParams(dp(45), dp(46)));
-        Button minus = button("−", false);
-        minus.setOnClickListener(v -> changeZoom(-.25));
-        navigation.addView(minus, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        zoomMinus = button("−", false);
+        zoomMinus.setContentDescription(t("android.pdf.zoomOut"));
+        zoomMinus.setOnClickListener(v -> changeZoom(-.25));
+        navigation.addView(zoomMinus, new LinearLayout.LayoutParams(dp(42), dp(46)));
         zoomLabel = label("", 12, true, colors.secondaryText());
         zoomLabel.setGravity(Gravity.CENTER);
         navigation.addView(zoomLabel, new LinearLayout.LayoutParams(dp(54), dp(46)));
-        Button plus = button("+", false);
-        plus.setOnClickListener(v -> changeZoom(.25));
-        navigation.addView(plus, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        zoomPlus = button("+", false);
+        zoomPlus.setContentDescription(t("android.pdf.zoomIn"));
+        zoomPlus.setOnClickListener(v -> changeZoom(.25));
+        navigation.addView(zoomPlus, new LinearLayout.LayoutParams(dp(42), dp(46)));
         layout.addView(navigation);
 
         LinearLayout settings = horizontal();
@@ -258,6 +262,8 @@ public final class MobilePdfReader {
         zoomLabel.setText(Math.round(zoom * 100) + "%");
         boolean isBionic = BIONIC.equals(mode);
         zoomLabel.setVisibility(isBionic ? View.GONE : View.VISIBLE);
+        zoomMinus.setVisibility(isBionic ? View.GONE : View.VISIBLE);
+        zoomPlus.setVisibility(isBionic ? View.GONE : View.VISIBLE);
         bionic.setBackground(MobileDashboard.shape(
                 BIONIC.equals(mode) ? palette().accent() : palette().secondaryButton(), dp(8)));
         original.setBackground(MobileDashboard.shape(
@@ -291,6 +297,7 @@ public final class MobilePdfReader {
         if (imageView != null) imageView.setImageDrawable(null);
         if (textView != null) textView.setText("");
         updateControls();
+        if (status != null) status.setText(t("android.pdf.loading"));
 
         worker.execute(() -> {
             closeWorkerDocument();
