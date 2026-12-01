@@ -86,28 +86,7 @@ final class MobilePdfText {
     }
 
     static SpannableStringBuilder styled(List<String> paragraphs, int strength) {
-        SpannableStringBuilder styled = new SpannableStringBuilder();
         double ratio = STRENGTH[clamp(strength, 1, 5) - 1];
-        for (String paragraph : paragraphs) {
-            Matcher word = WORD.matcher(paragraph);
-            while (word.find()) {
-                int count = paragraph.codePointCount(word.start(), word.end());
-                int boldPoints = Math.max(1, (int) Math.ceil(count * ratio));
-                int end = paragraph.offsetByCodePoints(word.start(), Math.min(count, boldPoints));
-                // Record positions before appending, and use exclusive span boundaries.
-                int offset = styled.length();
-                styled.append(paragraph, word.start(), word.end());
-                styled.setSpan(new StyleSpan(Typeface.BOLD), offset, offset + end - word.start(),
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                // Append whitespace and punctuation in their original positions.
-            }
-            // Rebuild this paragraph with the same spans but original separators.
-            // Prefix spans above use word-only text; replace with faithful paragraph below.
-            if (paragraph.length() > 0) {
-                // Remove the provisional word-only part and append the real paragraph.
-                int provisionalStart = styled.length();
-            }
-        }
         return appendStyledParagraphs(paragraphs, ratio);
     }
 
