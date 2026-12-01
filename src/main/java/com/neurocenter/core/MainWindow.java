@@ -543,6 +543,9 @@ public final class MainWindow extends JFrame {
             close.setToolTipText("agenda".equals(id)
                     ? Lang.t("window.006")
                     : Lang.t("window.007") + text);
+            close.putClientProperty("neurocenter.englishHint",
+                    "agenda".equals(id) ? "Hide Agenda from recent apps (continues running)"
+                            : "Close " + text);
             close.setFocusable(false);
             close.setOpaque(false);
             close.setContentAreaFilled(false);

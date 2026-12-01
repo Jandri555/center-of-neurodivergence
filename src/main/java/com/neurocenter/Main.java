@@ -1,6 +1,7 @@
 package com.neurocenter;
 
 import com.neurocenter.core.Lang;
+import com.neurocenter.core.EsperantoButtonHints;
 import com.neurocenter.core.AppPaths;
 import com.neurocenter.core.MainWindow;
 import com.neurocenter.core.NeuroCenterSecurity;
@@ -114,6 +115,8 @@ public final class Main {
             UIManager.put("OptionPane.cancelButtonText", Lang.t("main.008"));
             UIManager.put("OptionPane.yesButtonText", Lang.t("main.009"));
             UIManager.put("OptionPane.noButtonText", Lang.t("main.010"));
+            // Passive English explanations over Esperanto buttons after 5 s.
+            EsperantoButtonHints.install();
             MainWindow window = new MainWindow(settings, backgroundStartup);
             // Do not briefly show and hide: Windows Startup must never flash
             // a window. Fall back to the normal UI if the tray is unavailable.
