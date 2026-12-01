@@ -916,7 +916,9 @@ public final class MainWindow extends JFrame {
     private JComponent errorPanel(NeuroApp p, Throwable t) {
         StringWriter sw = new StringWriter();
         t.printStackTrace(new PrintWriter(sw));
-        JTextArea area = new JTextArea("«" + p.name() + Lang.t("window.023") + sw);
+        String detail = t.getMessage() == null ? t.toString() : Lang.resolveError(t.getMessage());
+        JTextArea area = new JTextArea("«" + p.name() + Lang.t("window.023")
+                + detail + "\n\n" + sw);
         area.setEditable(false);
         area.setLineWrap(true);
         area.setBorder(new EmptyBorder(20, 20, 20, 20));
