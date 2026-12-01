@@ -668,11 +668,11 @@ public final class MainActivity extends Activity {
                             app.archive(), ParcelFileDescriptor.MODE_READ_ONLY)) {
                         INcappWorker worker = INcappWorker.Stub.asInterface(binder);
                         if (!worker.isIsolated()) {
-                            throw new SecurityException("El proceso NO está aislado.");
+                            throw new SecurityException(AndroidLang.t(MainActivity.this, "mobile.b024"));
                         }
                         String digest = worker.sha256(archive);
                         if (!app.sha256().equals(digest)) {
-                            throw new SecurityException("La huella del archivo no coincide.");
+                            throw new SecurityException(AndroidLang.t(MainActivity.this, "mobile.b025"));
                         }
                         outcome = "Comprobado: el proceso aislado puede leer el archivo "
                                 + "recibido por Binder. No se ha ejecutado código de la app.";
