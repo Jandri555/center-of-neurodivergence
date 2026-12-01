@@ -182,7 +182,7 @@ public final class NcappUiController {
                         activity.getMainExecutor(), connection);
                 if (!bound) error(AndroidLang.t(activity, "mobile.c023"));
             } catch (RuntimeException ex) {
-                error(AndroidLang.t(activity, "mobile.c024") + ex.getMessage());
+                error(AndroidLang.t(activity, "mobile.c024") + failureDetail(ex));
             }
         }
 
@@ -264,7 +264,7 @@ public final class NcappUiController {
                     present(output);
                 }
             } catch (Exception ex) {
-                error(AndroidLang.t(activity, "mobile.c033") + ex);
+                error(AndroidLang.t(activity, "mobile.c033") + failureDetail(ex));
             }
         }
 
@@ -276,7 +276,7 @@ public final class NcappUiController {
                 try {
                     present(worker.dispatchAction(id));
                 } catch (Exception ex) {
-                    error(AndroidLang.t(activity, "mobile.c034") + ex);
+                    error(AndroidLang.t(activity, "mobile.c034") + failureDetail(ex));
                 }
             });
         }
@@ -364,7 +364,7 @@ public final class NcappUiController {
                     }
                 });
             } catch (Exception ex) {
-                error("La app devolvió una interfaz inválida: " + ex.getMessage());
+                error(AndroidLang.t(activity, "mobile.ncapp.ui.invalidUiPrefix") + failureDetail(ex));
             }
         }
 
@@ -416,7 +416,7 @@ public final class NcappUiController {
                     String result = NcappHostServices.handle(activity, app, requestJson, true);
                     present(worker.deliverHostResponse(capability, result));
                 } catch (Exception failure) {
-                    error(AndroidLang.t(activity, "mobile.c038") + failure);
+                    error(AndroidLang.t(activity, "mobile.c038") + failureDetail(failure));
                 }
             });
         }
@@ -428,9 +428,14 @@ public final class NcappUiController {
                     String response = new JSONObject().put("ok", false).put("error", reason).toString();
                     present(worker.deliverHostResponse(capability, response));
                 } catch (Exception failure) {
-                    error(AndroidLang.t(activity, "mobile.b105") + failure);
+                    error(AndroidLang.t(activity, "mobile.b105") + failureDetail(failure));
                 }
             });
+        }
+
+        private String failureDetail(Throwable failure) {
+            String detail = failure.getMessage();
+            return AndroidLang.tr(activity, detail == null ? failure.toString() : detail);
         }
 
         void showText(String message) {
