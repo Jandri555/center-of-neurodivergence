@@ -20,17 +20,17 @@ import java.util.function.BooleanSupplier;
 /**
  * Protocolo bidireccional de sincronización independiente de USB o Bluetooth.
  *
- * <p>El iniciador envía sus operaciones; el receptor las guarda y responde
- * con su historial completo; el iniciador lo incorpora y confirma el reloj
- * causal resultante. El receptor solo confirma cuando ese reloj incluye
- * todas las operaciones que conoce.</p>
+ * <p>Los dispositivos ya vinculados intercambian únicamente cambios
+ * posteriores al reloj causal del otro. Al vincular un PC nuevo, se envía
+ * una instantánea del estado vivo (una versión por entrada), nunca años
+ * de acciones o tombstones. El receptor confirma después de persistirlos.</p>
  *
  * <p>Los streams pertenecen al transporte y no se cierran aquí. Cada frame
  * utiliza una longitud de 32 bits seguida de JSON UTF-8.</p>
  */
 final class AgendaSyncProtocol {
 
-    static final int VERSION = 2;
+    static final int VERSION = 3;
     private static final int MAX_FRAME_BYTES = 64 * 1024 * 1024;
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -59,17 +59,47 @@ final class AgendaSyncProtocol {
             OperationMerger merger) throws IOException {
         requireEnabled(store);
 
-        SyncMessage request = message("SYNC_REQUEST", store);
+        // First advertise identity/causal frontier only. Sending the old
+        // full journal before knowing who is listening wastes bandwidth.
+        SyncMessage hello = controlMessage("SYNC_HELLO", store);
+        hello.knownPeerIds = knownPeerIds(store);
+        send(output, hello);
+
+        SyncMessage plan = receive(input);
+        requireKind(plan, "SYNC_PLAN");
+        requirePeerIdentity(plan, store);
+        // Desktop can be linked to one phone, whereas a phone can link to
+        // several PCs. Do not silently attach a second phone to a PC.
+        if (!store.knowsPeer(plan.deviceId) && !store.linkedPeers().isEmpty()) {
+            throw new IOException("Este ordenador ya está vinculado a otro móvil. "
+                    + "Desvincúlalo antes de cambiar de teléfono.");
+        }
+
+        SyncMessage request = controlMessage("SYNC_REQUEST", store);
+        request.snapshotMode = plan.snapshotMode;
+        if (plan.snapshotMode) {
+            request.snapshot = store.exportLiveSnapshot();
+        } else {
+            request.operations = store.exportOperationsAfter(plan.vectorClock);
+        }
         send(output, request);
 
         SyncMessage response = receive(input);
         requireKind(response, "SYNC_RESPONSE");
         requirePeerIdentity(response, store);
-        merger.merge(response.operations);
+        if (response.snapshotMode != plan.snapshotMode) {
+            throw new IOException("La modalidad de sincronización cambió durante el intercambio.");
+        }
+        if (response.snapshotMode) {
+            merger.merge(response.snapshot);
+            // The snapshot includes all live state for response.vectorClock.
+            // Mark deleted/superseded historical actions as covered too.
+            store.acceptSnapshotClock(response.vectorClock);
+        } else {
+            merger.merge(response.operations);
+        }
         store.acknowledgePeer(response.deviceId, response.deviceName, response.vectorClock);
 
-        // Confirmamos exactamente el reloj que el servidor incluyó en su respuesta.
-        // Las ediciones creadas mientras se negocia se enviarán en la sesión continua.
         Map<String, Long> acknowledgedClock = new LinkedHashMap<>(response.vectorClock);
         SyncMessage ack = controlMessage("SYNC_ACK", store);
         ack.vectorClock = acknowledgedClock;
@@ -84,16 +114,11 @@ final class AgendaSyncProtocol {
         store.acknowledgePeer(complete.deviceId, complete.deviceName, complete.vectorClock);
     }
 
-    /**
-     * Sincroniza desde el lado que espera una conexión (por ejemplo, Android).
-     */
+    /** Android is a hub: it can retain independent clocks for many PCs. */
     static void runServer(InputStream input, OutputStream output, AgendaStore store) throws IOException {
         runServer(input, output, store, store::mergeOperations);
     }
 
-    /**
-     * Variante que permite aplicar las operaciones en el hilo propietario de la agenda.
-     */
     static void runServer(
             InputStream input,
             OutputStream output,
@@ -101,15 +126,39 @@ final class AgendaSyncProtocol {
             OperationMerger merger) throws IOException {
         requireEnabled(store);
 
+        SyncMessage hello = receive(input);
+        requireKind(hello, "SYNC_HELLO");
+        requirePeerIdentity(hello, store);
+
+        boolean freshPairing = !store.knowsPeer(hello.deviceId)
+                || !hello.knownPeerIds.contains(store.syncDeviceId());
+        SyncMessage plan = controlMessage("SYNC_PLAN", store);
+        plan.snapshotMode = freshPairing;
+        send(output, plan);
+
         SyncMessage request = receive(input);
         requireKind(request, "SYNC_REQUEST");
         requirePeerIdentity(request, store);
-        merger.merge(request.operations);
+        if (!hello.deviceId.equals(request.deviceId)
+                || request.snapshotMode != freshPairing) {
+            throw new IOException("La identidad o modalidad de sincronización inicial no coincide.");
+        }
+
+        if (freshPairing) {
+            merger.merge(request.snapshot);
+            store.acceptSnapshotClock(request.vectorClock);
+        } else {
+            merger.merge(request.operations);
+        }
         store.acknowledgePeer(request.deviceId, request.deviceName, request.vectorClock);
 
-        // Conservamos el reloj exacto enviado: una edición local concurrente
-        // no debe invalidar el ACK de este intercambio inicial.
-        SyncMessage response = message("SYNC_RESPONSE", store);
+        SyncMessage response = controlMessage("SYNC_RESPONSE", store);
+        response.snapshotMode = freshPairing;
+        if (freshPairing) {
+            response.snapshot = store.exportLiveSnapshot();
+        } else {
+            response.operations = store.exportOperationsAfter(hello.vectorClock);
+        }
         Map<String, Long> responseClock = new LinkedHashMap<>(response.vectorClock);
         send(output, response);
 
@@ -117,13 +166,21 @@ final class AgendaSyncProtocol {
         requireKind(ack, "SYNC_ACK");
         requirePeerIdentity(ack, store);
         if (!covers(ack.vectorClock, responseClock)) {
-            throw new IOException("La confirmación del iniciador no cubre todo el historial enviado por el receptor.");
+            throw new IOException("La confirmación del iniciador no cubre todo el estado enviado.");
         }
         store.acknowledgePeer(ack.deviceId, ack.deviceName, ack.vectorClock);
 
         SyncMessage complete = controlMessage("SYNC_COMPLETE", store);
         complete.vectorClock = responseClock;
         send(output, complete);
+    }
+
+    private static List<String> knownPeerIds(AgendaStore store) {
+        List<String> ids = new ArrayList<>();
+        for (AgendaSyncJournal.PeerInfo peer : store.linkedPeers()) {
+            ids.add(peer.deviceId);
+        }
+        return ids;
     }
 
     /**
@@ -196,12 +253,6 @@ final class AgendaSyncProtocol {
         }
     }
 
-    private static SyncMessage message(String kind, AgendaStore store) {
-        SyncMessage message = controlMessage(kind, store);
-        message.operations = store.exportOperations();
-        return message;
-    }
-
     private static SyncMessage controlMessage(String kind, AgendaStore store) {
         SyncMessage message = new SyncMessage();
         message.kind = kind;
@@ -268,6 +319,8 @@ final class AgendaSyncProtocol {
             }
             if (message.vectorClock == null) message.vectorClock = new LinkedHashMap<>();
             if (message.operations == null) message.operations = new ArrayList<>();
+            if (message.snapshot == null) message.snapshot = new ArrayList<>();
+            if (message.knownPeerIds == null) message.knownPeerIds = new ArrayList<>();
             return message;
         } catch (JsonParseException ex) {
             throw new IOException("El mensaje de sincronización contiene JSON no válido.", ex);
@@ -295,6 +348,10 @@ final class AgendaSyncProtocol {
         String deviceId;
         String deviceName;
         List<AgendaOperation> operations = new ArrayList<>();
+        /** Current live versions only, not the historical operation journal. */
+        List<AgendaOperation> snapshot = new ArrayList<>();
+        List<String> knownPeerIds = new ArrayList<>();
+        boolean snapshotMode;
         Map<String, Long> vectorClock = new LinkedHashMap<>();
     }
 }
