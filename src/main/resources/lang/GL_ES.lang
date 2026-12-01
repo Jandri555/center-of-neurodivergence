@@ -573,3 +573,16 @@ agenda.store.error.003=É obrigatoria unha orixe de importación.
 manifest.error.001=A lista de permisos do manifesto é demasiado longa.
 manifest.error.002=Permiso non recoñecido no manifesto: {0}
 manifest.error.003=Permiso duplicado: {0}
+
+# Errores de Windows, instancia única e iconos
+single.error.001=Interrompeuse a comprobación da instancia existente.
+single.error.002=Xa hai unha instancia en execución, pero non se puido activar a súa xanela.
+single.error.003=O controlador de activación non pode ser nulo.
+single.error.004=Falta o controlador .ncapp.
+shortcut.error.001=Non se puido atopar o executable instalado de NeuroCenter.
+shortcut.error.002=Non se atopa a icona personalizada: {0}
+shortcut.error.003=A actualización dos accesos directos de Windows superou o tempo límite.
+shortcut.error.004=PowerShell non puido actualizar os accesos directos. {0}
+shortcut.error.005=Windows non devolveu o número de accesos directos actualizados.
+windows.icon.error.001=A icona personalizada non é unha imaxe válida.
+windows.icon.error.002=Non se puido codificar a icona para Windows.
