@@ -3,6 +3,7 @@ package com.neurocenter.apps.agenda;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import com.neurocenter.core.Lang;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -93,7 +94,7 @@ final class AgendaSyncJournal {
 
     AgendaSyncJournal(Path agendaFile, String deviceName) throws IOException {
         Path parent = agendaFile.toAbsolutePath().getParent();
-        if (parent == null) throw new IOException("No se pudo resolver la carpeta de la agenda.");
+        if (parent == null) throw new IOException(Lang.t("agenda.journal.error.001"));
         this.operationsFile = parent.resolve("agenda-operations.jsonl");
         this.metadataFile = parent.resolve("agenda-sync.json");
         this.metadata = loadMetadata();
@@ -543,7 +544,7 @@ final class AgendaSyncJournal {
         if (!Files.isRegularFile(metadataFile)) return new Metadata();
         try {
             Metadata loaded = gson.fromJson(new String(Files.readAllBytes(metadataFile), StandardCharsets.UTF_8), Metadata.class);
-            if (loaded == null) throw new IOException("El archivo de sincronización está vacío.");
+            if (loaded == null) throw new IOException(Lang.t("agenda.journal.error.002"));
             if (loaded.deviceId == null || loaded.deviceId.trim().isEmpty()) loaded.deviceId = UUID.randomUUID().toString();
             if (loaded.vectorClock == null) loaded.vectorClock = new LinkedHashMap<>();
             if (loaded.compactedVectorClock == null) loaded.compactedVectorClock = new LinkedHashMap<>();
@@ -562,7 +563,7 @@ final class AgendaSyncJournal {
             }
             return loaded;
         } catch (JsonParseException ex) {
-            throw new IOException("El archivo de configuración de sincronización está dañado.", ex);
+            throw new IOException(Lang.t("agenda.journal.error.003"), ex);
         }
     }
 
@@ -584,7 +585,7 @@ final class AgendaSyncJournal {
             try {
                 AgendaOperation operation = gson.fromJson(line, AgendaOperation.class);
                 if (operation == null || !operation.isValid()) {
-                    throw new IOException("Operación inválida en la línea " + (i + 1) + ".");
+                    throw new IOException(Lang.format("agenda.journal.error.004", i + 1));
                 }
                 if (knownOperationIds.add(operation.operationId)) {
                     operations.add(operation);
@@ -593,7 +594,7 @@ final class AgendaSyncJournal {
                     metadata.lamport = Math.max(metadata.lamport, operation.lamport);
                 }
             } catch (JsonParseException ex) {
-                throw new IOException("Historial de sincronización dañado en la línea " + (i + 1) + ".", ex);
+                throw new IOException(Lang.format("agenda.journal.error.005", i + 1), ex);
             }
         }
     }
@@ -612,7 +613,7 @@ final class AgendaSyncJournal {
                 channel.force(true);
             }
         } catch (IOException ex) {
-            throw new UncheckedIOException("No se pudo guardar el lote de sincronización.", ex);
+            throw new UncheckedIOException(Lang.t("agenda.journal.error.006"), ex);
         }
     }
 
@@ -627,7 +628,7 @@ final class AgendaSyncJournal {
                 channel.force(true);
             }
         } catch (IOException ex) {
-            throw new UncheckedIOException("No se pudo escribir el historial de sincronización.", ex);
+            throw new UncheckedIOException(Lang.t("agenda.journal.error.007"), ex);
         }
     }
 
@@ -635,7 +636,7 @@ final class AgendaSyncJournal {
         try {
             saveMetadata();
         } catch (IOException ex) {
-            throw new UncheckedIOException("No se pudo guardar el estado de sincronización.", ex);
+            throw new UncheckedIOException(Lang.t("agenda.journal.error.008"), ex);
         }
     }
 
