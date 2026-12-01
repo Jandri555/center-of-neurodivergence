@@ -1,5 +1,7 @@
 package com.neurocenter.core;
 
+import com.neurocenter.api.NeuroCenterCapabilities;
+
 import android.app.Activity;
 import android.app.AlertDialog;
   import android.content.ComponentName;
@@ -291,11 +293,18 @@ public final class NcappUiController {
                         throw new SecurityException("Demasiadas solicitudes consecutivas al host.");
                     }
                     String capability = hostRequest.getString("capability");
-                    if (!"agenda.read".equals(capability) && !"agenda.write".equals(capability)) {
+                    if (!"agenda.read".equals(capability) && !"agenda.write".equals(capability)
+                            && !NeuroCenterCapabilities.UI_LANGUAGE.equals(capability)) {
                         throw new SecurityException("Esta capacidad todavía no tiene puente móvil: "
                                 + capability);
                     }
                     String requestJson = hostRequest.toString();
+                    if (NeuroCenterCapabilities.UI_LANGUAGE.equals(capability)) {
+                        // Reading the host display language is not a dangerous
+                        // capability and must not require manifest permissions.
+                        executeHostRequest(capability, requestJson);
+                        return;
+                    }
                     if (!app.declaredPermissions().contains(capability)) {
                         deliverDenied(capability, "Permiso no declarado en el manifiesto de la app.");
                         return;

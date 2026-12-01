@@ -13,6 +13,8 @@ import java.util.List;
 public final class NeuroCenterCapabilities {
     public static final String AGENDA_READ = "agenda.read";
     public static final String AGENDA_WRITE = "agenda.write";
+    /** Public read-only UI metadata; deliberately NOT a permission. */
+    public static final String UI_LANGUAGE = "ui.language";
     public static final String CREDENTIALS_ACCESS = "credentials.access";
     public static final String NETWORK_CONNECT = "network.connect";
     public static final String NETWORK_LISTEN = "network.listen";

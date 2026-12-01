@@ -3,6 +3,7 @@ package com.neurocenter.apps.agenda;
 import android.content.Context;
 
 import com.neurocenter.api.NeuroCenterCapabilities;
+import com.neurocenter.api.NeuroCenterLocale;
 import com.neurocenter.core.NcappManager;
 import com.neurocenter.core.NcappPermissionStore;
 import com.neurocenter.core.AndroidPluginServices;
@@ -30,6 +31,16 @@ public final class NcappHostServices {
             JSONObject req = new JSONObject(request);
             String capability = req.getString("capability");
             String operation = req.getString("operation");
+            if (NeuroCenterCapabilities.UI_LANGUAGE.equals(capability)) {
+                if (!"get".equals(operation)) {
+                    throw new IllegalArgumentException("Operación de idioma no admitida.");
+                }
+                // Read-only public host information. No permission prompts.
+                return new JSONObject().put("ok", true)
+                        .put("languageCode", NeuroCenterLocale.code(context))
+                        .put("languageTag", NeuroCenterLocale.current(context).toLanguageTag())
+                        .toString();
+            }
             if (!NeuroCenterCapabilities.isSupported(capability)) {
                 throw new SecurityException("Capacidad desconocida.");
             }
