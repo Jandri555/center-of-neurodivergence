@@ -90,8 +90,13 @@ public final class AndroidLang {
             String errorKey = originalSpanish.substring(0, delimiter);
             String template = cat.strings.getProperty(errorKey);
             if (template != null) {
-                String argument = originalSpanish.substring(delimiter + 1);
-                return template.contains("{0}") ? template.replace("{0}", argument) : template + argument;
+                String[] arguments = originalSpanish.substring(delimiter + 1).split("\\\\|", -1);
+                if (!template.contains("{0}")) return template + String.join("|", arguments);
+                String translated = template;
+                for (int i = 0; i < arguments.length; i++) {
+                    translated = translated.replace("{" + i + "}", arguments[i]);
+                }
+                return translated;
             }
         }
         String key = cat.spanishLookup.get(originalSpanish);
