@@ -367,3 +367,8 @@ mobile.capability.error.001=Unrecognized capability:
 mobile.capability.error.002=Undeclared capability: 
 mobile.capability.error.003=Invalid Android signature fingerprint.
 mobile.capability.error.004=Invalid Android package name.
+
+# Errores de importación de idiomas
+android.lang.error.tooLarge=The language file exceeds 1 MiB.
+android.lang.error.badName=Choose a language file named XX_YY.lang.
+android.lang.error.open=The selected document could not be opened.
