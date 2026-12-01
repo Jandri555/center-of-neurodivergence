@@ -289,6 +289,12 @@ final class AgendaSyncJournal {
     synchronized void mergeOperations(List<AgendaOperation> incoming) {
         if (incoming == null || incoming.isEmpty()) return;
         boolean changed = false;
+        // Index once for this incoming batch; otherwise a first-time PC with
+        // thousands of live tasks would scan the entire journal per task.
+        Map<String, List<AgendaOperation>> byEntry = new LinkedHashMap<>();
+        for (AgendaOperation existing : operations) {
+            byEntry.computeIfAbsent(existing.entryId, ignored -> new ArrayList<>()).add(existing);
+        }
         for (AgendaOperation operation : incoming) {
             if (operation == null || !operation.isValid()
                     || knownOperationIds.contains(operation.operationId)) continue;
@@ -310,11 +316,11 @@ final class AgendaSyncJournal {
             // A peer may resend a historical operation that was already
             // compacted. Do not reintroduce a version dominated by one of
             // the retained full-state operations (including tombstones).
-            if (operations.stream().anyMatch(current ->
-                    current.entryId.equals(operation.entryId)
-                            && happensBefore(operation, current))) continue;
+            if (byEntry.getOrDefault(operation.entryId, List.of()).stream()
+                    .anyMatch(current -> happensBefore(operation, current))) continue;
             append(operation);
             operations.add(operation);
+            byEntry.computeIfAbsent(operation.entryId, ignored -> new ArrayList<>()).add(operation);
             knownOperationIds.add(operation.operationId);
             mergeClock(operation.vectorClock);
             metadata.vectorClock.merge(operation.deviceId, operation.counter, Math::max);
@@ -338,14 +344,15 @@ final class AgendaSyncJournal {
             byEntry.computeIfAbsent(operation.entryId, ignored -> new ArrayList<>()).add(operation);
         }
 
-        // Only fully ACKed deletes can be forgotten. A concurrent delete
-        // wins over an update, so all concurrent heads are removed together
-        // once no existing peer still needs them.
+        // Compute causal winners ONCE per item. The old implementation
+        // recalculated a quadratic winner scan for every historic version.
+        Map<String, AgendaOperation> winnerByEntry = new LinkedHashMap<>();
         Set<String> fullyAcknowledgedDeletions = new LinkedHashSet<>();
         for (Map.Entry<String, List<AgendaOperation>> entry : byEntry.entrySet()) {
             List<AgendaOperation> history = entry.getValue();
-            AgendaOperation winner = winner(history);
-            if (winner != null && AgendaOperation.DELETE.equals(winner.type)
+            AgendaOperation latest = winner(history);
+            winnerByEntry.put(entry.getKey(), latest);
+            if (latest != null && AgendaOperation.DELETE.equals(latest.type)
                     && history.stream().allMatch(this::acknowledgedByAll)) {
                 fullyAcknowledgedDeletions.add(entry.getKey());
             }
@@ -354,9 +361,7 @@ final class AgendaSyncJournal {
         List<AgendaOperation> retained = new ArrayList<>();
         List<AgendaOperation> removed = new ArrayList<>();
         for (AgendaOperation operation : operations) {
-            // Once all peers know the winner, keep only the current head.
-            // Fully acknowledged concurrent losing edits are also obsolete.
-            AgendaOperation latest = winner(byEntry.get(operation.entryId));
+            AgendaOperation latest = winnerByEntry.get(operation.entryId);
             boolean superseded = acknowledgedByAll(operation)
                     && latest != operation
                     && latest != null
@@ -415,11 +420,23 @@ final class AgendaSyncJournal {
     }
 
     private static AgendaOperation winner(List<AgendaOperation> history) {
-        List<AgendaOperation> heads = history.stream()
-                .filter(candidate -> history.stream().noneMatch(other ->
-                        other != candidate && happensBefore(candidate, other)))
-                .collect(java.util.stream.Collectors.toList());
-        // When an edit and a delete happen concurrently, deletion wins.
+        // Incremental maximal causal heads: O(versions * concurrent_heads).
+        // Ordinary sequential editing has just one head, instead of an
+        // O(versions^2) pairwise comparison of all past edits.
+        List<AgendaOperation> heads = new ArrayList<>();
+        for (AgendaOperation op : history) {
+            boolean dominated = false;
+            for (AgendaOperation head : heads) {
+                if (happensBefore(op, head)) {
+                    dominated = true;
+                    break;
+                }
+            }
+            if (dominated) continue;
+            heads.removeIf(head -> happensBefore(head, op));
+            heads.add(op);
+        }
+        // A concurrent delete always beats an upsert.
         List<AgendaOperation> deletes = new ArrayList<>();
         for (AgendaOperation op : heads) {
             if (AgendaOperation.DELETE.equals(op.type)) deletes.add(op);
