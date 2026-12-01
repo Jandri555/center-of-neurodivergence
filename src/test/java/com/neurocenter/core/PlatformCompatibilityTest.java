@@ -89,7 +89,7 @@ class PlatformCompatibilityTest {
         IOException error = assertThrows(IOException.class,
                 () -> targets.require(NeuroPlatform.DESKTOP, "la app «Solo móvil»"));
 
-        assertTrue(error.getMessage().contains(NeuroPlatform.DESKTOP.label()));
+        assertTrue(error.getMessage().contains(Lang.t("platform.desktop")));
         assertTrue(error.getMessage().contains(Lang.t("platform.mobile")));
     }
 
@@ -135,7 +135,7 @@ class PlatformCompatibilityTest {
         IOException error = assertThrows(IOException.class,
                 () -> targets.require(NeuroPlatform.DESKTOP, "el tema «Tema móvil»"));
 
-        assertTrue(error.getMessage().contains(NeuroPlatform.DESKTOP.label()));
+        assertTrue(error.getMessage().contains(Lang.t("platform.desktop")));
         assertTrue(error.getMessage().contains(Lang.t("platform.mobile")));
     }
 
