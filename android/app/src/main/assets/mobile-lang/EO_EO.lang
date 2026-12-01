@@ -349,3 +349,6 @@ mobile.external.error.missingAppPrefix=La aplikaĵo «
 mobile.external.error.missingAppSuffix=» ne plu estas instalita aŭ forigis sian enirpunkton.
 mobile.external.error.invalidPackageName=Nevalida pakaĵnomo.
 mobile.ncapp.error.031=Mankas deviga manifesta kampo: {0}.
+
+mobile.ncapp.info.noVersion=Sen versio
+mobile.ncapp.info.unknownVendor=Nekonata
