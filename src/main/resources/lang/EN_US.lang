@@ -573,3 +573,16 @@ agenda.store.error.003=An import source is required.
 manifest.error.001=The manifest permission list is too long.
 manifest.error.002=Unrecognized manifest permission: {0}
 manifest.error.003=Duplicate permission: {0}
+
+# Errores de Windows, instancia única e iconos
+single.error.001=Checking the existing instance was interrupted.
+single.error.002=An instance is already running, but its window could not be activated.
+single.error.003=The activation handler must not be null.
+single.error.004=The .ncapp handler is missing.
+shortcut.error.001=Could not find the installed NeuroCenter executable.
+shortcut.error.002=Custom icon not found: {0}
+shortcut.error.003=Updating Windows shortcuts timed out.
+shortcut.error.004=PowerShell could not update the shortcuts. {0}
+shortcut.error.005=Windows did not report how many shortcuts were updated.
+windows.icon.error.001=The custom icon is not a valid image.
+windows.icon.error.002=Could not encode the icon for Windows.
