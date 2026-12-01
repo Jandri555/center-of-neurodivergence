@@ -68,6 +68,44 @@ class LangTest {
     }
 
     @Test
+    void manualLanguagePreferenceAndEsperantoEnglishHints() {
+        try {
+            Lang.configure("EO_EO");
+            assertEquals("EO_EO", Lang.preference());
+            assertEquals("Malfermi", Lang.t("window.001"));
+            assertTrue(Lang.isEsperantoActive());
+            assertEquals("Open", Lang.englishForVisible("Malfermi"));
+            assertEquals("General settings", Lang.englishForVisible("Ĝeneralaj agordoj"));
+            assertEquals(5_000, EsperantoButtonHints.HOVER_DELAY_MS);
+
+            Lang.configure("GL_ES");
+            assertEquals("Saír", Lang.t("window.002"));
+            assertFalse(Lang.isEsperantoActive());
+            assertNull(Lang.englishForVisible("Saír"));
+
+            Lang.configure("EN_US");
+            assertEquals("Open", Lang.t("window.001"));
+            assertFalse(Lang.isEsperantoActive());
+        } finally {
+            Lang.configure("SYSTEM");
+        }
+    }
+
+    @Test
+    void discoveredUserLangFilesBecomeManualLanguageChoices() throws Exception {
+        Files.writeString(temp.resolve("FR_FR.lang"),
+                "window.001=Ouvrir\n", StandardCharsets.UTF_8);
+        var choices = Lang.availableLanguages(temp);
+        assertEquals("SYSTEM", choices.get(0).code());
+        assertTrue(choices.stream().anyMatch(language -> language.code().equals("ES_ES")));
+        assertTrue(choices.stream().anyMatch(language -> language.code().equals("EN_US")));
+        assertTrue(choices.stream().anyMatch(language -> language.code().equals("GL_ES")));
+        assertTrue(choices.stream().anyMatch(language -> language.code().equals("EO_EO")));
+        assertTrue(choices.stream().anyMatch(language -> language.code().equals("FR_FR")));
+        assertFalse(choices.stream().anyMatch(language -> language.code().contains("..")));
+    }
+
+    @Test
     void allReferencedDesktopKeysExistInBothBundledLanguages() throws Exception {
         Properties es = properties("ES_ES");
         Properties en = properties("EN_US");
