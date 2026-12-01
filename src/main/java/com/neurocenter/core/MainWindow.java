@@ -915,6 +915,40 @@ public final class MainWindow extends JFrame {
 
         JPanel generalOptions = new JPanel();
         generalOptions.setLayout(new BoxLayout(generalOptions, BoxLayout.Y_AXIS));
+
+        JPanel languageRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        languageRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        languageRow.add(new JLabel(Lang.t("language.label") + ":"));
+        java.util.List<Lang.LanguageOption> availableLanguages = Lang.availableLanguages();
+        javax.swing.JComboBox<Lang.LanguageOption> languageSelect =
+                new javax.swing.JComboBox<>(availableLanguages.toArray(new Lang.LanguageOption[0]));
+        String configuredLanguage = appSettings.get("language", "SYSTEM");
+        for (int i = 0; i < availableLanguages.size(); i++) {
+            if (availableLanguages.get(i).code().equalsIgnoreCase(configuredLanguage)) {
+                languageSelect.setSelectedIndex(i);
+                break;
+            }
+        }
+        languageSelect.setToolTipText(Lang.t("language.hint"));
+        languageSelect.setFocusable(false);
+        languageRow.add(languageSelect);
+        generalOptions.add(languageRow);
+
+        // Only commit a deliberate selection, never an initialization event.
+        languageSelect.addActionListener(e -> {
+            Lang.LanguageOption chosen = (Lang.LanguageOption) languageSelect.getSelectedItem();
+            if (chosen == null || chosen.code().equalsIgnoreCase(
+                    appSettings.get("language", "SYSTEM"))) return;
+            appSettings.put("language", chosen.code());
+            dialog.dispose();
+            Object[] choices = {Lang.t("language.restartNow"), Lang.t("language.later")};
+            int answer = JOptionPane.showOptionDialog(this,
+                    Lang.t("language.restart"),
+                    Lang.t("language.restartTitle"), JOptionPane.DEFAULT_OPTION,
+                    JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]);
+            if (answer == 0) restartNeuroCenter();
+        });
+
         if (WindowsStartupManager.isWindows()) {
             JCheckBox startup = new JCheckBox(Lang.t("window.025"));
             startup.setFocusable(false);
