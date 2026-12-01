@@ -406,3 +406,5 @@ android.theme.error.desktopOnly=Ĉi tiu etoso ne deklaras kongruecon kun Android
 android.theme.error.image=La etoso enhavas nevalidan, mankantan aŭ nesekuran bildan rimedon.
 android.theme.error.percentage=Mallumigo kaj travidebleco devas esti inter 0 kaj 100.
 android.theme.missingBackground=Ne eblis ŝargi la fonbildon de la etoso.
+android.theme.importConfirm=Ĉu instali la etoson «{0}» el la dosieradministrilo?
+android.package.error.unsupported=Ĉi tiu dosiero estas nek subtenata .tme-etoso nek .ncapp-aplikaĵo.
