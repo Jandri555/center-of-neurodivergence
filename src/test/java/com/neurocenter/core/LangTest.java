@@ -123,7 +123,7 @@ class LangTest {
 
         // Scan every production Java source, including validators and services,
         // so adding a new localized error cannot silently reference a missing key.
-        Pattern reference = Pattern.compile("(?<![A-Za-z])Lang\\\\.(?:t|format)\\\\(\\\"([\\\\w.]+)\\\"");
+        Pattern reference = Pattern.compile("(?<![A-Za-z])Lang\\.(?:t|format)\\(\"([\\w.]+)\"");
         List<Path> uiClasses;
         try (var sources = Files.walk(Path.of("src/main/java"))) {
             uiClasses = sources.filter(Files::isRegularFile)
