@@ -103,7 +103,8 @@ public final class MainWindow extends JFrame {
     private final Map<String, NeuroApp> apps = new LinkedHashMap<>();
     private final Set<String> externalAppIds = new HashSet<>();
     private final Map<String, String> externalJarByAppId = new HashMap<>();
-    private final Map<String, AppTranslations> externalAppLanguageCatalogs = new HashMap<>();
+    private final Map<String, AppTranslations> externalAppLanguageCatalogs =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, URLClassLoader> externalClassLoaders = new HashMap<>();
     private final Map<String, JToggleButton> navButtons = new HashMap<>();
     private final Map<String, JPanel> navMarkers = new HashMap<>();
