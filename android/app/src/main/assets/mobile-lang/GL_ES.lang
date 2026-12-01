@@ -112,3 +112,15 @@ mobile.a110=Conexións de rede
 mobile.a111=Acceso a akreditaĵoj
 mobile.a112=Os accesos do lanzador aparecen ao manter premida a icona 
 mobile.a113=de NeuroCenter. Para engadir unha icona independente ao escritorio de Android, 
+
+android.lang.settings=Idioma e axustes
+android.lang.automatic=Automático (idioma do sistema)
+android.lang.description=Escolle o idioma para Neurocenter e todas as aplicacións compatibles. O cambio aplicarase inmediatamente.
+android.lang.import=Importar idioma (.lang)
+android.lang.imported=Idioma {0} importado. Xa podes seleccionalo.
+android.lang.importError=Non se puido importar o idioma
+android.calendar.yearConnector= de 
+android.calendar.longDatePattern=EEEE d 'de' MMMM
+android.calendar.weekdays=L,M,M,X,V,S,D
+android.devices.countPrefix=Equipos vinculados (
+android.devices.noData=Sen datos

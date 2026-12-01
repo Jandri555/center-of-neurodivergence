@@ -112,3 +112,15 @@ mobile.a110=Retaj konektoj
 mobile.a111=Aliro al akreditaĵoj
 mobile.a112=Ŝparvojoj aperas kiam vi longe premas la ikonon 
 mobile.a113=de NeuroCenter. Por aldoni apartan ikonon al la Android-hejmekrano,
+
+android.lang.settings=Lingvo kaj agordoj
+android.lang.automatic=Aŭtomata (sistema lingvo)
+android.lang.description=Elektu la lingvon de Neurocenter kaj ĉiuj kongruaj aplikaĵoj. La ŝanĝo tuj ekvalidos.
+android.lang.import=Importi lingvon (.lang)
+android.lang.imported=Lingvo {0} importita. Vi nun povas elekti ĝin.
+android.lang.importError=Ne eblis importi la lingvon
+android.calendar.yearConnector= 
+android.calendar.longDatePattern=EEEE, d MMMM
+android.calendar.weekdays=L,M,M,Ĵ,V,S,D
+android.devices.countPrefix=Ligitaj komputiloj (
+android.devices.noData=Neniuj datumoj

@@ -112,3 +112,15 @@ mobile.a110=Network connections
 mobile.a111=Credential access
 mobile.a112=Launcher shortcuts appear when you long-press the icon 
 mobile.a113=of NeuroCenter. To add a separate icon to the Android home screen, 
+
+android.lang.settings=Language & settings
+android.lang.automatic=Automatic (system language)
+android.lang.description=Choose the language for Neurocenter and all compatible apps. Changes take effect immediately.
+android.lang.import=Import language (.lang)
+android.lang.imported=Language {0} imported. You can now select it.
+android.lang.importError=Could not import language
+android.calendar.yearConnector= 
+android.calendar.longDatePattern=EEEE, MMMM d
+android.calendar.weekdays=M,T,W,T,F,S,S
+android.devices.countPrefix=Linked computers (
+android.devices.noData=No data
