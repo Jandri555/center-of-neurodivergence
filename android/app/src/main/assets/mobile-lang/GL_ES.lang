@@ -300,3 +300,35 @@ mobile.d020=\nFase:
 
 mobile.accessibility.pinAgenda=Engadir Agenda á pantalla de inicio de Android
 mobile.accessibility.pinApp=Engadir {0} á pantalla de inicio de Android
+
+# Errores de instalación y validación de paquetes .ncapp
+mobile.ncapp.error.001=Non se puido crear o directorio privado de aplicacións.
+mobile.ncapp.error.002=Selecciona un ficheiro local co xestor de documentos.
+mobile.ncapp.error.003=Non se puido abrir o ficheiro seleccionado.
+mobile.ncapp.error.004=O paquete supera os 128 MiB.
+mobile.ncapp.error.005=O ficheiro seleccionado cambiou durante a instalación.
+mobile.ncapp.error.006=A aplicación instalada cambiou durante a actualización.
+mobile.ncapp.error.007=Instalouse outra versión durante a confirmación.
+mobile.ncapp.error.008=Non se puido preparar o .ncapp para o proceso illado.
+mobile.ncapp.error.009=Este almacenamento non admite actualizacións atómicas seguras.
+mobile.ncapp.error.010=Non se puido ler o cartafol de aplicacións.
+mobile.ncapp.error.011=O ficheiro non pertence ao cartafol de aplicacións.
+mobile.ncapp.error.012=A aplicación non está instalada.
+mobile.ncapp.error.013=O paquete está baleiro ou supera os 128 MiB.
+mobile.ncapp.error.014=Falta o manifesto ou supera os 64 KiB.
+mobile.ncapp.error.015=O manifesto supera os 64 KiB.
+mobile.ncapp.error.016=NeuroCenter-App-Id non válido.
+mobile.ncapp.error.017=Esta aplicación non declara compatibilidade con móbil.
+mobile.ncapp.error.018=NeuroCenter-Mobile-Class debe ser unha clase Java válida.
+mobile.ncapp.error.019=A lista de permisos é demasiado longa.
+mobile.ncapp.error.020=Permiso non recoñecido no manifesto: 
+mobile.ncapp.error.021=Permiso duplicado no manifesto: 
+mobile.ncapp.error.022=NeuroCenter-App-Desktop debe ser true ou false.
+mobile.ncapp.error.023=O paquete contén demasiadas entradas.
+mobile.ncapp.error.024=O paquete inclúe rutas perigosas ou duplicadas.
+mobile.ncapp.error.025=Hai unha entrada cun tamaño non válido.
+mobile.ncapp.error.026=Non hai clases Java na aplicación.
+mobile.ncapp.error.027=A clase móbil declarada non existe dentro do .ncapp.
+mobile.ncapp.error.028=Sen versión
+mobile.ncapp.error.029=Ficheiro .ncapp non válido.
+mobile.ncapp.error.030=Android non proporciona SHA-256.
