@@ -54,44 +54,37 @@ public final class MobileDashboard {
         page.addView(text(activity, AndroidLang.t(activity, "mobile.a068"),
                 15, false, SUBTLE));
 
+        // Both built-in apps belong to the same section and use identical tiles.
         gap(activity, page, 24);
-        LinearLayout hero = column(activity);
-        hero.setPadding(dp(activity, 18), dp(activity, 17), dp(activity, 18), dp(activity, 17));
-        GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{blend(palette.surface(), palette.accent(), 0.21f),
-                        blend(palette.surface(), palette.accent(), 0.11f)});
-        background.setCornerRadius(dp(activity, 20));
-        hero.setBackground(background);
-        hero.addView(text(activity, AndroidLang.t(activity, "mobile.a070"), 12, true, ACCENT));
-        gap(activity, hero, 8);
-        hero.addView(text(activity, AndroidLang.t(activity, "mobile.a071"), 24, true, TEXT));
-        gap(activity, hero, 5);
-        hero.addView(text(activity, AndroidLang.t(activity, "mobile.a072"),
-                14, false, TEXT));
-        gap(activity, hero, 14);
-        LinearLayout controls = new LinearLayout(activity);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
-        Button openAgenda = button(activity, AndroidLang.t(activity, "mobile.a073"), true);
-        openAgenda.setOnClickListener(v -> actions.openAgenda());
-        controls.addView(openAgenda, new LinearLayout.LayoutParams(0, dp(activity, 43), 1f));
-        gapHorizontal(activity, controls, 8);
-        Button pinAgenda = button(activity, AndroidLang.t(activity, "mobile.a074"), false);
-        pinAgenda.setContentDescription(AndroidLang.t(activity, "mobile.accessibility.pinAgenda"));
-        pinAgenda.setOnClickListener(v -> actions.pin(MobileAppShortcuts.AGENDA_ID, AndroidLang.t(activity, "mobile.a005")));
-        controls.addView(pinAgenda, new LinearLayout.LayoutParams(0, dp(activity, 43), 1f));
-        hero.addView(controls);
-        page.addView(hero, full(activity));
+        LinearLayout integratedHeader = row(activity);
+        integratedHeader.addView(text(activity,
+                AndroidLang.t(activity, "android.pdf.builtinSection"), 20, true, TEXT),
+                new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        integratedHeader.addView(text(activity, "2", 14, true, ACCENT));
+        page.addView(integratedHeader);
+        gap(activity, page, 12);
 
-        gap(activity, page, 18);
-        page.addView(text(activity, AndroidLang.t(activity, "android.pdf.builtinSection"),
-                20, true, TEXT));
-        gap(activity, page, 10);
-        page.addView(appCard(activity, MobileAppShortcuts.PDF_ID,
+        LinearLayout integratedApps = row(activity);
+        integratedApps.setGravity(Gravity.TOP);
+        View agendaTile = appCard(activity, MobileAppShortcuts.AGENDA_ID,
+                AndroidLang.t(activity, "mobile.a005"),
+                AndroidLang.t(activity, "mobile.a072"),
+                actions::openAgenda,
+                () -> actions.pin(MobileAppShortcuts.AGENDA_ID,
+                        AndroidLang.t(activity, "mobile.a005")), true);
+        View pdfTile = appCard(activity, MobileAppShortcuts.PDF_ID,
                 AndroidLang.t(activity, "android.pdf.title"),
                 AndroidLang.t(activity, "android.pdf.subtitle"),
                 actions::openPdf,
                 () -> actions.pin(MobileAppShortcuts.PDF_ID,
-                        AndroidLang.t(activity, "android.pdf.title")), true), full(activity));
+                        AndroidLang.t(activity, "android.pdf.title")), true);
+        integratedApps.addView(agendaTile, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        gapHorizontal(activity, integratedApps, 10);
+        integratedApps.addView(pdfTile, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        page.addView(integratedApps, full(activity));
 
         gap(activity, page, 26);
         LinearLayout section = row(activity);
