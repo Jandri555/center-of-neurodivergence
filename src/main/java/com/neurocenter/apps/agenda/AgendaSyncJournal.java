@@ -303,46 +303,54 @@ final class AgendaSyncJournal {
      */
     synchronized void mergeOperations(List<AgendaOperation> incoming) {
         if (incoming == null || incoming.isEmpty()) return;
-        boolean changed = false;
-        // Index once for this incoming batch; otherwise a first-time PC with
-        // thousands of live tasks would scan the entire journal per task.
+        // Index once for the incoming batch: initial pairing may include
+        // thousands of live records, but no historical action log.
         Map<String, List<AgendaOperation>> byEntry = new LinkedHashMap<>();
         for (AgendaOperation existing : operations) {
             byEntry.computeIfAbsent(existing.entryId, ignored -> new ArrayList<>()).add(existing);
         }
+        Set<String> seenIds = new LinkedHashSet<>(knownOperationIds);
+        List<AgendaOperation> accepted = new ArrayList<>();
+        List<AgendaOperation> retired = new ArrayList<>();
+
         for (AgendaOperation operation : incoming) {
             if (operation == null || !operation.isValid()
-                    || knownOperationIds.contains(operation.operationId)) continue;
-            // A compacted operation must never be replayed as a new change.
-            // Device counters are monotonically increasing, and the frontier
-            // survives restarts in agenda-sync.json.
+                    || seenIds.contains(operation.operationId)) continue;
             if (operation.counter <= metadata.compactedVectorClock
                     .getOrDefault(operation.deviceId, 0L)) continue;
             if (metadata.retiredEntryIds.contains(operation.entryId)) {
-                // Refuse to resurrect a compacted deletion, but remember
-                // the rejected causal version to prevent endless retries.
-                mergeClock(operation.vectorClock);
-                metadata.vectorClock.merge(operation.deviceId, operation.counter, Math::max);
-                metadata.compactedVectorClock.merge(operation.deviceId, operation.counter, Math::max);
-                metadata.lamport = Math.max(metadata.lamport, operation.lamport);
-                changed = true;
+                retired.add(operation);
                 continue;
             }
-            // A peer may resend a historical operation that was already
-            // compacted. Do not reintroduce a version dominated by one of
-            // the retained full-state operations (including tombstones).
             if (byEntry.getOrDefault(operation.entryId, List.of()).stream()
                     .anyMatch(current -> happensBefore(operation, current))) continue;
-            append(operation);
+
+            accepted.add(operation);
+            seenIds.add(operation.operationId);
+            byEntry.computeIfAbsent(operation.entryId, ignored -> new ArrayList<>())
+                    .add(operation);
+        }
+
+        // ONE durable append+fsync for a whole snapshot, rather than one
+        // open/fsync per current task. Do not commit memory before disk.
+        if (!accepted.isEmpty()) appendBatch(accepted);
+
+        for (AgendaOperation operation : accepted) {
             operations.add(operation);
-            byEntry.computeIfAbsent(operation.entryId, ignored -> new ArrayList<>()).add(operation);
             knownOperationIds.add(operation.operationId);
             mergeClock(operation.vectorClock);
             metadata.vectorClock.merge(operation.deviceId, operation.counter, Math::max);
             metadata.lamport = Math.max(metadata.lamport, operation.lamport);
-            changed = true;
         }
-        if (changed) saveMetadataUnchecked();
+        for (AgendaOperation operation : retired) {
+            // Remember rejected causal versions so the peer will not
+            // replay deleted tasks indefinitely.
+            mergeClock(operation.vectorClock);
+            metadata.vectorClock.merge(operation.deviceId, operation.counter, Math::max);
+            metadata.compactedVectorClock.merge(operation.deviceId, operation.counter, Math::max);
+            metadata.lamport = Math.max(metadata.lamport, operation.lamport);
+        }
+        if (!accepted.isEmpty() || !retired.isEmpty()) saveMetadataUnchecked();
     }
 
     /**
@@ -648,6 +656,24 @@ final class AgendaSyncJournal {
             } catch (JsonParseException ex) {
                 throw new IOException("Historial de sincronización dañado en la línea " + (i + 1) + ".", ex);
             }
+        }
+    }
+
+    private void appendBatch(List<AgendaOperation> batch) {
+        if (batch.isEmpty()) return;
+        try {
+            Files.createDirectories(operationsFile.getParent());
+            try (FileChannel channel = FileChannel.open(operationsFile,
+                    StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.APPEND)) {
+                for (AgendaOperation operation : batch) {
+                    byte[] bytes = (gson.toJson(operation) + "\n").getBytes(StandardCharsets.UTF_8);
+                    ByteBuffer buffer = ByteBuffer.wrap(bytes);
+                    while (buffer.hasRemaining()) channel.write(buffer);
+                }
+                channel.force(true);
+            }
+        } catch (IOException ex) {
+            throw new UncheckedIOException("No se pudo guardar el lote de sincronización.", ex);
         }
     }
 
