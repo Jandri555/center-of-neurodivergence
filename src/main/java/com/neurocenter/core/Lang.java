@@ -105,6 +105,26 @@ public final class Lang {
         return bundle().displayLocale;
     }
 
+    /**
+     * Effective language supplied to all apps and plugins by NeuroCenter.
+     * Language-only locales use the same canonical bundles as the host.
+     */
+    public static String activeLanguageCode() {
+        Locale locale = displayLocale();
+        String language = locale.getLanguage().toUpperCase(Locale.ROOT);
+        String region = locale.getCountry().toUpperCase(Locale.ROOT);
+        if (region.isEmpty()) {
+            return switch (language) {
+                case "ES" -> "ES_ES";
+                case "EN" -> "EN_US";
+                case "GL" -> "GL_ES";
+                case "EO" -> "EO_EO";
+                default -> language;
+            };
+        }
+        return language + "_" + region;
+    }
+
     /** Replaces {0}, {1}... without altering apostrophes in translations. */
     public static String format(String key, Object... args) {
         String result = t(key);
