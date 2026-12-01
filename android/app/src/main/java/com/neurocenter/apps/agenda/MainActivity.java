@@ -447,11 +447,6 @@ public final class MainActivity extends Activity {
         actions.addView(newEvent, weight());
         root.addView(actions);
 
-        Button prepareSync = button("Preparar sincronización");
-        prepareSync.setOnClickListener(v -> prepareSync());
-        root.addView(prepareSync, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
         bluetoothButton = button("Esperar conexión Bluetooth");
         bluetoothButton.setOnClickListener(v -> {
             if (BluetoothSyncService.isRunning()) stopBluetoothSync();
@@ -468,16 +463,17 @@ public final class MainActivity extends Activity {
         root.addView(usbButton, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        syncStatus = text(store.isSyncEnabled()
-                ? "Historial preparado. Conecta por Bluetooth o por cable USB."
-                : "Activa la sincronización en ambos dispositivos para transferir cambios.",
-                12, false);
+        syncStatus = text("Conecta por Bluetooth o por cable USB. La sincronización se preparará automáticamente.", 12, false);
         syncStatus.setPadding(0, dp(6), 0, dp(4));
         root.addView(syncStatus);
 
         linkedDevicesStatus = text("Equipos vinculados: ninguno", 12, false);
         linkedDevicesStatus.setPadding(0, dp(2), 0, dp(8));
         root.addView(linkedDevicesStatus);
+        Button linkedDevicesButton = button("Administrar dispositivos vinculados");
+        linkedDevicesButton.setOnClickListener(v -> showLinkedDevicesDialog());
+        root.addView(linkedDevicesButton, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         updateLinkedDevices();
 
         ScrollView scroll = new ScrollView(this);
@@ -1153,28 +1149,6 @@ public final class MainActivity extends Activity {
                 .show();
     }
 
-    private void prepareSync() {
-        if (store.isSyncEnabled()) {
-            Toast.makeText(this, "El historial de sincronización ya está activo.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("Preparar sincronización")
-                .setMessage("Se registrarán las altas, modificaciones y borrados para poder intercambiarlos "
-                        + "con el ordenador. Bluetooth ya tiene un modo de conexión; la conexión por cable USB todavía está en desarrollo. ¿Activar?")
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Activar", (dialog, which) -> {
-                    try {
-                        store.enableSync();
-                        tryAutoStartAgendaBluetooth();
-                        Toast.makeText(this, "Historial de sincronización activado.", Toast.LENGTH_LONG).show();
-                    } catch (RuntimeException ex) {
-                        Toast.makeText(this, "No se pudo activar: " + ex.getMessage(), Toast.LENGTH_LONG).show();
-                    }
-                })
-                .show();
-    }
-
     private void registerUsbPermissionReceiver() {
         if (usbReceiverRegistered) return;
         IntentFilter filter = new IntentFilter(ACTION_USB_PERMISSION);
@@ -1258,12 +1232,77 @@ public final class MainActivity extends Activity {
         linkedDevicesStatus.setText(status.toString());
     }
 
-    private void showUsbInstructions() {
-        if (!store.isSyncEnabled()) {
-            Toast.makeText(this, "Activa primero «Preparar sincronización» en ambos dispositivos.",
-                    Toast.LENGTH_LONG).show();
+    private void showLinkedDevicesDialog() {
+        if (store == null) return;
+        List<AgendaSyncJournal.PeerInfo> peers = store.linkedPeers();
+        if (peers.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Dispositivos vinculados")
+                    .setMessage("Todavía no hay ordenadores vinculados. Se añadirán automáticamente tras su primera sincronización.")
+                    .setPositiveButton("Cerrar", null).show();
             return;
         }
+        String[] labels = new String[peers.size()];
+        for (int i = 0; i < peers.size(); i++) {
+            AgendaSyncJournal.PeerInfo peer = peers.get(i);
+            String name = peer.deviceName == null || peer.deviceName.isBlank()
+                    ? peer.deviceId : peer.deviceName;
+            labels[i] = name + (peer.pendingOperations == 0 ? " — al día"
+                    : " — " + peer.pendingOperations + " operaciones pendientes");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Dispositivos vinculados")
+                .setItems(labels, (dialog, selected) -> showLinkedDeviceDetails(peers.get(selected)))
+                .setNegativeButton("Cerrar", null)
+                .show();
+    }
+
+    private void showLinkedDeviceDetails(AgendaSyncJournal.PeerInfo peer) {
+        String name = peer.deviceName == null || peer.deviceName.isBlank()
+                ? peer.deviceId : peer.deviceName;
+        String lastSeen = peer.lastSeenAt == 0 ? "Sin datos"
+                : java.text.DateFormat.getDateTimeInstance().format(
+                        new java.util.Date(peer.lastSeenAt));
+        new AlertDialog.Builder(this)
+                .setTitle(name)
+                .setMessage("ID: " + peer.deviceId
+                        + "\nÚltima sincronización: " + lastSeen
+                        + "\nOperaciones pendientes: " + peer.pendingOperations
+                        + "\n\nDesvincular solo elimina el registro de sincronización. "
+                        + "No borra las tareas ni los eventos.")
+                .setNegativeButton("Volver", (dialog, which) -> showLinkedDevicesDialog())
+                .setPositiveButton("Desvincular", (dialog, which) -> {
+                    if (usbSyncActive || BluetoothSyncService.isRunning()) {
+                        new AlertDialog.Builder(this)
+                                .setTitle("Desconecta primero")
+                                .setMessage("Cierra la conexión USB o detén el servicio Bluetooth antes de desvincular un ordenador.")
+                                .setPositiveButton("Aceptar", null).show();
+                        return;
+                    }
+                    new AlertDialog.Builder(this)
+                            .setTitle("Confirmar desvinculación")
+                            .setMessage("¿Desvincular «" + name + "»?\n\n"
+                                    + "Se olvidarán sus confirmaciones pendientes y el historial podrá limpiarse. "
+                                    + "La agenda actual no se borrará. Si se conecta otra vez, se vinculará como un PC nuevo.")
+                            .setNegativeButton("Cancelar", null)
+                            .setPositiveButton("Desvincular", (confirmation, index) -> {
+                                try {
+                                    if (store.unlinkPeer(peer.deviceId)) {
+                                        updateLinkedDevices();
+                                        Toast.makeText(this, "Dispositivo desvinculado. Los datos se conservan.",
+                                                Toast.LENGTH_LONG).show();
+                                    }
+                                } catch (RuntimeException error) {
+                                    new AlertDialog.Builder(this)
+                                            .setTitle("Error al desvincular")
+                                            .setMessage(error.getMessage())
+                                            .setPositiveButton("Aceptar", null).show();
+                                }
+                            }).show();
+                }).show();
+    }
+
+    private void showUsbInstructions() {
         new AlertDialog.Builder(this)
                 .setTitle("Sincronización por cable USB")
                 .setMessage("Conecta el móvil al ordenador con un cable de datos. En el ordenador, "
@@ -1305,12 +1344,6 @@ public final class MainActivity extends Activity {
                     Toast.LENGTH_LONG).show();
             return;
         }
-        if (!store.isSyncEnabled()) {
-            Toast.makeText(this, "Activa primero el historial de sincronización.",
-                    Toast.LENGTH_LONG).show();
-            return;
-        }
-
         UsbManager manager = (UsbManager) getSystemService(Context.USB_SERVICE);
         if (manager == null) {
             Toast.makeText(this, "El servicio USB no está disponible.", Toast.LENGTH_LONG).show();
@@ -1412,13 +1445,6 @@ public final class MainActivity extends Activity {
                     Toast.LENGTH_LONG).show();
             return;
         }
-        if (!store.isSyncEnabled()) {
-            Toast.makeText(this,
-                    "Primero activa «Preparar sincronización» en ambos dispositivos.",
-                    Toast.LENGTH_LONG).show();
-            return;
-        }
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
