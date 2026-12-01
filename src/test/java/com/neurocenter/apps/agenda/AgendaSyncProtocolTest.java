@@ -4,6 +4,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.PipedInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.io.PipedOutputStream;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -265,20 +273,89 @@ class AgendaSyncProtocolTest {
                 "Initial pairing sends current state only, not 160 actions.");
     }
 
+    @Test
+    void firstPairingTransfersOnlyCurrentSnapshotAndReconnectIsIncremental() throws Exception {
+        AgendaStore phone = newStore("snapshot-hub");
+        AgendaStore newPc = newStore("snapshot-new-pc");
+        phone.enableSync();
+        newPc.enableSync();
+        AgendaEntry entry = task("Versión inicial");
+        phone.add(entry);
+        phone.save();
+        for (int i = 0; i < 80; i++) {
+            AgendaEntry updated = phone.all().get(0).copy();
+            updated.title = "Edición " + i;
+            phone.replace(phone.all().get(0), updated);
+            phone.save();
+        }
+        assertTrue(phone.exportOperations().size() > 70,
+                "Without a linked peer, the original history is still durable.");
+
+        JsonObject first = responseFrom(synchronizeOnceCaptured(newPc, phone));
+        assertTrue(first.get("snapshotMode").getAsBoolean());
+        assertEquals(1, first.getAsJsonArray("snapshot").size());
+        JsonObject liveItem = first.getAsJsonArray("snapshot").get(0).getAsJsonObject();
+        assertFalse(liveItem.has("operationId"), "A snapshot must not replay action IDs.");
+        assertFalse(liveItem.has("type"), "A snapshot must not send UPSERT/DELETE actions.");
+        assertFalse(liveItem.has("entryId"), "The live entry includes its own stable ID.");
+        assertEquals(0, first.getAsJsonArray("operations").size());
+        assertEquals("Edición 79", newPc.all().get(0).title);
+
+        JsonObject second = responseFrom(synchronizeOnceCaptured(newPc, phone));
+        assertFalse(second.get("snapshotMode").getAsBoolean());
+        assertEquals(0, second.getAsJsonArray("snapshot").size());
+        assertEquals(0, second.getAsJsonArray("operations").size(),
+                "Known PCs must not receive unchanged historic action logs.");
+    }
+
+    private static JsonObject responseFrom(byte[] frames) throws IOException {
+        DataInputStream input = new DataInputStream(new ByteArrayInputStream(frames));
+        while (input.available() > 0) {
+            int length = input.readInt();
+            byte[] raw = new byte[length];
+            input.readFully(raw);
+            JsonObject message = JsonParser.parseString(
+                    new String(raw, StandardCharsets.UTF_8)).getAsJsonObject();
+            if ("SYNC_RESPONSE".equals(message.get("kind").getAsString())) {
+                return message;
+            }
+        }
+        throw new IOException("Missing response frame");
+    }
+
     private void synchronizeOnce(AgendaStore client, AgendaStore server) throws Exception {
+        synchronizeOnceCaptured(client, server);
+    }
+
+    private byte[] synchronizeOnceCaptured(AgendaStore client, AgendaStore server) throws Exception {
         PipedOutputStream clientOutput = new PipedOutputStream();
         PipedInputStream serverInput = new PipedInputStream(clientOutput, 64 * 1024);
         PipedOutputStream serverOutput = new PipedOutputStream();
         PipedInputStream clientInput = new PipedInputStream(serverOutput, 64 * 1024);
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        OutputStream observedServerOutput = new OutputStream() {
+            @Override public void write(int b) throws IOException {
+                serverOutput.write(b);
+                captured.write(b);
+            }
+            @Override public void write(byte[] data, int offset, int length) throws IOException {
+                serverOutput.write(data, offset, length);
+                captured.write(data, offset, length);
+            }
+            @Override public void flush() throws IOException {
+                serverOutput.flush();
+            }
+        };
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try {
             Future<?> serverTask = executor.submit(() -> {
-                AgendaSyncProtocol.runServer(serverInput, serverOutput, server);
+                AgendaSyncProtocol.runServer(serverInput, observedServerOutput, server);
                 return null;
             });
             AgendaSyncProtocol.runClient(clientInput, clientOutput, client);
             serverTask.get(10, TimeUnit.SECONDS);
+            return captured.toByteArray();
         } finally {
             executor.shutdownNow();
             clientInput.close();
