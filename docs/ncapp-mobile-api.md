@@ -42,6 +42,44 @@ No se ejecuta código de interfaz dentro del proceso principal de NeuroCenter.
 El ejemplo completo está en examples/ncapp-demo y es un único archivo para
 ambas plataformas; Maven CI publica neurocenter-example-ncapp.
 
+## Idioma global de las aplicaciones
+
+En escritorio, las apps multidioma deben utilizar el idioma del selector
+**Ajustes generales → Idioma**, consultándolo con `AppContext`:
+
+```java
+String code = context.languageCode();   // ES_ES, EN_US, GL_ES, EO_EO...
+String label = context.translate("button.connect");
+```
+
+Si una `.ncapp` contiene `lang/ES_ES.lang`, `lang/GL_ES.lang`, etc.,
+NeuroCenter carga las traducciones propias del paquete; el mismo selector
+controla el idioma de la aplicación y del centro. La app puede definir
+`app.name` y `app.description` para traducir su tarjeta de Inicio.
+También admite sobrescrituras externas en
+`%APPDATA%\\CenterOfNeurodivergence\\data\\<id-de-app>\\lang\\`.
+
+Las implementaciones Android con `NeuroMobileContext` reciben
+`context.languageCode()` y `context.uiLocale()`. Las apps Java 21
+**aisladas** (que implementan `renderJson`) pueden preguntar al anfitrión
+su idioma mediante:
+
+~~~json
+{"hostRequest":{"capability":"ui.language","operation":"get"}}
+~~~
+
+Esto devuelve desde `onHostResponse("ui.language", responseJson)`:
+
+~~~json
+{"ok":true,"languageCode":"GL_ES","languageTag":"gl-ES"}
+~~~
+
+La consulta es pública y **no exige ningún permiso** en el manifiesto.
+La app aislada selecciona después sus propios textos en función del
+código, sin acceso a preferencias ni archivos privados del anfitrión.
+Android no dispone todavía del selector manual de idioma del centro;
+por ahora se utiliza su configuración regional global.
+
 ## Compilación
 
 Con JDK 21 y el proyecto principal compilado (mvn clean package):

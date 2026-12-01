@@ -140,11 +140,26 @@ para que se reconstruyan correctamente las ventanas de las apps.
 
 ### Compatibilidad de Android
 
-`NeuroAppContext` también publica las operaciones comunes `uiLocale()`,
-`languageCode()` y `translate(...)` para implementaciones multiplataforma.
+`NeuroMobileContext` publica también `uiLocale()` y `languageCode()`
+para implementaciones móviles con contexto. Para las aplicaciones Java 21
+que se ejecutan en el proceso aislado y devuelven JSON declarativo, el
+anfitrión permite consultar su idioma actual con una petición pública:
+
+```json
+{"hostRequest":{"capability":"ui.language","operation":"get"}}
+```
+
+La respuesta de `onHostResponse("ui.language", ...)` contiene los campos
+`languageCode` (por ejemplo `GL_ES`) y `languageTag` (por ejemplo
+`gl-ES`). **No requiere permiso ni declaración en el manifiesto**, puesto
+que es información de presentación, no acceso a datos privados.
+
 El selector manual de idiomas del centro **todavía es una función de
-escritorio**; en Android, la integración del selector global con el
-motor aislado Java 21 y la localización completa del APK queda pendiente.
+escritorio**: en Android se obtiene por ahora el idioma de visualización
+del sistema, o una preferencia global del anfitrión si está definida.
+La localización completa de la interfaz del APK y su selector manual
+siguen pendientes. El cargador de archivos `.lang` descrito arriba es
+el de escritorio.
 
 ---
 
