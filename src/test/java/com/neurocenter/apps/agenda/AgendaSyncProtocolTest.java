@@ -185,9 +185,8 @@ class AgendaSyncProtocolTest {
         assertTrue(homePc.all().isEmpty(), "El borrado pendiente debe llegar también al PC de casa.");
         assertEquals(0, phone.pendingOperationsForPeer(homePc.syncDeviceId()));
 
-        // Un tercer PC recibe el estado actual sin los viejos tombstones.
-        // Una copia antigua de la misma tarea debe rechazarse usando el índice
-        // compacto de IDs borrados, aunque el historial se haya limpiado.
+        // Un tercer PC conserva una copia antigua. Ya no se mantiene un
+        // índice perpetuo de borrados: entra como tarea normal al vincularse.
         AgendaStore latePc = newStore("late-pc");
         AgendaEntry staleCopy = task("Entregar práctica (copia antigua)");
         staleCopy.id = task.id;
@@ -196,18 +195,21 @@ class AgendaSyncProtocolTest {
         latePc.enableSync();
         synchronizeOnce(latePc, phone);
 
-        assertTrue(latePc.all().isEmpty(),
-                "Un PC nuevo no debe resucitar una tarea borrada y ya compactada.");
+        assertEquals(1, latePc.all().size(),
+                "La tarea que existía en el PC nuevo debe conservarse.");
+        assertEquals(1, phone.all().size(),
+                "El móvil debe incorporar la tarea propia del PC nuevo.");
+        assertEquals("Entregar práctica (copia antigua)", phone.all().get(0).title);
         assertEquals(3, phone.linkedPeers().size());
         assertEquals(0, phone.pendingOperationsForPeer(latePc.syncDeviceId()));
 
-        // No se ha generado ninguna nueva operación por la copia rechazada.
-        assertEquals(0, phone.pendingOperationsForPeer(classPc.syncDeviceId()));
-        assertEquals(0, phone.pendingOperationsForPeer(homePc.syncDeviceId()));
+        // La tarea reintroducida debe llegar a ambos PC conocidos.
+        assertEquals(1, phone.pendingOperationsForPeer(classPc.syncDeviceId()));
+        assertEquals(1, phone.pendingOperationsForPeer(homePc.syncDeviceId()));
         synchronizeOnce(classPc, phone);
         synchronizeOnce(homePc, phone);
-        assertTrue(classPc.all().isEmpty());
-        assertTrue(homePc.all().isEmpty());
+        assertEquals(1, classPc.all().size());
+        assertEquals(1, homePc.all().size());
         assertEquals(0, phone.pendingOperationsForPeer(classPc.syncDeviceId()));
         assertEquals(0, phone.pendingOperationsForPeer(homePc.syncDeviceId()));
 
@@ -219,13 +221,80 @@ class AgendaSyncProtocolTest {
         assertEquals(0, restartedPhone.pendingOperationsForPeer(classPc.syncDeviceId()));
         assertEquals(0, restartedPhone.pendingOperationsForPeer(homePc.syncDeviceId()));
 
+        assertTrue(restartedPhone.exportOperations().stream().anyMatch(op ->
+                AgendaOperation.UPSERT.equals(op.type) && task.id.equals(op.entryId)),
+                "La nueva tarea viva debe poder reconstruirse tras reiniciar.");
         assertFalse(restartedPhone.exportOperations().stream().anyMatch(op ->
-                task.id.equals(op.entryId)),
-                "El historial no debe conservar borrados confirmados por todos.");
+                AgendaOperation.DELETE.equals(op.type) && task.id.equals(op.entryId)),
+                "Los borrados antiguos ya confirmados deben desaparecer.");
         String metadata = java.nio.file.Files.readString(
                 temporaryDirectory.resolve("phone-hub").resolve("agenda-sync.json"));
-        assertTrue(metadata.contains(task.id),
-                "Solo debe quedar un índice de ID borrado para evitar resurrecciones.");
+        assertFalse(metadata.contains("retiredEntryIds"),
+                "No debe crecer un índice permanente de borrados.");
+    }
+
+    @Test
+    void firstConnectionPreparesBothAgendasAndMergesLocalTasksWithoutButton() throws Exception {
+        AgendaStore phone = newStore("auto-phone");
+        AgendaStore desktop = newStore("auto-desktop");
+        assertFalse(phone.isSyncEnabled());
+        assertFalse(desktop.isSyncEnabled());
+
+        phone.add(task("Del móvil"));
+        phone.save();
+        desktop.add(task("Del ordenador"));
+        desktop.save();
+
+        synchronizeOnce(desktop, phone);
+        assertTrue(phone.isSyncEnabled());
+        assertTrue(desktop.isSyncEnabled());
+        assertEquals(2, phone.all().size());
+        assertEquals(2, desktop.all().size());
+        assertTrue(phone.all().stream().anyMatch(e -> "Del ordenador".equals(e.title)));
+        assertTrue(desktop.all().stream().anyMatch(e -> "Del móvil".equals(e.title)));
+        assertEquals(1, desktop.linkedPeers().size());
+        assertEquals(1, phone.linkedPeers().size());
+    }
+
+    @Test
+    void unlinkingOfflinePcReleasesPendingLogWithoutDeletingTasks() throws Exception {
+        AgendaStore phone = newStore("unlink-phone");
+        AgendaStore pcOne = newStore("unlink-pc-one");
+        AgendaStore pcTwo = newStore("unlink-pc-two");
+        synchronizeOnce(pcOne, phone);
+        synchronizeOnce(pcTwo, phone);
+
+        AgendaEntry entry = task("Conservar tarea");
+        phone.add(entry);
+        phone.save();
+        for (int i = 0; i < 30; i++) {
+            AgendaEntry updated = phone.all().get(0).copy();
+            updated.title = "Edición " + i;
+            phone.replace(phone.all().get(0), updated);
+            phone.save();
+        }
+        synchronizeOnce(pcOne, phone);
+        assertTrue(phone.pendingOperationsForPeer(pcTwo.syncDeviceId()) > 25);
+        assertTrue(phone.exportOperations().size() > 25);
+
+        assertTrue(phone.unlinkPeer(pcTwo.syncDeviceId()));
+        assertFalse(phone.unlinkPeer(pcTwo.syncDeviceId()));
+        assertEquals(1, phone.linkedPeers().size());
+        assertEquals(0, phone.pendingOperationsForPeer(pcOne.syncDeviceId()));
+        assertEquals(1, phone.exportOperations().size(),
+                "Las revisiones confirmadas deben compactarse al desvincular un PC.");
+        assertEquals("Edición 29", phone.all().get(0).title);
+
+        AgendaStore reopened = new AgendaStore(
+                temporaryDirectory.resolve("unlink-phone").resolve("agenda.json"));
+        reopened.load();
+        assertEquals(1, reopened.linkedPeers().size());
+        assertEquals(1, reopened.all().size());
+        assertEquals("Edición 29", reopened.all().get(0).title);
+        // A PC removed from the list can reconnect as a NEW device.
+        synchronizeOnce(pcTwo, reopened);
+        assertEquals(2, reopened.linkedPeers().size());
+        assertEquals("Edición 29", pcTwo.all().get(0).title);
     }
 
     @Test
