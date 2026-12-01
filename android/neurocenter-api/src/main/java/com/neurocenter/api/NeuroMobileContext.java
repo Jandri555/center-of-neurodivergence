@@ -2,6 +2,7 @@ package com.neurocenter.api;
 
 import android.app.Activity;
 import android.content.Context;
+import java.util.Locale;
 
 /**
  * Servicios Android que recibe una implementación móvil de una app.
@@ -13,6 +14,18 @@ public interface NeuroMobileContext extends NeuroAppContext {
     @Override
     default NeuroPlatform platform() {
         return NeuroPlatform.MOBILE;
+    }
+
+    /** Global host locale, not a private per-app language preference. */
+    @Override
+    default Locale uiLocale() {
+        return NeuroCenterLocale.current(applicationContext());
+    }
+
+    /** Same language code that the host provides to its own Android UI. */
+    @Override
+    default String languageCode() {
+        return NeuroCenterLocale.code(applicationContext());
     }
 
     /** Activity que aloja la app móvil actual. */
