@@ -31,6 +31,7 @@ public final class BluetoothSyncService extends Service {
 
     static final String ACTION_START = "com.neurocenter.action.START_BLUETOOTH";
     static final String ACTION_STOP = "com.neurocenter.action.STOP_BLUETOOTH";
+    static final String ACTION_LANGUAGE_CHANGED = "com.neurocenter.action.BLUETOOTH_LANGUAGE_CHANGED";
     static final String ACTION_STATUS = "com.neurocenter.action.BLUETOOTH_STATUS";
     static final String ACTION_DATA_CHANGED = "com.neurocenter.action.AGENDA_CHANGED";
     static final String EXTRA_STATUS = "status";
@@ -68,6 +69,15 @@ public final class BluetoothSyncService extends Service {
         if (ACTION_STOP.equals(action)) {
             stopBluetooth();
             return START_NOT_STICKY;
+        }
+        if (ACTION_LANGUAGE_CHANGED.equals(action)) {
+            createNotificationChannel();
+            if (running) {
+                NotificationManager notifications = getSystemService(NotificationManager.class);
+                if (notifications != null)
+                    notifications.notify(NOTIFICATION_ID, buildNotification(currentStatus));
+            }
+            return running ? START_STICKY : START_NOT_STICKY;
         }
         if (!running) startBluetooth();
         return running ? START_STICKY : START_NOT_STICKY;
@@ -226,13 +236,13 @@ public final class BluetoothSyncService extends Service {
 
         Notification.Action disconnectAction = new Notification.Action.Builder(
                 Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel),
-                "Desconectar", stopPending).build();
+                AndroidLang.tr(this, "Desconectar"), stopPending).build();
 
         return new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
                 .setContentTitle(AndroidLang.tr(BluetoothSyncService.this, "Agenda · Sincronización Bluetooth"))
-                .setContentText(status)
-                .setStyle(new Notification.BigTextStyle().bigText(status))
+                .setContentText(AndroidLang.tr(this, status))
+                .setStyle(new Notification.BigTextStyle().bigText(AndroidLang.tr(this, status)))
                 .setContentIntent(openPending)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setOngoing(true)
@@ -245,8 +255,10 @@ public final class BluetoothSyncService extends Service {
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "Sincronización Bluetooth", NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription("Indica cuándo la agenda mantiene una conexión Bluetooth activa.");
+                CHANNEL_ID, AndroidLang.tr(this, "Sincronización Bluetooth"),
+                NotificationManager.IMPORTANCE_LOW);
+        channel.setDescription(AndroidLang.tr(this,
+                "Indica cuándo la agenda mantiene una conexión Bluetooth activa."));
         manager.createNotificationChannel(channel);
     }
 
