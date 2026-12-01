@@ -61,7 +61,8 @@ public final class MobileAppShortcuts {
     public static void onUninstalled(Context context, String id) {
         ShortcutManager manager = context.getSystemService(ShortcutManager.class);
         if (manager != null) {
-            try { manager.disableShortcuts(List.of(PREFIX + id), "Esta aplicación se ha desinstalado."); }
+            try { manager.disableShortcuts(List.of(PREFIX + id),
+                    AndroidLang.tr(context, "Esta aplicación se ha desinstalado.")); }
             catch (RuntimeException ignored) { }
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(id).apply();
@@ -75,17 +76,19 @@ public final class MobileAppShortcuts {
             int limit = manager.getMaxShortcutCountPerActivity();
             if (limit <= 0) return;
             List<Entry> choices = new ArrayList<>();
-            choices.add(new Entry(AGENDA_ID, "Agenda", 0));
+            choices.add(new Entry(AGENDA_ID, AndroidLang.tr(context, "Agenda"), 0));
             SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             for (NcappManager.InstalledApp app : NcappManager.list(context)) {
-                choices.add(new Entry(app.id(), app.name(), prefs.getInt(app.id(), 0)));
+                String title = AndroidAppLang.forApp(context, app).t("app.name", app.name());
+                choices.add(new Entry(app.id(), title, prefs.getInt(app.id(), 0)));
             }
             // Agenda is always offered; the remaining slots track frequently used apps.
             List<Entry> favorites = new ArrayList<>(choices.subList(1, choices.size()));
             favorites.sort(Comparator.comparingInt(Entry::uses).reversed()
                     .thenComparing(Entry::title, String.CASE_INSENSITIVE_ORDER));
             List<ShortcutInfo> dynamic = new ArrayList<>();
-            dynamic.add(build(context, AGENDA_ID, "Agenda", 0));
+            dynamic.add(build(context, AGENDA_ID,
+                    AndroidLang.tr(context, "Agenda"), 0));
             for (Entry entry : favorites) {
                 if (dynamic.size() >= limit) break;
                 dynamic.add(build(context, entry.id(), entry.title(), dynamic.size()));
