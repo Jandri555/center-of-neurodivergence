@@ -22,7 +22,7 @@ final class BluetoothSyncServer implements AutoCloseable {
     private volatile boolean closed;
 
     BluetoothSyncServer(BluetoothAdapter adapter) throws IOException {
-        if (adapter == null) throw new IOException("Este dispositivo no dispone de Bluetooth.");
+        if (adapter == null) throw new IOException("mobile.c044");
         serverSocket = adapter.listenUsingRfcommWithServiceRecord(SERVICE_NAME, SERVICE_UUID);
     }
 
