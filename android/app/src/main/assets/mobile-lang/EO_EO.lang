@@ -356,3 +356,14 @@ mobile.ncapp.ui.invalidUiPrefix=La aplikaĵo liveris nevalidan interfacon:
 
 mobile.external.error.missingApp=La aplikaĵo «{0}» ne plu estas instalita aŭ forigis sian enirpunkton.
 mobile.external.error.contentUri=La APK devas esti liverita per content://-URI.
+
+# Permisos y capacidades de aplicaciones Android
+mobile.permission.error.001=Nekonata permeso: 
+mobile.permission.error.002=Ne eblis konservi la permesojn.
+mobile.permission.error.003=Permeso ne deklarita de la .ncapp: 
+mobile.permission.error.004=Ne eblis konservi la permesodecidon.
+mobile.permission.error.005=Ne eblis nuligi la permesojn.
+mobile.capability.error.001=Nerekonita kapablo: 
+mobile.capability.error.002=Nedeklarita kapablo: 
+mobile.capability.error.003=Nevalida fingrospuro de Android-subskribo.
+mobile.capability.error.004=Nevalida nomo de Android-pakaĵo.
