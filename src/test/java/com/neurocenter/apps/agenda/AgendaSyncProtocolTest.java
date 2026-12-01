@@ -235,8 +235,6 @@ class AgendaSyncProtocolTest {
         phone.add(entry);
         phone.save();
         for (int i = 0; i < 160; i++) {
-            phone.all().get(0).title = "Versión " + i;
-            // all() returns copies, so edit the existing entry via replace().
             AgendaEntry updated = phone.all().get(0).copy();
             updated.title = "Versión " + i;
             phone.replace(phone.all().get(0), updated);
