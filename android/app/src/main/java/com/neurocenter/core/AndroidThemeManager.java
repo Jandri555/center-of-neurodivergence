@@ -86,8 +86,9 @@ public final class AndroidThemeManager {
         else if (!"dark".equals(id)) {
             try {
                 Path dir = AppPaths.themesDir(context).resolve(id).normalize();
-                if (dir.getParent().equals(AppPaths.themesDir(context))
-                        && Files.isDirectory(dir)) result = parse(dir, true);
+                if (!dir.getParent().equals(AppPaths.themesDir(context))
+                        || !Files.isDirectory(dir)) throw new IOException("Missing selected theme");
+                result = parse(dir, true);
             } catch (IOException | RuntimeException ignored) {
                 // A removed or damaged theme cannot stop application startup.
                 context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE)
