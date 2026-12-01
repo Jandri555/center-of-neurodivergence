@@ -397,10 +397,15 @@ public final class MobilePdfReader {
                     MobilePdfText.Extraction result = MobilePdfText.extract(
                             textDocument, index, false, currentStrength);
                     activity.runOnUiThread(() -> {
-                        if (valid(token, ticket)) {
+                        if (!valid(token, ticket)) return;
+                        try {
                             paragraphs = result.paragraphs();
                             renderText(paragraphs);
                             updateControls();
+                        } catch (RuntimeException | OutOfMemoryError displayFailure) {
+                            android.util.Log.e("NeuroCenter-PDF",
+                                    "Could not display Bionic page", displayFailure);
+                            error(t("android.pdf.error.render"));
                         }
                     });
                 } else {
@@ -435,12 +440,19 @@ public final class MobilePdfReader {
                     int logicalHeight = displayHeight;
                     activity.runOnUiThread(() -> {
                         if (!valid(token, ticket)) { bitmap.recycle(); return; }
-                        imageView.setImageBitmap(bitmap);
-                        imageView.setLayoutParams(new FrameLayout.LayoutParams(
-                                logicalWidth, logicalHeight));
-                        imageScroll.scrollTo(0, 0);
-                        imageHorizontal.scrollTo(0, 0);
-                        updateControls();
+                        try {
+                            imageView.setImageBitmap(bitmap);
+                            imageView.setLayoutParams(new FrameLayout.LayoutParams(
+                                    logicalWidth, logicalHeight));
+                            imageScroll.scrollTo(0, 0);
+                            imageHorizontal.scrollTo(0, 0);
+                            updateControls();
+                        } catch (RuntimeException | OutOfMemoryError displayFailure) {
+                            android.util.Log.e("NeuroCenter-PDF",
+                                    "Could not display raster page", displayFailure);
+                            imageView.setImageDrawable(null);
+                            error(t("android.pdf.error.render"));
+                        }
                     });
                 }
             } catch (Exception | LinkageError | OutOfMemoryError failure) {
