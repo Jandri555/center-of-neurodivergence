@@ -73,7 +73,7 @@ public final class MobileDashboard {
         controls.addView(openAgenda, new LinearLayout.LayoutParams(0, dp(activity, 43), 1f));
         gapHorizontal(activity, controls, 8);
         Button pinAgenda = button(activity, "＋ Acceso", false);
-        pinAgenda.setContentDescription("Añadir Agenda a la pantalla de inicio de Android");
+        pinAgenda.setContentDescription(AndroidLang.t(activity, "mobile.accessibility.pinAgenda"));
         pinAgenda.setOnClickListener(v -> actions.pin(MobileAppShortcuts.AGENDA_ID, "Agenda"));
         controls.addView(pinAgenda, new LinearLayout.LayoutParams(0, dp(activity, 43), 1f));
         hero.addView(controls);
@@ -186,7 +186,7 @@ public final class MobileDashboard {
         if (ncapp) {
             gapHorizontal(activity, actions, 6);
             Button pinButton = button(activity, "＋", false);
-            pinButton.setContentDescription("Añadir " + name + " a la pantalla de inicio de Android");
+            pinButton.setContentDescription(AndroidLang.format(activity, "mobile.accessibility.pinApp", name));
             pinButton.setOnClickListener(v -> pin.run());
             actions.addView(pinButton, new LinearLayout.LayoutParams(dp(activity, 42), dp(activity, 39)));
         }
