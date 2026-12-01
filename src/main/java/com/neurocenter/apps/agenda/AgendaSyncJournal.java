@@ -90,7 +90,7 @@ final class AgendaSyncJournal {
     AgendaSyncJournal(Path agendaFile, String deviceName) throws IOException {
         Path parent = agendaFile.toAbsolutePath().getParent();
         if (parent == null) throw new IOException("No se pudo resolver la carpeta de la agenda.");
-        this.operationsFile = parent.resolve("agenda-operations.jsonl");
+        this.operationsFile = parent.resolve("agenda-operations.json");
         this.metadataFile = parent.resolve("agenda-sync.json");
         this.metadata = loadMetadata();
         if (metadata.deviceName == null || metadata.deviceName.trim().isEmpty()) {

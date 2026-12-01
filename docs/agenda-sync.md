@@ -15,7 +15,7 @@ La agenda sigue conservando su copia materializada en `agenda.json`, para manten
 Al activar **Preparar sincronización**:
 
 - Se crea una línea base con las entradas que ya existían.
-- `agenda-operations.jsonl` empieza a registrar operaciones.
+- `agenda-operations.json` empieza a registrar operaciones.
 - `agenda-sync.json` guarda el identificador y nombre estable de este dispositivo, el reloj causal y el reloj confirmado por cada equipo vinculado.
 - Se registran altas, cambios, marcado de tareas y borrados.
 - El historial se escribe antes de actualizar la copia materializada. Así, si el proceso se interrumpe, la agenda puede reconstruirse desde las operaciones.
@@ -153,7 +153,7 @@ CenterOfNeurodivergence/
 ├── data/
 │   └── agenda/
 │       ├── agenda.json
-│       ├── agenda-operations.jsonl
+│       ├── agenda-operations.json
 │       └── agenda-sync.json
 └── apps.db     registro de apps (reservado para el futuro gestor)
 ```
