@@ -1,6 +1,7 @@
 package com.neurocenter.apps.pdfreader;
 
 import com.neurocenter.api.AppContext;
+import com.neurocenter.core.Lang;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
@@ -83,11 +84,11 @@ final class PdfReaderPanel extends JPanel {
     }
 
     private static final ReadingTheme[] THEMES = {
-            new ReadingTheme("Claro", new Color(0xFFFFFF), new Color(0x1F1F1F)),
-            new ReadingTheme("Crema", new Color(0xFBF3DF), new Color(0x2E2A22)),
-            new ReadingTheme("Sepia", new Color(0xF1E4C8), new Color(0x3B2F1E)),
-            new ReadingTheme("Oscuro", new Color(0x1E1E1E), new Color(0xE0E0E0)),
-            new ReadingTheme("Azul noche", new Color(0x14202E), new Color(0xD8E2EE)),
+            new ReadingTheme(Lang.t("pdf.001"), new Color(0xFFFFFF), new Color(0x1F1F1F)),
+            new ReadingTheme(Lang.t("pdf.002"), new Color(0xFBF3DF), new Color(0x2E2A22)),
+            new ReadingTheme(Lang.t("pdf.003"), new Color(0xF1E4C8), new Color(0x3B2F1E)),
+            new ReadingTheme(Lang.t("pdf.004"), new Color(0x1E1E1E), new Color(0xE0E0E0)),
+            new ReadingTheme(Lang.t("pdf.005"), new Color(0x14202E), new Color(0xD8E2EE)),
     };
 
     /**
@@ -142,10 +143,10 @@ final class PdfReaderPanel extends JPanel {
     private final JLabel zoomLabel = new JLabel();
     private final JButton prevBtn = new JButton("‹");
     private final JButton nextBtn = new JButton("›");
-    private final JToggleButton bionicBtn = new JToggleButton("Lectura");
-    private final JToggleButton originalBtn = new JToggleButton("Original");
-    private final JToggleButton hybridBtn = new JToggleButton("Original + Bionic");
-    private final JToggleButton settingsToggle = new JToggleButton("Ajustes de lectura");
+    private final JToggleButton bionicBtn = new JToggleButton(Lang.t("pdf.006"));
+    private final JToggleButton originalBtn = new JToggleButton(Lang.t("pdf.007"));
+    private final JToggleButton hybridBtn = new JToggleButton(Lang.t("pdf.008"));
+    private final JToggleButton settingsToggle = new JToggleButton(Lang.t("pdf.009"));
     private final JPanel zoomBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
     private final JComboBox<String> fontBox;
     private final JSpinner sizeSpin;
@@ -202,7 +203,7 @@ final class PdfReaderPanel extends JPanel {
     // construcción de la interfaz
 
     private JComponent buildTopBar() {
-        JButton open = new JButton("Abrir PDF…");
+        JButton open = new JButton(Lang.t("pdf.010"));
         styleToolbarButton(open);
         open.addActionListener(e -> chooseFile());
 
@@ -217,8 +218,8 @@ final class PdfReaderPanel extends JPanel {
         styleToolbarToggle(hybridBtn);
         styleToolbarToggle(settingsToggle);
 
-        prevBtn.setToolTipText("Página anterior (Alt + ←)");
-        nextBtn.setToolTipText("Página siguiente (Alt + →)");
+        prevBtn.setToolTipText(Lang.t("pdf.011"));
+        nextBtn.setToolTipText(Lang.t("pdf.012"));
         prevBtn.addActionListener(e -> goToPage(pageIndex - 1));
         nextBtn.addActionListener(e -> goToPage(pageIndex + 1));
         // El selector usa una UI básica transparente y elimina las flechas internas:
@@ -254,9 +255,9 @@ final class PdfReaderPanel extends JPanel {
         modes.add(bionicBtn);
         modes.add(originalBtn);
         modes.add(hybridBtn);
-        bionicBtn.setToolTipText("Texto recompuesto con Bionic Reading");
-        originalBtn.setToolTipText("La página tal como es en el PDF");
-        hybridBtn.setToolTipText("Conserva la página original y refuerza visualmente el inicio de las palabras");
+        bionicBtn.setToolTipText(Lang.t("pdf.013"));
+        originalBtn.setToolTipText(Lang.t("pdf.014"));
+        hybridBtn.setToolTipText(Lang.t("pdf.015"));
         bionicBtn.setSelected(MODE_BIONIC.equals(viewMode));
         originalBtn.setSelected(MODE_ORIGINAL.equals(viewMode));
         hybridBtn.setSelected(MODE_HYBRID.equals(viewMode));
@@ -268,8 +269,8 @@ final class PdfReaderPanel extends JPanel {
         JButton zoomIn = new JButton("+");
         styleToolbarButton(zoomOut);
         styleToolbarButton(zoomIn);
-        zoomOut.setToolTipText("Reducir");
-        zoomIn.setToolTipText("Ampliar");
+        zoomOut.setToolTipText(Lang.t("pdf.016"));
+        zoomIn.setToolTipText(Lang.t("pdf.017"));
         zoomOut.addActionListener(e -> changeZoom(-0.15));
         zoomIn.addActionListener(e -> changeZoom(0.15));
         zoomBox.add(zoomOut);
@@ -331,11 +332,11 @@ final class PdfReaderPanel extends JPanel {
 
     private JComponent buildEmptyCard() {
         JLabel msg = new JLabel(
-                "<html><div style='text-align:center'><span style='font-size:18pt'><b>Abre un PDF para empezar</b></span>"
-                        + "<br><br>En la vista de lectura, el principio de cada palabra va en negrita<br>"
-                        + "para que resulte más fácil seguir el texto.</div></html>",
+                Lang.t("pdf.018")
+                        + Lang.t("pdf.019")
+                        + Lang.t("pdf.020"),
                 SwingConstants.CENTER);
-        JButton open = new JButton("Abrir PDF…");
+        JButton open = new JButton(Lang.t("pdf.010"));
         styleToolbarButton(open);
         open.addActionListener(e -> chooseFile());
         msg.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -387,12 +388,12 @@ final class PdfReaderPanel extends JPanel {
         JPanel settings = new JPanel(new GridBagLayout());
         settings.setBorder(new EmptyBorder(18, 16, 16, 16));
         int row = 0;
-        addSetting(settings, row++, "Fuente", fontBox);
-        addSetting(settings, row++, "Tamaño", sizeSpin);
-        addSetting(settings, row++, "Interlineado", spacingSpin);
-        addSetting(settings, row++, "Intensidad de la negrita", strengthSlider);
-        addSetting(settings, row++, "Ancho del texto", widthSlider);
-        addSetting(settings, row++, "Fondo", themeBox);
+        addSetting(settings, row++, Lang.t("pdf.021"), fontBox);
+        addSetting(settings, row++, Lang.t("pdf.022"), sizeSpin);
+        addSetting(settings, row++, Lang.t("pdf.023"), spacingSpin);
+        addSetting(settings, row++, Lang.t("pdf.024"), strengthSlider);
+        addSetting(settings, row++, Lang.t("pdf.025"), widthSlider);
+        addSetting(settings, row++, Lang.t("pdf.026"), themeBox);
         GridBagConstraints filler = new GridBagConstraints();
         filler.gridy = row * 2;
         filler.weighty = 1;
@@ -469,8 +470,8 @@ final class PdfReaderPanel extends JPanel {
 
     private void chooseFile() {
         JFileChooser chooser = new JFileChooser(ctx.getSetting("lastDir", System.getProperty("user.home")));
-        chooser.setDialogTitle("Abrir PDF");
-        chooser.setFileFilter(new FileNameExtensionFilter("Documentos PDF (*.pdf)", "pdf"));
+        chooser.setDialogTitle(Lang.t("pdf.027"));
+        chooser.setFileFilter(new FileNameExtensionFilter(Lang.t("pdf.028"), "pdf"));
         if (chooser.showOpenDialog(ctx.window()) == JFileChooser.APPROVE_OPTION) {
             openFile(chooser.getSelectedFile().toPath(), false);
         }
@@ -479,7 +480,7 @@ final class PdfReaderPanel extends JPanel {
     private void openFile(Path path, boolean silent) {
         if (worker.isShutdown())
             return;
-        ctx.setStatus("Abriendo " + path.getFileName() + "…");
+        ctx.setStatus(Lang.t("pdf.029") + path.getFileName() + "…");
         worker.submit(() -> {
             try {
                 PDDocument loaded = Loader.loadPDF(path.toFile());
@@ -495,7 +496,7 @@ final class PdfReaderPanel extends JPanel {
             closeAsync(loaded);
             if (!disposed) {
                 ctx.setStatus(" ");
-                JOptionPane.showMessageDialog(ctx.window(), "Este PDF no tiene páginas.", "Lector PDF",
+                JOptionPane.showMessageDialog(ctx.window(), Lang.t("pdf.030"), Lang.t("pdf.031"),
                         JOptionPane.WARNING_MESSAGE);
             }
             return;
@@ -528,10 +529,10 @@ final class PdfReaderPanel extends JPanel {
         if (silent || disposed)
             return;
         String detail = ex.getClass().getSimpleName().contains("InvalidPassword")
-                ? "El PDF está protegido con contraseña (todavía no se admite)."
+                ? Lang.t("pdf.032")
                 : String.valueOf(ex.getMessage());
-        JOptionPane.showMessageDialog(ctx.window(), "No se ha podido abrir «" + path.getFileName() + "».\n\n" + detail,
-                "Lector PDF", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(ctx.window(), Lang.t("pdf.033") + path.getFileName() + Lang.t("pdf.034") + detail,
+                Lang.t("pdf.031"), JOptionPane.ERROR_MESSAGE);
     }
 
     private void closeAsync(PDDocument doc) {
@@ -561,7 +562,7 @@ final class PdfReaderPanel extends JPanel {
         prevBtn.setEnabled(pageIndex > 0);
         nextBtn.setEnabled(pageIndex < pageCount - 1);
         ctx.putSetting("page|" + currentFile, String.valueOf(pageIndex + 1));
-        ctx.setStatus(currentFile.getFileName() + " — página " + (pageIndex + 1) + " de " + pageCount);
+        ctx.setStatus(currentFile.getFileName() + Lang.t("pdf.035") + (pageIndex + 1) + Lang.t("pdf.036") + pageCount);
         loadCurrentPage();
     }
 
@@ -606,7 +607,7 @@ final class PdfReaderPanel extends JPanel {
             } catch (Throwable ex) {
                 SwingUtilities.invokeLater(() -> {
                     if (myTicket == ticket)
-                        ctx.setStatus("No se pudo leer la página: " + ex.getMessage());
+                        ctx.setStatus(Lang.t("pdf.037") + ex.getMessage());
                 });
             }
         });
@@ -656,8 +657,8 @@ final class PdfReaderPanel extends JPanel {
         DefaultStyledDocument doc = new DefaultStyledDocument();
         try {
             if (paragraphs.isEmpty()) {
-                doc.insertString(0, "Esta página no tiene texto seleccionable (puede ser una imagen escaneada).\n"
-                        + "Cambia a la vista Original o Original + Bionic para verla.", normal);
+                doc.insertString(0, Lang.t("pdf.038")
+                        + Lang.t("pdf.039"), normal);
             } else {
                 for (String p : paragraphs) {
                     BionicText.append(doc, p, ratio, normal, strong);
