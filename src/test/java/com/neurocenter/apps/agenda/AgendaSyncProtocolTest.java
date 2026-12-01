@@ -153,7 +153,7 @@ class AgendaSyncProtocolTest {
         assertEquals(classPc.syncDeviceId(), phone.linkedPeers().get(0).deviceId);
         assertEquals(0, phone.pendingOperationsForPeer(classPc.syncDeviceId()));
 
-        // Segundo PC: primera conexión, recibe todo el historial/materialización actual.
+        // Segundo PC: primera conexión, solo recibe una instantánea de los datos vivos.
         synchronizeOnce(homePc, phone);
         assertEquals(2, phone.linkedPeers().size());
         assertEquals(1, homePc.all().size());
@@ -177,8 +177,9 @@ class AgendaSyncProtocolTest {
         assertTrue(homePc.all().isEmpty(), "El borrado pendiente debe llegar también al PC de casa.");
         assertEquals(0, phone.pendingOperationsForPeer(homePc.syncDeviceId()));
 
-        // Un tercer PC que se vincula después recibe también el tombstone antiguo.
-        // Simulamos que conserva una copia obsoleta con el mismo ID de tarea.
+        // Un tercer PC recibe el estado actual sin los viejos tombstones.
+        // Una copia antigua de la misma tarea debe rechazarse usando el índice
+        // compacto de IDs borrados, aunque el historial se haya limpiado.
         AgendaStore latePc = newStore("late-pc");
         AgendaEntry staleCopy = task("Entregar práctica (copia antigua)");
         staleCopy.id = task.id;
@@ -188,13 +189,13 @@ class AgendaSyncProtocolTest {
         synchronizeOnce(latePc, phone);
 
         assertTrue(latePc.all().isEmpty(),
-                "Un PC nuevo debe recibir los borrados históricos y no resucitar una tarea antigua.");
+                "Un PC nuevo no debe resucitar una tarea borrada y ya compactada.");
         assertEquals(3, phone.linkedPeers().size());
         assertEquals(0, phone.pendingOperationsForPeer(latePc.syncDeviceId()));
 
-        // La operación del PC nuevo también queda pendiente para los PCs anteriores.
-        assertEquals(1, phone.pendingOperationsForPeer(classPc.syncDeviceId()));
-        assertEquals(1, phone.pendingOperationsForPeer(homePc.syncDeviceId()));
+        // No se ha generado ninguna nueva operación por la copia rechazada.
+        assertEquals(0, phone.pendingOperationsForPeer(classPc.syncDeviceId()));
+        assertEquals(0, phone.pendingOperationsForPeer(homePc.syncDeviceId()));
         synchronizeOnce(classPc, phone);
         synchronizeOnce(homePc, phone);
         assertTrue(classPc.all().isEmpty());
@@ -210,9 +211,60 @@ class AgendaSyncProtocolTest {
         assertEquals(0, restartedPhone.pendingOperationsForPeer(classPc.syncDeviceId()));
         assertEquals(0, restartedPhone.pendingOperationsForPeer(homePc.syncDeviceId()));
 
-        assertTrue(restartedPhone.exportOperations().stream().anyMatch(op ->
-                AgendaOperation.DELETE.equals(op.type) && task.id.equals(op.entryId)),
-                "El registro conserva el tombstone incluso después de que los PCs lo confirmen.");
+        assertFalse(restartedPhone.exportOperations().stream().anyMatch(op ->
+                task.id.equals(op.entryId)),
+                "El historial no debe conservar borrados confirmados por todos.");
+        String metadata = java.nio.file.Files.readString(
+                temporaryDirectory.resolve("phone-hub").resolve("agenda-sync.json"));
+        assertTrue(metadata.contains(task.id),
+                "Solo debe quedar un índice de ID borrado para evitar resurrecciones.");
+    }
+
+    @Test
+    void journalShrinksAfterEveryKnownPcHasAcknowledgedChanges() throws Exception {
+        AgendaStore classPc = newStore("gc-class");
+        AgendaStore homePc = newStore("gc-home");
+        AgendaStore phone = newStore("gc-phone");
+        classPc.enableSync();
+        homePc.enableSync();
+        phone.enableSync();
+        synchronizeOnce(classPc, phone);
+        synchronizeOnce(homePc, phone);
+
+        AgendaEntry entry = task("Versión inicial");
+        phone.add(entry);
+        phone.save();
+        for (int i = 0; i < 160; i++) {
+            phone.all().get(0).title = "Versión " + i;
+            // all() returns copies, so edit the existing entry via replace().
+            AgendaEntry updated = phone.all().get(0).copy();
+            updated.title = "Versión " + i;
+            phone.replace(phone.all().get(0), updated);
+            phone.save();
+        }
+        synchronizeOnce(classPc, phone);
+        assertTrue(phone.pendingOperationsForPeer(homePc.syncDeviceId()) > 100,
+                "The offline PC must not lose its pending history.");
+        assertTrue(phone.exportOperations().size() > 100);
+
+        synchronizeOnce(homePc, phone);
+        assertEquals(0, phone.pendingOperationsForPeer(homePc.syncDeviceId()));
+        assertEquals(0, phone.pendingOperationsForPeer(classPc.syncDeviceId()));
+        assertTrue(phone.exportOperations().size() <= 2,
+                "Only the live state head is retained after all ACKs.");
+        AgendaStore restarted = new AgendaStore(
+                temporaryDirectory.resolve("gc-phone").resolve("agenda.json"));
+        restarted.load();
+        assertEquals(1, restarted.all().size());
+        assertEquals("Versión 159", restarted.all().get(0).title);
+
+        AgendaStore newPc = newStore("gc-new");
+        newPc.enableSync();
+        synchronizeOnce(newPc, restarted);
+        assertEquals(1, newPc.all().size());
+        assertEquals("Versión 159", newPc.all().get(0).title);
+        assertEquals(1, newPc.exportLiveSnapshot().size(),
+                "Initial pairing sends current state only, not 160 actions.");
     }
 
     private void synchronizeOnce(AgendaStore client, AgendaStore server) throws Exception {
