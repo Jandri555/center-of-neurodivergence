@@ -202,6 +202,11 @@ final class AgendaStore {
         return syncJournal.exportLiveSnapshot();
     }
 
+    /** Mark causal history as covered after a full snapshot was persisted. */
+    synchronized void acceptSnapshotClock(Map<String, Long> clock) {
+        syncJournal.acceptSnapshotClock(clock);
+    }
+
     synchronized int pendingOperationsForPeer(String peerId) {
         return syncJournal.pendingOperationsForPeer(peerId);
     }
