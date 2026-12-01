@@ -43,13 +43,13 @@ public final class MobileDashboard {
         page.setPadding(dp(activity, 20), dp(activity, 24), dp(activity, 20), dp(activity, 30));
         scroll.addView(page);
 
-        TextView eyebrow = text(activity, "TU ESPACIO · NEUROCENTER", 12, true, ACCENT);
+        TextView eyebrow = text(activity, AndroidLang.t(activity, "mobile.a069"), 12, true, ACCENT);
         page.addView(eyebrow);
-        TextView title = text(activity, "Inicio", 29, true, TEXT);
+        TextView title = text(activity, AndroidLang.t(activity, "mobile.a001"), 29, true, TEXT);
         gap(activity, page, 7);
         page.addView(title);
         gap(activity, page, 7);
-        page.addView(text(activity, "Aplicaciones instaladas y herramientas de Neurocenter.",
+        page.addView(text(activity, AndroidLang.t(activity, "mobile.a068"),
                 15, false, SUBTLE));
 
         gap(activity, page, 24);
@@ -59,44 +59,44 @@ public final class MobileDashboard {
                 new int[]{0xFF173D52, 0xFF273A63});
         background.setCornerRadius(dp(activity, 20));
         hero.setBackground(background);
-        hero.addView(text(activity, "AGENDA INTEGRADA", 12, true, ACCENT));
+        hero.addView(text(activity, AndroidLang.t(activity, "mobile.a070"), 12, true, ACCENT));
         gap(activity, hero, 8);
-        hero.addView(text(activity, "Organiza tu día", 24, true, TEXT));
+        hero.addView(text(activity, AndroidLang.t(activity, "mobile.a071"), 24, true, TEXT));
         gap(activity, hero, 5);
-        hero.addView(text(activity, "Tareas, calendario y sincronización Bluetooth o USB.",
+        hero.addView(text(activity, AndroidLang.t(activity, "mobile.a072"),
                 14, false, 0xFFDBE7F3));
         gap(activity, hero, 14);
         LinearLayout controls = new LinearLayout(activity);
         controls.setOrientation(LinearLayout.HORIZONTAL);
-        Button openAgenda = button(activity, "Abrir Agenda", true);
+        Button openAgenda = button(activity, AndroidLang.t(activity, "mobile.a073"), true);
         openAgenda.setOnClickListener(v -> actions.openAgenda());
         controls.addView(openAgenda, new LinearLayout.LayoutParams(0, dp(activity, 43), 1f));
         gapHorizontal(activity, controls, 8);
-        Button pinAgenda = button(activity, "＋ Acceso", false);
+        Button pinAgenda = button(activity, AndroidLang.t(activity, "mobile.a074"), false);
         pinAgenda.setContentDescription(AndroidLang.t(activity, "mobile.accessibility.pinAgenda"));
-        pinAgenda.setOnClickListener(v -> actions.pin(MobileAppShortcuts.AGENDA_ID, "Agenda"));
+        pinAgenda.setOnClickListener(v -> actions.pin(MobileAppShortcuts.AGENDA_ID, AndroidLang.t(activity, "mobile.a005")));
         controls.addView(pinAgenda, new LinearLayout.LayoutParams(0, dp(activity, 43), 1f));
         hero.addView(controls);
         page.addView(hero, full(activity));
 
         gap(activity, page, 26);
         LinearLayout section = row(activity);
-        section.addView(text(activity, "Mis aplicaciones", 20, true, TEXT),
+        section.addView(text(activity, AndroidLang.t(activity, "mobile.a075"), 20, true, TEXT),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView count = text(activity, String.valueOf(apps.size() + nativeApps.size()), 14, true, ACCENT);
         count.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         section.addView(count);
         page.addView(section);
         gap(activity, page, 8);
-        page.addView(text(activity, "Pulsa una tarjeta para abrirla, o + para crear un acceso directo.",
+        page.addView(text(activity, AndroidLang.t(activity, "mobile.a076"),
                 13, false, SUBTLE));
         gap(activity, page, 12);
 
         if (apps.isEmpty() && nativeApps.isEmpty()) {
             LinearLayout empty = card(activity);
-            empty.addView(text(activity, "Todavía no has instalado apps externas.", 16, true, TEXT));
+            empty.addView(text(activity, AndroidLang.t(activity, "mobile.a077"), 16, true, TEXT));
             gap(activity, empty, 7);
-            empty.addView(text(activity, "Instala tu primer paquete .ncapp para verlo aquí.",
+            empty.addView(text(activity, AndroidLang.t(activity, "mobile.a078"),
                     14, false, SUBTLE));
             page.addView(empty, full(activity));
         } else {
@@ -110,7 +110,7 @@ public final class MobileDashboard {
                         () -> actions.pin(app.id(), localizedName), true));
             }
             for (AndroidExternalApps.InstalledApp app : nativeApps) {
-                tiles.add(appCard(activity, app.name(), "Aplicación Android",
+                tiles.add(appCard(activity, app.name(), AndroidLang.t(activity, "mobile.a079"),
                         () -> actions.openNative(app), null, false));
             }
             for (int i = 0; i < tiles.size(); i += 2) {
@@ -132,28 +132,28 @@ public final class MobileDashboard {
         }
 
         gap(activity, page, 20);
-        page.addView(text(activity, "Herramientas", 20, true, TEXT));
+        page.addView(text(activity, AndroidLang.t(activity, "mobile.a080"), 20, true, TEXT));
         gap(activity, page, 12);
-        Button install = button(activity, "＋  Instalar o actualizar .ncapp", true);
+        Button install = button(activity, AndroidLang.t(activity, "mobile.a081"), true);
         install.setOnClickListener(v -> actions.install());
         page.addView(install, full(activity));
         gap(activity, page, 8);
-        Button manage = button(activity, "Gestionar aplicaciones instaladas", false);
+        Button manage = button(activity, AndroidLang.t(activity, "mobile.a082"), false);
         manage.setOnClickListener(v -> actions.manage());
         page.addView(manage, full(activity));
         gap(activity, page, 8);
-        Button permissions = button(activity, "Gestionar permisos de aplicaciones", false);
+        Button permissions = button(activity, AndroidLang.t(activity, "mobile.a083"), false);
         permissions.setOnClickListener(v -> actions.permissions());
         page.addView(permissions, full(activity));
         gap(activity, page, 8);
-        Button diagnostics = button(activity, "Comprobar motor Java 21", false);
+        Button diagnostics = button(activity, AndroidLang.t(activity, "mobile.a084"), false);
         diagnostics.setOnClickListener(v -> actions.diagnostics());
         page.addView(diagnostics, full(activity));
 
         gap(activity, page, 20);
-        page.addView(text(activity, "Los accesos del lanzador aparecen al mantener pulsado el icono "
-                + "de NeuroCenter. Para añadir un icono independiente al escritorio de Android, "
-                + "usa ＋ Acceso.", 12, false, SUBTLE));
+        page.addView(text(activity, AndroidLang.t(activity, "mobile.a112")
+                + AndroidLang.t(activity, "mobile.a113")
+                + AndroidLang.t(activity, "mobile.d014"), 12, false, SUBTLE));
         return scroll;
     }
 
@@ -179,7 +179,7 @@ public final class MobileDashboard {
         card.addView(appDetail);
         gap(activity, card, 12);
         LinearLayout actions = row(activity);
-        Button openButton = button(activity, "Abrir", true);
+        Button openButton = button(activity, AndroidLang.t(activity, "mobile.a085"), true);
         openButton.setTextSize(13);
         openButton.setOnClickListener(v -> open.run());
         actions.addView(openButton, new LinearLayout.LayoutParams(0, dp(activity, 39), 1));
