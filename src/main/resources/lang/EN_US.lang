@@ -504,3 +504,23 @@ agenda.devices.disconnect=Disconnect the Bluetooth or USB session before unlinki
 agenda.devices.confirm=Unlink “{0}”?\n\nIts tasks remain saved. Its pending acknowledgements will be forgotten and the history may be cleaned. It will pair as a new device if it reconnects.
 agenda.devices.unlinked=“{0}” has been unlinked. Agenda data is preserved.
 agenda.devices.error=Could not unlink the device: {0}
+
+# Errores de instalación y validación de temas
+theme.error.001=Select a .tme file.
+theme.error.002=The file does not exist.
+theme.error.003=The theme contains too many files.
+theme.error.004=Folder not allowed: 
+theme.error.005=Only theme.json and files under resources/ are allowed.
+theme.error.006=Unsafe path in package.
+theme.error.007=The package contains a duplicate entry: 
+theme.error.008=The unpacked theme exceeds 20 MB.
+theme.error.009=theme.json is missing.
+theme.error.010=theme.json does not contain valid JSON.
+theme.error.011=The manifest must contain a text "id".
+theme.error.012=Invalid or reserved identifier.
+theme.error.013=The manifest must contain a text "name".
+theme.error.014=The "base" field must be "light" or "dark".
+theme.error.015=A theme already exists with the identifier "
+theme.error.016=This theme cannot be uninstalled.
+theme.error.017=The theme could not be found.
+theme.error.018=Path not allowed in package.
