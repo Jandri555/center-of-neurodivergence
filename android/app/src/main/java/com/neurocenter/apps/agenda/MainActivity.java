@@ -140,7 +140,7 @@ public final class MainActivity extends Activity {
                 openUsbAccessory(accessory);
             } else {
                 Toast.makeText(MainActivity.this,
-                        "No se ha concedido acceso al accesorio USB.", Toast.LENGTH_LONG).show();
+                        AndroidLang.tr(MainActivity.this, "No se ha concedido acceso al accesorio USB."), Toast.LENGTH_LONG).show();
             }
         }
     };
@@ -152,7 +152,7 @@ public final class MainActivity extends Activity {
         try {
             store = ((AgendaApplication) getApplication()).getAgendaStore();
         } catch (RuntimeException ex) {
-            Toast.makeText(this, "No se pudo abrir la agenda: " + ex.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo abrir la agenda: ") + ex.getMessage(), Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -200,7 +200,7 @@ public final class MainActivity extends Activity {
         }
         if (fileName == null
                 || !fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".ncapp")) {
-            Toast.makeText(this, "Solo se pueden instalar archivos .ncapp.",
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Solo se pueden instalar archivos .ncapp."),
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -313,7 +313,7 @@ public final class MainActivity extends Activity {
         try { apps = NcappManager.list(this); }
         catch (IOException error) {
             apps = List.of();
-            Toast.makeText(this, "No se pudieron cargar las apps: " + error.getMessage(),
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudieron cargar las apps: ") + error.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
         View home = MobileDashboard.create(this, apps, AndroidExternalApps.discover(this),
@@ -323,7 +323,7 @@ public final class MainActivity extends Activity {
                     @Override public void openNative(AndroidExternalApps.InstalledApp app) {
                         try { AndroidExternalApps.launch(MainActivity.this, app); }
                         catch (RuntimeException error) {
-                            Toast.makeText(MainActivity.this, "No se pudo abrir: " + error.getMessage(),
+                            Toast.makeText(MainActivity.this, AndroidLang.tr(MainActivity.this, "No se pudo abrir: ") + error.getMessage(),
                                     Toast.LENGTH_LONG).show();
                         }
                     }
@@ -365,10 +365,10 @@ public final class MainActivity extends Activity {
                     return;
                 }
             }
-            Toast.makeText(this, "La aplicación ya no está instalada.",
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "La aplicación ya no está instalada."),
                     Toast.LENGTH_LONG).show();
         } catch (IOException error) {
-            Toast.makeText(this, "No se pudo abrir la app: " + error.getMessage(),
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo abrir la app: ") + error.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -376,17 +376,17 @@ public final class MainActivity extends Activity {
     private void pinToAndroidHome(String id, String name) {
         if (!MobileAppShortcuts.requestHomeShortcut(this, id, name)) {
             new AlertDialog.Builder(this)
-                    .setTitle("Acceso directo no disponible")
-                    .setMessage("El lanzador de Android no permite fijar iconos automáticamente. "
-                            + "Puedes mantener pulsado NeuroCenter y usar sus accesos rápidos.")
-                    .setPositiveButton("Aceptar", null).show();
+                    .setTitle(AndroidLang.tr(MainActivity.this, "Acceso directo no disponible"))
+                    .setMessage(AndroidLang.tr(MainActivity.this, "El lanzador de Android no permite fijar iconos automáticamente. ")
+                            + AndroidLang.tr(MainActivity.this, "Puedes mantener pulsado NeuroCenter y usar sus accesos rápidos."))
+                    .setPositiveButton(AndroidLang.tr(MainActivity.this, "Aceptar"), null).show();
         }
     }
 
     private void refreshOpenAppsLabel() {
         if (openAppsButton == null) return;
         int count = (agendaOpened ? 1 : 0) + NcappUiController.openAppIds(this).size();
-        openAppsButton.setText("Abiertas (" + count + ") ▾");
+        openAppsButton.setText(AndroidLang.tr(MainActivity.this, "Abiertas (") + count + AndroidLang.tr(MainActivity.this, ") ▾"));
     }
 
     private void showOpenAppsMenu(View anchor) {
@@ -452,8 +452,8 @@ public final class MainActivity extends Activity {
         row.addView(switchTo, new LinearLayout.LayoutParams(0, dp(48), 1f));
         Button x = button("×");
         x.setContentDescription(hideOnly
-                ? "Quitar " + name + " de recientes sin detenerla"
-                : "Cerrar " + name);
+                ? AndroidLang.tr(MainActivity.this, "Quitar ") + name + AndroidLang.tr(MainActivity.this, " de recientes sin detenerla")
+                : AndroidLang.tr(MainActivity.this, "Cerrar ") + name);
         x.setOnClickListener(v -> close.run());
         row.addView(x, new LinearLayout.LayoutParams(dp(46), dp(48)));
         menu.addView(row);
@@ -471,7 +471,7 @@ public final class MainActivity extends Activity {
         root.setBackgroundColor(0xFFF7F9FD);
 
         TextView heading = new TextView(this);
-        heading.setText("Agenda");
+        heading.setText(AndroidLang.tr(MainActivity.this, "Agenda"));
         heading.setTextColor(0xFF12243A);
         heading.setTextSize(26);
         heading.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -565,20 +565,20 @@ public final class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         try { unbindService(this); } catch (IllegalArgumentException ignored) {}
                         new AlertDialog.Builder(MainActivity.this)
-                                .setTitle("OpenJDK 21 incorporado")
-                                .setMessage(message + "\n\nEsta prueba ejecuta únicamente clases del JRE. "
-                                        + "Las aplicaciones .ncapp siguen bloqueadas hasta completar "
-                                        + "la ejecución segura en un proceso aislado.")
-                                .setPositiveButton("Aceptar", null).show();
+                                .setTitle(AndroidLang.tr(MainActivity.this, "OpenJDK 21 incorporado"))
+                                .setMessage(message + AndroidLang.tr(MainActivity.this, "\n\nEsta prueba ejecuta únicamente clases del JRE. ")
+                                        + AndroidLang.tr(MainActivity.this, "Las aplicaciones .ncapp siguen bloqueadas hasta completar ")
+                                        + AndroidLang.tr(MainActivity.this, "la ejecución segura en un proceso aislado."))
+                                .setPositiveButton(AndroidLang.tr(MainActivity.this, "Aceptar"), null).show();
                     });
                 });
             }
             @Override public void onServiceDisconnected(ComponentName name) {
-                Toast.makeText(MainActivity.this, "La JVM de prueba se cerró.", Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, AndroidLang.tr(MainActivity.this, "La JVM de prueba se cerró."), Toast.LENGTH_LONG).show();
             }
         };
         if (!bindService(intent, connection, Context.BIND_AUTO_CREATE)) {
-            Toast.makeText(this, "No se pudo iniciar el servicio de prueba Java 21.",
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo iniciar el servicio de prueba Java 21."),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -588,17 +588,17 @@ public final class MainActivity extends Activity {
         try {
             installed = NcappManager.list(this);
         } catch (IOException ex) {
-            Toast.makeText(this, "No se pudieron listar las apps: " + ex.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudieron listar las apps: ") + ex.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
 
         AlertDialog.Builder dialog = new AlertDialog.Builder(this)
-                .setTitle("Aplicaciones de NeuroCenter (.ncapp)")
-                .setPositiveButton("Instalar o actualizar", (d, w) -> selectExternalAppPackage())
-                .setNegativeButton("Cerrar", null);
+                .setTitle(AndroidLang.tr(MainActivity.this, "Aplicaciones de NeuroCenter (.ncapp)"))
+                .setPositiveButton(AndroidLang.tr(MainActivity.this, "Instalar o actualizar"), (d, w) -> selectExternalAppPackage())
+                .setNegativeButton(AndroidLang.tr(MainActivity.this, "Cerrar"), null);
         if (installed.isEmpty()) {
-            dialog.setMessage("Aún no hay aplicaciones .ncapp instaladas. "
-                    + "Las aplicaciones Java 21 se abren en un proceso Android aislado.");
+            dialog.setMessage(AndroidLang.tr(MainActivity.this, "Aún no hay aplicaciones .ncapp instaladas. ")
+                    + AndroidLang.tr(MainActivity.this, "Las aplicaciones Java 21 se abren en un proceso Android aislado."));
         } else {
             String[] labels = new String[installed.size()];
             for (int i = 0; i < installed.size(); i++) {
@@ -609,12 +609,12 @@ public final class MainActivity extends Activity {
                 NcappManager.InstalledApp app = installed.get(which);
                 new AlertDialog.Builder(this)
                         .setTitle(app.name())
-                        .setMessage("Archivo Java 21: " + app.id() + ".ncapp\n"
-                                + "Clase móvil: " + app.mobileClass()
-                                + "\nProceso independiente sin permisos Android del centro.")
-                        .setPositiveButton("Abrir", (a, b) -> openNcapp(app))
-                        .setNeutralButton("Desinstalar", (a, b) -> uninstallNcapp(app))
-                        .setNegativeButton("Cerrar", null)
+                        .setMessage(AndroidLang.tr(MainActivity.this, "Archivo Java 21: ") + app.id() + AndroidLang.tr(MainActivity.this, ".ncapp\n")
+                                + AndroidLang.tr(MainActivity.this, "Clase móvil: ") + app.mobileClass()
+                                + AndroidLang.tr(MainActivity.this, "\nProceso independiente sin permisos Android del centro."))
+                        .setPositiveButton(AndroidLang.tr(MainActivity.this, "Abrir"), (a, b) -> openNcapp(app))
+                        .setNeutralButton(AndroidLang.tr(MainActivity.this, "Desinstalar"), (a, b) -> uninstallNcapp(app))
+                        .setNegativeButton(AndroidLang.tr(MainActivity.this, "Cerrar"), null)
                         .show();
             });
         }
@@ -623,9 +623,9 @@ public final class MainActivity extends Activity {
 
     private void uninstallNcapp(NcappManager.InstalledApp app) {
         new AlertDialog.Builder(this)
-                .setTitle("Desinstalar " + app.name())
-                .setMessage("Se eliminará el paquete .ncapp y se revocarán todos sus permisos.")
-                .setPositiveButton("Desinstalar", (d, w) -> {
+                .setTitle(AndroidLang.tr(MainActivity.this, "Desinstalar ") + app.name())
+                .setMessage(AndroidLang.tr(MainActivity.this, "Se eliminará el paquete .ncapp y se revocarán todos sus permisos."))
+                .setPositiveButton(AndroidLang.tr(MainActivity.this, "Desinstalar"), (d, w) -> {
                     try {
                         // Stop and dismiss only this app's isolated Java session.
                         // Other sessions and the built-in Agenda remain running.
@@ -639,18 +639,18 @@ public final class MainActivity extends Activity {
                         } catch (RuntimeException revokeFailure) {
                             // The package was removed; grants are keyed by its
                             // obsolete SHA-256 and cannot authorize a new install.
-                            Toast.makeText(this, "Aplicación eliminada. No se pudieron borrar "
-                                    + "todos los permisos antiguos.", Toast.LENGTH_LONG).show();
+                            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Aplicación eliminada. No se pudieron borrar ")
+                                    + AndroidLang.tr(MainActivity.this, "todos los permisos antiguos."), Toast.LENGTH_LONG).show();
                             return;
                         }
-                        Toast.makeText(this, "Aplicación desinstalada sin reiniciar NeuroCenter.",
+                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Aplicación desinstalada sin reiniciar NeuroCenter."),
                                 Toast.LENGTH_SHORT).show();
                     } catch (IOException ex) {
-                        Toast.makeText(this, "No se pudo desinstalar: " + ex.getMessage(),
+                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo desinstalar: ") + ex.getMessage(),
                                 Toast.LENGTH_LONG).show();
                     }
                 })
-                .setNegativeButton("Cancelar", null).show();
+                .setNegativeButton(AndroidLang.tr(MainActivity.this, "Cancelar"), null).show();
     }
 
     private void verifyNcappInSandbox(NcappManager.InstalledApp app) {
@@ -684,7 +684,7 @@ public final class MainActivity extends Activity {
             }
             @Override
             public void onServiceDisconnected(ComponentName name) {
-                Toast.makeText(MainActivity.this, "El proceso aislado se ha cerrado.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, AndroidLang.tr(MainActivity.this, "El proceso aislado se ha cerrado."), Toast.LENGTH_SHORT).show();
             }
         };
         try {
@@ -692,10 +692,10 @@ public final class MainActivity extends Activity {
                     "ncapp_" + java.util.UUID.randomUUID().toString().replace("-", ""),
                     getMainExecutor(), connection);
             if (!started) {
-                Toast.makeText(this, "No se pudo iniciar el servicio aislado.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo iniciar el servicio aislado."), Toast.LENGTH_LONG).show();
             }
         } catch (RuntimeException ex) {
-            Toast.makeText(this, "No se pudo crear el proceso aislado: " + ex.getMessage(),
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo crear el proceso aislado: ") + ex.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -705,15 +705,15 @@ public final class MainActivity extends Activity {
         try {
             ncapps = NcappManager.list(this);
         } catch (IOException ex) {
-            Toast.makeText(this, "Error consultando apps: " + ex.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Error consultando apps: ") + ex.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
         final List<com.neurocenter.core.AndroidExternalApps.InstalledApp> apks =
                 com.neurocenter.core.AndroidExternalApps.discover(this);
         if (ncapps.isEmpty() && apks.isEmpty()) {
-            new AlertDialog.Builder(this).setTitle("Permisos de aplicaciones")
-                    .setMessage("No hay aplicaciones externas instaladas.")
-                    .setPositiveButton("Aceptar", null).show();
+            new AlertDialog.Builder(this).setTitle(AndroidLang.tr(MainActivity.this, "Permisos de aplicaciones"))
+                    .setMessage(AndroidLang.tr(MainActivity.this, "No hay aplicaciones externas instaladas."))
+                    .setPositiveButton(AndroidLang.tr(MainActivity.this, "Aceptar"), null).show();
             return;
         }
         String[] labels = new String[ncapps.size() + apks.size()];
@@ -721,12 +721,12 @@ public final class MainActivity extends Activity {
             labels[i] = ncapps.get(i).name() + " (.ncapp)";
         for (int i = 0; i < apks.size(); i++)
             labels[ncapps.size() + i] = apks.get(i).name() + " (APK)";
-        new AlertDialog.Builder(this).setTitle("Permisos declarados")
+        new AlertDialog.Builder(this).setTitle(AndroidLang.tr(MainActivity.this, "Permisos declarados"))
                 .setItems(labels, (dialog, which) -> {
                     if (which < ncapps.size()) editExternalAppPermissions(ncapps.get(which));
                     else editNativeAppPermissions(apks.get(which - ncapps.size()));
                 })
-                .setNegativeButton("Cancelar", null).show();
+                .setNegativeButton(AndroidLang.tr(MainActivity.this, "Cancelar"), null).show();
     }
 
     private void editNativeAppPermissions(
@@ -756,7 +756,7 @@ public final class MainActivity extends Activity {
                 options.addView(picker);
             }
         } catch (IOException | RuntimeException ex) {
-            Toast.makeText(this, "No se pudieron leer permisos: " + ex.getMessage(),
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudieron leer permisos: ") + ex.getMessage(),
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -765,9 +765,9 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(options);
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Permisos declarados · " + app.name())
-                .setView(scroll).setNegativeButton("Cancelar", null)
-                .setPositiveButton("Guardar", null).create();
+                .setTitle(AndroidLang.tr(MainActivity.this, "Permisos declarados · ") + app.name())
+                .setView(scroll).setNegativeButton(AndroidLang.tr(MainActivity.this, "Cancelar"), null)
+                .setPositiveButton(AndroidLang.tr(MainActivity.this, "Guardar"), null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
                     try (com.neurocenter.core.NeuroCenterCapabilityStore permissions =
@@ -779,7 +779,7 @@ public final class MainActivity extends Activity {
                         }
                         dialog.dismiss();
                     } catch (IOException | RuntimeException ex) {
-                        Toast.makeText(this, "Error guardando permisos: " + ex.getMessage(),
+                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Error guardando permisos: ") + ex.getMessage(),
                                 Toast.LENGTH_LONG).show();
                     }
                 }));
@@ -812,10 +812,10 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(options);
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Permisos declarados · " + app.name())
+                .setTitle(AndroidLang.tr(MainActivity.this, "Permisos declarados · ") + app.name())
                 .setView(scroll)
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Guardar", null).create();
+                .setNegativeButton(AndroidLang.tr(MainActivity.this, "Cancelar"), null)
+                .setPositiveButton(AndroidLang.tr(MainActivity.this, "Guardar"), null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
                     try {
@@ -825,10 +825,10 @@ public final class MainActivity extends Activity {
                                     choice == 0 ? null : choice == 1);
                         }
                         dialog.dismiss();
-                        Toast.makeText(this, "Permisos guardados. El permiso no activa un servicio de plugin.",
+                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Permisos guardados. El permiso no activa un servicio de plugin."),
                                 Toast.LENGTH_LONG).show();
                     } catch (RuntimeException ex) {
-                        Toast.makeText(this, "No se guardaron los permisos: " + ex.getMessage(),
+                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se guardaron los permisos: ") + ex.getMessage(),
                                 Toast.LENGTH_LONG).show();
                     }
                 }));
@@ -843,7 +843,7 @@ public final class MainActivity extends Activity {
         try {
             startActivityForResult(picker, REQUEST_NCAPP);
         } catch (RuntimeException ex) {
-            Toast.makeText(this, "No se pudo elegir el .ncapp: " + ex.getMessage(),
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo elegir el .ncapp: ") + ex.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -855,7 +855,7 @@ public final class MainActivity extends Activity {
                 staged = NcappManager.prepare(this, source);
             } catch (Exception failure) {
                 runOnUiThread(() -> Toast.makeText(this,
-                        "No se pudo comprobar el .ncapp: " + failure.getMessage(),
+                        AndroidLang.tr(MainActivity.this, "No se pudo comprobar el .ncapp: ") + failure.getMessage(),
                         Toast.LENGTH_LONG).show());
                 return;
             }
@@ -880,9 +880,9 @@ public final class MainActivity extends Activity {
                     message.append("\n\nComprueba que el nuevo paquete sea de confianza.");
                 }
                 new AlertDialog.Builder(this)
-                        .setTitle(update ? "Actualizar aplicación .ncapp" : "Instalar aplicación .ncapp")
+                        .setTitle(update ? AndroidLang.tr(MainActivity.this, "Actualizar aplicación .ncapp") : AndroidLang.tr(MainActivity.this, "Instalar aplicación .ncapp"))
                         .setMessage(message.toString())
-                        .setPositiveButton(update ? "Actualizar" : "Instalar", (dialog, choice) -> {
+                        .setPositiveButton(update ? AndroidLang.tr(MainActivity.this, "Actualizar") : AndroidLang.tr(MainActivity.this, "Instalar"), (dialog, choice) -> {
                             if (update) NcappUiController.closeForApp(this, old.id());
                             ncappExecutor.execute(() -> {
                                 String outcome;
@@ -914,7 +914,7 @@ public final class MainActivity extends Activity {
                                 });
                             });
                         })
-                        .setNegativeButton("Cancelar", (dialog, choice) -> NcappManager.discard(staged))
+                        .setNegativeButton(AndroidLang.tr(MainActivity.this, "Cancelar"), (dialog, choice) -> NcappManager.discard(staged))
                         .setOnCancelListener(dialog -> NcappManager.discard(staged))
                         .show();
             });
@@ -928,8 +928,8 @@ public final class MainActivity extends Activity {
 
         if (calendarView) {
             pageTitle.setText(month.getMonth().getDisplayName(
-                    java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag("es-ES"))
-                    + " de " + month.getYear());
+                    java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag(AndroidLang.tr(MainActivity.this, "es-ES")))
+                    + AndroidLang.tr(MainActivity.this, " de ") + month.getYear());
             content.addView(buildCalendar());
             TextView selectedHeading = text(
                     selectedDate.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", java.util.Locale.forLanguageTag("es-ES"))),
@@ -940,7 +940,7 @@ public final class MainActivity extends Activity {
             addEntries(dayEntries, "No hay nada planeado para este día.");
         } else {
             List<AgendaEntry> pending = new ArrayList<>(store.pendingTasks());
-            pageTitle.setText(pending.size() + (pending.size() == 1 ? " tarea pendiente" : " tareas pendientes"));
+            pageTitle.setText(pending.size() + (pending.size() == 1 ? AndroidLang.tr(MainActivity.this, " tarea pendiente") : AndroidLang.tr(MainActivity.this, " tareas pendientes")));
             addEntries(pending, "No tienes tareas pendientes.");
         }
     }
@@ -1095,12 +1095,12 @@ public final class MainActivity extends Activity {
         final LocalDate[] chosenDate = {candidate.localDate() == null
                 ? selectedDate : candidate.localDate()};
         Button date = button("Fecha: " + AgendaDateFormat.display(chosenDate[0]));
-        date.setContentDescription("Elegir fecha: día, mes y año");
+        date.setContentDescription(AndroidLang.tr(MainActivity.this, "Elegir fecha: día, mes y año"));
         date.setOnClickListener(v -> {
             LocalDate initial = chosenDate[0];
             new DatePickerDialog(this, (picker, year, zeroBasedMonth, day) -> {
                 chosenDate[0] = AgendaDateFormat.fromPicker(year, zeroBasedMonth, day);
-                date.setText("Fecha: " + AgendaDateFormat.display(chosenDate[0]));
+                date.setText(AndroidLang.tr(MainActivity.this, "Fecha: ") + AgendaDateFormat.display(chosenDate[0]));
             }, initial.getYear(), initial.getMonthValue() - 1, initial.getDayOfMonth()).show();
         });
 
@@ -1112,7 +1112,7 @@ public final class MainActivity extends Activity {
             LocalTime initial = chosenTime[0] == null ? LocalTime.now() : chosenTime[0];
             new TimePickerDialog(this, (picker, hour, minute) -> {
                 chosenTime[0] = LocalTime.of(hour, minute);
-                time.setText((event ? "Hora: " : "Hora límite: ") + chosenTime[0].format(clockFormat));
+                time.setText((event ? AndroidLang.tr(MainActivity.this, "Hora: ") : AndroidLang.tr(MainActivity.this, "Hora límite: ")) + chosenTime[0].format(clockFormat));
             }, initial.getHour(), initial.getMinute(), true).show();
         });
 
@@ -1125,18 +1125,18 @@ public final class MainActivity extends Activity {
             Button noDeadlineTime = button("Sin hora límite");
             noDeadlineTime.setOnClickListener(v -> {
                 chosenTime[0] = null;
-                time.setText("Hora límite: Seleccionar");
+                time.setText(AndroidLang.tr(MainActivity.this, "Hora límite: Seleccionar"));
             });
             form.addView(noDeadlineTime);
             form.addView(notes);
         }
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(existing == null ? (event ? "Nuevo evento" : "Nueva tarea")
-                        : (event ? "Editar evento" : "Editar tarea"))
+                .setTitle(existing == null ? (event ? AndroidLang.tr(MainActivity.this, "Nuevo evento") : AndroidLang.tr(MainActivity.this, "Nueva tarea"))
+                        : (event ? AndroidLang.tr(MainActivity.this, "Editar evento") : AndroidLang.tr(MainActivity.this, "Editar tarea")))
                 .setView(form)
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Guardar", null)
+                .setNegativeButton(AndroidLang.tr(MainActivity.this, "Cancelar"), null)
+                .setPositiveButton(AndroidLang.tr(MainActivity.this, "Guardar"), null)
                 .create();
 
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -1188,7 +1188,7 @@ public final class MainActivity extends Activity {
                 dialog.dismiss();
                 refresh();
             } catch (RuntimeException ex) {
-                Toast.makeText(this, ex.getMessage() == null ? "Datos no válidos." : ex.getMessage(),
+                Toast.makeText(this, ex.getMessage() == null ? AndroidLang.tr(MainActivity.this, "Datos no válidos.") : ex.getMessage(),
                         Toast.LENGTH_LONG).show();
             }
         }));
@@ -1197,10 +1197,10 @@ public final class MainActivity extends Activity {
 
     private void confirmDelete(AgendaEntry entry) {
         new AlertDialog.Builder(this)
-                .setTitle("Borrar entrada")
-                .setMessage("¿Quieres borrar «" + safe(entry.title) + "»?")
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Borrar", (dialog, which) -> {
+                .setTitle(AndroidLang.tr(MainActivity.this, "Borrar entrada"))
+                .setMessage(AndroidLang.tr(MainActivity.this, "¿Quieres borrar «") + safe(entry.title) + AndroidLang.tr(MainActivity.this, "»?"))
+                .setNegativeButton(AndroidLang.tr(MainActivity.this, "Cancelar"), null)
+                .setPositiveButton(AndroidLang.tr(MainActivity.this, "Borrar"), (dialog, which) -> {
                     synchronized (store) {
                         store.remove(entry);
                         save();
@@ -1264,7 +1264,7 @@ public final class MainActivity extends Activity {
 
     private void updateBluetoothControls(boolean active) {
         if (bluetoothButton == null) return;
-        bluetoothButton.setText(active ? "Desconectar Bluetooth" : "Esperar conexión Bluetooth");
+        bluetoothButton.setText(active ? AndroidLang.tr(MainActivity.this, "Desconectar Bluetooth") : AndroidLang.tr(MainActivity.this, "Esperar conexión Bluetooth"));
         bluetoothButton.setEnabled(!usbSyncActive);
         if (usbButton != null) usbButton.setEnabled(!active && !usbSyncActive);
         updateLinkedDevices();
@@ -1274,7 +1274,7 @@ public final class MainActivity extends Activity {
         if (linkedDevicesStatus == null || store == null) return;
         List<AgendaSyncJournal.PeerInfo> peers = store.linkedPeers();
         if (peers.isEmpty()) {
-            linkedDevicesStatus.setText("Equipos vinculados: ninguno todavía.");
+            linkedDevicesStatus.setText(AndroidLang.tr(MainActivity.this, "Equipos vinculados: ninguno todavía."));
             return;
         }
 
@@ -1298,9 +1298,9 @@ public final class MainActivity extends Activity {
         List<AgendaSyncJournal.PeerInfo> peers = store.linkedPeers();
         if (peers.isEmpty()) {
             new AlertDialog.Builder(this)
-                    .setTitle("Dispositivos vinculados")
-                    .setMessage("Todavía no hay ordenadores vinculados. Se añadirán automáticamente tras su primera sincronización.")
-                    .setPositiveButton("Cerrar", null).show();
+                    .setTitle(AndroidLang.tr(MainActivity.this, "Dispositivos vinculados"))
+                    .setMessage(AndroidLang.tr(MainActivity.this, "Todavía no hay ordenadores vinculados. Se añadirán automáticamente tras su primera sincronización."))
+                    .setPositiveButton(AndroidLang.tr(MainActivity.this, "Cerrar"), null).show();
             return;
         }
         String[] labels = new String[peers.size()];
@@ -1312,9 +1312,9 @@ public final class MainActivity extends Activity {
                     : " — " + peer.pendingOperations + " operaciones pendientes");
         }
         new AlertDialog.Builder(this)
-                .setTitle("Dispositivos vinculados")
+                .setTitle(AndroidLang.tr(MainActivity.this, "Dispositivos vinculados"))
                 .setItems(labels, (dialog, selected) -> showLinkedDeviceDetails(peers.get(selected)))
-                .setNegativeButton("Cerrar", null)
+                .setNegativeButton(AndroidLang.tr(MainActivity.this, "Cerrar"), null)
                 .show();
     }
 
@@ -1326,38 +1326,38 @@ public final class MainActivity extends Activity {
                         new java.util.Date(peer.lastSeenAt));
         new AlertDialog.Builder(this)
                 .setTitle(name)
-                .setMessage("ID: " + peer.deviceId
-                        + "\nÚltima sincronización: " + lastSeen
-                        + "\nOperaciones pendientes: " + peer.pendingOperations
-                        + "\n\nDesvincular solo elimina el registro de sincronización. "
-                        + "No borra las tareas ni los eventos.")
-                .setNegativeButton("Volver", (dialog, which) -> showLinkedDevicesDialog())
-                .setPositiveButton("Desvincular", (dialog, which) -> {
+                .setMessage(AndroidLang.tr(MainActivity.this, "ID: ") + peer.deviceId
+                        + AndroidLang.tr(MainActivity.this, "\nÚltima sincronización: ") + lastSeen
+                        + AndroidLang.tr(MainActivity.this, "\nOperaciones pendientes: ") + peer.pendingOperations
+                        + AndroidLang.tr(MainActivity.this, "\n\nDesvincular solo elimina el registro de sincronización. ")
+                        + AndroidLang.tr(MainActivity.this, "No borra las tareas ni los eventos."))
+                .setNegativeButton(AndroidLang.tr(MainActivity.this, "Volver"), (dialog, which) -> showLinkedDevicesDialog())
+                .setPositiveButton(AndroidLang.tr(MainActivity.this, "Desvincular"), (dialog, which) -> {
                     if (usbSyncActive || BluetoothSyncService.isRunning()) {
                         new AlertDialog.Builder(this)
-                                .setTitle("Desconecta primero")
-                                .setMessage("Cierra la conexión USB o detén el servicio Bluetooth antes de desvincular un ordenador.")
-                                .setPositiveButton("Aceptar", null).show();
+                                .setTitle(AndroidLang.tr(MainActivity.this, "Desconecta primero"))
+                                .setMessage(AndroidLang.tr(MainActivity.this, "Cierra la conexión USB o detén el servicio Bluetooth antes de desvincular un ordenador."))
+                                .setPositiveButton(AndroidLang.tr(MainActivity.this, "Aceptar"), null).show();
                         return;
                     }
                     new AlertDialog.Builder(this)
-                            .setTitle("Confirmar desvinculación")
-                            .setMessage("¿Desvincular «" + name + "»?\n\n"
-                                    + "Se olvidarán sus confirmaciones pendientes y el historial podrá limpiarse. "
-                                    + "La agenda actual no se borrará. Si se conecta otra vez, se vinculará como un PC nuevo.")
-                            .setNegativeButton("Cancelar", null)
-                            .setPositiveButton("Desvincular", (confirmation, index) -> {
+                            .setTitle(AndroidLang.tr(MainActivity.this, "Confirmar desvinculación"))
+                            .setMessage(AndroidLang.tr(MainActivity.this, "¿Desvincular «") + name + AndroidLang.tr(MainActivity.this, "»?\n\n")
+                                    + AndroidLang.tr(MainActivity.this, "Se olvidarán sus confirmaciones pendientes y el historial podrá limpiarse. ")
+                                    + AndroidLang.tr(MainActivity.this, "La agenda actual no se borrará. Si se conecta otra vez, se vinculará como un PC nuevo."))
+                            .setNegativeButton(AndroidLang.tr(MainActivity.this, "Cancelar"), null)
+                            .setPositiveButton(AndroidLang.tr(MainActivity.this, "Desvincular"), (confirmation, index) -> {
                                 try {
                                     if (store.unlinkPeer(peer.deviceId)) {
                                         updateLinkedDevices();
-                                        Toast.makeText(this, "Dispositivo desvinculado. Los datos se conservan.",
+                                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Dispositivo desvinculado. Los datos se conservan."),
                                                 Toast.LENGTH_LONG).show();
                                     }
                                 } catch (RuntimeException error) {
                                     new AlertDialog.Builder(this)
-                                            .setTitle("Error al desvincular")
+                                            .setTitle(AndroidLang.tr(MainActivity.this, "Error al desvincular"))
                                             .setMessage(error.getMessage())
-                                            .setPositiveButton("Aceptar", null).show();
+                                            .setPositiveButton(AndroidLang.tr(MainActivity.this, "Aceptar"), null).show();
                                 }
                             }).show();
                 }).show();
@@ -1365,13 +1365,13 @@ public final class MainActivity extends Activity {
 
     private void showUsbInstructions() {
         new AlertDialog.Builder(this)
-                .setTitle("Sincronización por cable USB")
-                .setMessage("Conecta el móvil al ordenador con un cable de datos. En el ordenador, "
-                        + "abre la Agenda y pulsa «Sincronizar USB».\n\n"
-                        + "El ordenador cambiará el teléfono al modo Android Open Accessory. "
-                        + "Cuando Android pregunte qué aplicación debe gestionar el accesorio, "
-                        + "selecciona Agenda. Mantén esta pantalla abierta hasta que termine.")
-                .setPositiveButton("Entendido", null)
+                .setTitle(AndroidLang.tr(MainActivity.this, "Sincronización por cable USB"))
+                .setMessage(AndroidLang.tr(MainActivity.this, "Conecta el móvil al ordenador con un cable de datos. En el ordenador, ")
+                        + AndroidLang.tr(MainActivity.this, "abre la Agenda y pulsa «Sincronizar USB».\n\n")
+                        + AndroidLang.tr(MainActivity.this, "El ordenador cambiará el teléfono al modo Android Open Accessory. ")
+                        + AndroidLang.tr(MainActivity.this, "Cuando Android pregunte qué aplicación debe gestionar el accesorio, ")
+                        + AndroidLang.tr(MainActivity.this, "selecciona Agenda. Mantén esta pantalla abierta hasta que termine."))
+                .setPositiveButton(AndroidLang.tr(MainActivity.this, "Entendido"), null)
                 .show();
         inspectUsbAccessory();
     }
@@ -1395,25 +1395,25 @@ public final class MainActivity extends Activity {
         PendingIntent pendingIntent = PendingIntent.getBroadcast(this, 0, permissionIntent, flags);
         usbPermissionPending = true;
         manager.requestPermission(accessory, pendingIntent);
-        syncStatus.setText("Esperando autorización para acceder al accesorio USB…");
+        syncStatus.setText(AndroidLang.tr(MainActivity.this, "Esperando autorización para acceder al accesorio USB…"));
     }
 
     private void openUsbAccessory(UsbAccessory accessory) {
         if (usbSyncActive || usbAccessoryDescriptor != null) return;
         if (BluetoothSyncService.isRunning()) {
-            Toast.makeText(this, "Cierra primero la sesión Bluetooth para usar USB.",
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Cierra primero la sesión Bluetooth para usar USB."),
                     Toast.LENGTH_LONG).show();
             return;
         }
         UsbManager manager = (UsbManager) getSystemService(Context.USB_SERVICE);
         if (manager == null) {
-            Toast.makeText(this, "El servicio USB no está disponible.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "El servicio USB no está disponible."), Toast.LENGTH_LONG).show();
             return;
         }
 
         ParcelFileDescriptor descriptor = manager.openAccessory(accessory);
         if (descriptor == null) {
-            Toast.makeText(this, "No se pudo abrir el accesorio USB.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo abrir el accesorio USB."), Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -1421,8 +1421,8 @@ public final class MainActivity extends Activity {
         usbSyncActive = true;
         bluetoothButton.setEnabled(false);
         usbButton.setEnabled(true);
-        usbButton.setText("Desconectar USB");
-        syncStatus.setText("Conectado por USB. Los cambios se sincronizan automáticamente.");
+        usbButton.setText(AndroidLang.tr(MainActivity.this, "Desconectar USB"));
+        syncStatus.setText(AndroidLang.tr(MainActivity.this, "Conectado por USB. Los cambios se sincronizan automáticamente."));
 
         syncExecutor.execute(() -> {
             String failure = null;
@@ -1433,7 +1433,7 @@ public final class MainActivity extends Activity {
                         input, output, store, this::mergeOnMainThread,
                         () -> usbSyncActive,
                         () -> runOnUiThread(() ->
-                                syncStatus.setText("Conectado por USB. Los cambios se sincronizan automáticamente.")));
+                                syncStatus.setText(AndroidLang.tr(MainActivity.this, "Conectado por USB. Los cambios se sincronizan automáticamente."))));
             } catch (Exception ex) {
                 failure = ex.getMessage() == null ? ex.toString() : ex.getMessage();
             } finally {
@@ -1449,15 +1449,15 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (usbButton != null) {
                         usbButton.setEnabled(true);
-                        usbButton.setText("Conectar por cable USB");
+                        usbButton.setText(AndroidLang.tr(MainActivity.this, "Conectar por cable USB"));
                     }
                     if (bluetoothButton != null) bluetoothButton.setEnabled(true);
                     if (error == null) {
-                        syncStatus.setText("Conexión USB cerrada.");
+                        syncStatus.setText(AndroidLang.tr(MainActivity.this, "Conexión USB cerrada."));
                         refresh();
                     } else {
-                        syncStatus.setText("No se pudo completar la sincronización USB.");
-                        Toast.makeText(this, "Error de sincronización USB: " + error,
+                        syncStatus.setText(AndroidLang.tr(MainActivity.this, "No se pudo completar la sincronización USB."));
+                        Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Error de sincronización USB: ") + error,
                                 Toast.LENGTH_LONG).show();
                     }
                 });
@@ -1502,7 +1502,7 @@ public final class MainActivity extends Activity {
 
     private void startBluetoothSync() {
         if (usbSyncActive || usbAccessoryDescriptor != null) {
-            Toast.makeText(this, "Cierra primero la sesión USB para usar Bluetooth.",
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Cierra primero la sesión USB para usar Bluetooth."),
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -1540,7 +1540,7 @@ public final class MainActivity extends Activity {
         BluetoothManager manager = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
         bluetoothAdapter = manager == null ? null : manager.getAdapter();
         if (bluetoothAdapter == null) {
-            Toast.makeText(this, "Este dispositivo no tiene Bluetooth.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Este dispositivo no tiene Bluetooth."), Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -1554,7 +1554,7 @@ public final class MainActivity extends Activity {
             discoverable.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, DISCOVERABLE_SECONDS);
             startActivityForResult(discoverable, REQUEST_DISCOVERABLE);
         } catch (SecurityException ex) {
-            Toast.makeText(this, "Falta permiso para usar Bluetooth: " + ex.getMessage(),
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Falta permiso para usar Bluetooth: ") + ex.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -1565,8 +1565,8 @@ public final class MainActivity extends Activity {
         if (requestCode == REQUEST_NOTIFICATION_PERMISSION) {
             if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
                 Toast.makeText(this,
-                        "La sincronización seguirá funcionando, pero Android puede ocultar su notificación. "
-                                + "Podrás desconectar desde Agenda.",
+                        AndroidLang.tr(MainActivity.this, "La sincronización seguirá funcionando, pero Android puede ocultar su notificación. ")
+                                + AndroidLang.tr(MainActivity.this, "Podrás desconectar desde Agenda."),
                         Toast.LENGTH_LONG).show();
             }
             continueBluetoothStart();
@@ -1577,7 +1577,7 @@ public final class MainActivity extends Activity {
         boolean granted = grantResults.length > 0;
         for (int result : grantResults) granted &= result == PackageManager.PERMISSION_GRANTED;
         if (granted) requestBluetoothDiscoverability();
-        else Toast.makeText(this, "Necesito permiso para anunciar y aceptar la conexión Bluetooth.",
+        else Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Necesito permiso para anunciar y aceptar la conexión Bluetooth."),
                 Toast.LENGTH_LONG).show();
     }
 
@@ -1586,12 +1586,12 @@ public final class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQUEST_ENABLE_BT) {
             if (resultCode == RESULT_OK) requestBluetoothDiscoverability();
-            else Toast.makeText(this, "Bluetooth no se ha activado.", Toast.LENGTH_SHORT).show();
+            else Toast.makeText(this, AndroidLang.tr(MainActivity.this, "Bluetooth no se ha activado."), Toast.LENGTH_SHORT).show();
             return;
         }
         if (requestCode == REQUEST_DISCOVERABLE) {
             if (resultCode > 0) startBluetoothServer();
-            else Toast.makeText(this, "No se ha permitido que el móvil sea visible.", Toast.LENGTH_LONG).show();
+            else Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se ha permitido que el móvil sea visible."), Toast.LENGTH_LONG).show();
             return;
         }
         if (requestCode == REQUEST_NCAPP && resultCode == RESULT_OK
@@ -1627,9 +1627,9 @@ public final class MainActivity extends Activity {
                 startService(serviceIntent);
             }
             updateBluetoothControls(true);
-            syncStatus.setText("Iniciando el servicio Bluetooth…");
+            syncStatus.setText(AndroidLang.tr(MainActivity.this, "Iniciando el servicio Bluetooth…"));
         } catch (RuntimeException ex) {
-            Toast.makeText(this, "No se pudo iniciar el servicio Bluetooth: "
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo iniciar el servicio Bluetooth: ")
                     + ex.getMessage(), Toast.LENGTH_LONG).show();
             updateBluetoothControls(false);
         }
@@ -1651,7 +1651,7 @@ public final class MainActivity extends Activity {
         try {
             descriptor.close();
         } catch (IOException ex) {
-            Toast.makeText(this, "No se pudo cerrar USB: " + ex.getMessage(),
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo cerrar USB: ") + ex.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -1710,7 +1710,7 @@ public final class MainActivity extends Activity {
         try {
             store.save();
         } catch (UncheckedIOException ex) {
-            Toast.makeText(this, "No se pudo guardar la agenda: " + ex.getCause().getMessage(),
+            Toast.makeText(this, AndroidLang.tr(MainActivity.this, "No se pudo guardar la agenda: ") + ex.getCause().getMessage(),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -1720,7 +1720,7 @@ public final class MainActivity extends Activity {
         field.setSingleLine(inputType != (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE));
         field.setInputType(inputType);
         field.setHint(AndroidLang.tr(this, hint));
-        field.setText(value == null ? "" : value);
+        field.setText(value == null ? AndroidLang.tr(MainActivity.this, "") : value);
         return field;
     }
 

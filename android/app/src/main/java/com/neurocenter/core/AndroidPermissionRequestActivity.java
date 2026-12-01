@@ -47,9 +47,9 @@ public final class AndroidPermissionRequestActivity extends Activity {
         String name = label.toString();
         String[] options = {"Permitir", "Denegar", "Permitir siempre", "Denegar siempre"};
         new AlertDialog.Builder(this)
-                .setTitle("Permiso solicitado por " + name)
-                .setMessage("La aplicación «" + name + "» solicita:\n\n" + permission
-                        + "\n\nEl acceso está limitado a la capacidad declarada en su AndroidManifest.xml.")
+                .setTitle(AndroidLang.tr(AndroidPermissionRequestActivity.this, "Permiso solicitado por ") + name)
+                .setMessage(AndroidLang.tr(AndroidPermissionRequestActivity.this, "La aplicación «") + name + AndroidLang.tr(AndroidPermissionRequestActivity.this, "» solicita:\n\n") + permission
+                        + AndroidLang.tr(AndroidPermissionRequestActivity.this, "\n\nEl acceso está limitado a la capacidad declarada en su AndroidManifest.xml."))
                 .setItems(options, (dialog, selected) -> {
                     try (NeuroCenterCapabilityStore store = new NeuroCenterCapabilityStore(this)) {
                         if (selected == 0) {

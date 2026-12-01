@@ -1,5 +1,7 @@
 package com.neurocenter.apps.agenda;
 
+import com.neurocenter.core.AndroidLang;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -228,7 +230,7 @@ public final class BluetoothSyncService extends Service {
 
         return new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle("Agenda · Sincronización Bluetooth")
+                .setContentTitle(AndroidLang.tr(BluetoothSyncService.this, "Agenda · Sincronización Bluetooth"))
                 .setContentText(status)
                 .setStyle(new Notification.BigTextStyle().bigText(status))
                 .setContentIntent(openPending)

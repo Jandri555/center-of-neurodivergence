@@ -1,6 +1,7 @@
 package com.neurocenter.core;
 
 import com.neurocenter.api.NeuroCenterCapabilities;
+import com.neurocenter.core.AndroidLang;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -135,8 +136,8 @@ public final class NcappUiController {
             dialog = new AlertDialog.Builder(activity)
                     .setTitle(app.name())
                     .setView(scroll)
-                    .setPositiveButton("Cerrar app", (d, w) -> close())
-                    .setNeutralButton("Minimizar", (d, w) -> { /* Keep the isolated session running. */ })
+                    .setPositiveButton(AndroidLang.tr(activity, "Cerrar app"), (d, w) -> close())
+                    .setNeutralButton(AndroidLang.tr(activity, "Minimizar"), (d, w) -> { /* Keep the isolated session running. */ })
                     .create();
             // Android back/outside tap minimizes rather than killing this Java session.
         }
@@ -375,10 +376,10 @@ public final class NcappUiController {
                     default -> capability;
                 };
                 new AlertDialog.Builder(activity)
-                        .setTitle("Permiso solicitado · " + app.name())
-                        .setMessage("La aplicación «" + app.name() + "» solicita:\n\n"
-                                + friendly + " (" + capability + ")\n\n"
-                                + "Permitir o denegar sin «siempre» solo afecta a esta solicitud.")
+                        .setTitle(AndroidLang.tr(activity, "Permiso solicitado · ") + app.name())
+                        .setMessage(AndroidLang.tr(activity, "La aplicación «") + app.name() + AndroidLang.tr(activity, "» solicita:\n\n")
+                                + friendly + AndroidLang.tr(activity, " (") + capability + AndroidLang.tr(activity, ")\n\n")
+                                + AndroidLang.tr(activity, "Permitir o denegar sin «siempre» solo afecta a esta solicitud."))
                         .setItems(choices, (d, selection) -> {
                             try {
                                 if (selection == 2 || selection == 3) {
