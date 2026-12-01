@@ -1,6 +1,7 @@
 package com.neurocenter.apps.agenda;
 
 import com.neurocenter.api.AppContext;
+import com.neurocenter.core.Lang;
 import com.neurocenter.ui.BadgeIcon;
 import com.neurocenter.ui.RoundedPanel;
 
@@ -74,11 +75,14 @@ import java.util.stream.Collectors;
  */
 final class AgendaPanel extends JPanel {
 
-    private static final Locale ES = Locale.forLanguageTag("es-ES");
-    private static final DateTimeFormatter DAY_TITLE = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy", ES);
-    private static final DateTimeFormatter DEADLINE = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", ES);
-    private static final DateTimeFormatter DEADLINE_YEAR = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM 'de' yyyy", ES);
-    private static final String[] WEEKDAYS = { "L", "M", "X", "J", "V", "S", "D" };
+    private static final Locale DISPLAY_LOCALE = Locale.getDefault(Locale.Category.DISPLAY);
+    private static final DateTimeFormatter DAY_TITLE =
+            DateTimeFormatter.ofPattern(Lang.t("agenda.date.dayTitle"), DISPLAY_LOCALE);
+    private static final DateTimeFormatter DEADLINE =
+            DateTimeFormatter.ofPattern(Lang.t("agenda.date.deadline"), DISPLAY_LOCALE);
+    private static final DateTimeFormatter DEADLINE_YEAR =
+            DateTimeFormatter.ofPattern(Lang.t("agenda.date.deadlineYear"), DISPLAY_LOCALE);
+    private static final String[] WEEKDAYS = { Lang.t("agenda.weekday.0"), Lang.t("agenda.weekday.1"), Lang.t("agenda.weekday.2"), Lang.t("agenda.weekday.3"), Lang.t("agenda.weekday.4"), Lang.t("agenda.weekday.5"), Lang.t("agenda.weekday.6") };
 
     private static final String VIEW_CALENDAR = "calendar";
     private static final String VIEW_PENDING = "pending";
@@ -103,8 +107,8 @@ final class AgendaPanel extends JPanel {
 
     private final CardLayout viewCards = new CardLayout();
     private final JPanel views = new JPanel(viewCards);
-    private final JToggleButton calendarBtn = new JToggleButton("Calendario");
-    private final JToggleButton pendingBtn = new JToggleButton("Pendientes");
+    private final JToggleButton calendarBtn = new JToggleButton(Lang.t("agenda.001"));
+    private final JToggleButton pendingBtn = new JToggleButton(Lang.t("agenda.002"));
 
     private final JLabel monthLabel = new JLabel("", SwingConstants.CENTER);
     private final JPanel daysGrid = new JPanel(new GridLayout(6, 7, 4, 4));
@@ -150,41 +154,41 @@ final class AgendaPanel extends JPanel {
         left.add(pendingBtn);
         left.add(calendarBtn);
 
-        JButton newTask = new JButton("Nueva tarea");
+        JButton newTask = new JButton(Lang.t("agenda.003"));
         styleAgendaButton(newTask);
         newTask.addActionListener(e -> addEntry(AgendaEntry.TASK));
-        JButton newEvent = new JButton("Nuevo evento");
+        JButton newEvent = new JButton(Lang.t("agenda.004"));
         styleAgendaButton(newEvent);
         newEvent.addActionListener(e -> addEntry(AgendaEntry.EVENT));
 
         JButton prepareSync = new JButton(store.isSyncEnabled()
-                ? "Historial de sincronización activo" : "Preparar sincronización");
+                ? Lang.t("agenda.005") : Lang.t("agenda.006"));
         styleAgendaButton(prepareSync);
         prepareSync.setEnabled(!store.isSyncEnabled());
-        prepareSync.setToolTipText("Activa el registro de cambios para futuras conexiones con Android");
+        prepareSync.setToolTipText(Lang.t("agenda.007"));
         prepareSync.addActionListener(e -> {
             prepareSync();
             if (store.isSyncEnabled()) {
-                prepareSync.setText("Historial activo");
+                prepareSync.setText(Lang.t("agenda.008"));
                 prepareSync.setEnabled(false);
                 bluetoothSyncButton.setEnabled(true);
                 usbSyncButton.setEnabled(true);
             }
         });
 
-        bluetoothSyncButton = new JButton("Conectar Bluetooth");
+        bluetoothSyncButton = new JButton(Lang.t("agenda.009"));
         styleAgendaButton(bluetoothSyncButton);
         bluetoothSyncButton.setEnabled(store.isSyncEnabled());
-        bluetoothSyncButton.setToolTipText("Conecta con Android mediante el puerto COM Bluetooth del sistema");
+        bluetoothSyncButton.setToolTipText(Lang.t("agenda.010"));
         bluetoothSyncButton.addActionListener(e -> {
             if (activeBluetoothPort != null) disconnectBluetoothSync();
             else syncBluetooth();
         });
 
-        usbSyncButton = new JButton("Conectar USB");
+        usbSyncButton = new JButton(Lang.t("agenda.011"));
         styleAgendaButton(usbSyncButton);
         usbSyncButton.setEnabled(store.isSyncEnabled());
-        usbSyncButton.setToolTipText("Conecta un Android por cable USB (Android Open Accessory)");
+        usbSyncButton.setToolTipText(Lang.t("agenda.012"));
         usbSyncButton.addActionListener(e -> syncUsb());
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
@@ -203,17 +207,17 @@ final class AgendaPanel extends JPanel {
     private void syncBluetooth() {
         if (!store.isSyncEnabled()) {
             JOptionPane.showMessageDialog(ctx.window(),
-                    "Activa primero el historial de sincronización en ambos dispositivos.",
-                    "Sincronización Bluetooth", JOptionPane.INFORMATION_MESSAGE);
+                    Lang.t("agenda.013"),
+                    Lang.t("agenda.014"), JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
         com.fazecast.jSerialComm.SerialPort[] ports = BluetoothSerialClient.availablePorts();
         if (ports.length == 0) {
             JOptionPane.showMessageDialog(ctx.window(),
-                    "No hay puertos serie disponibles. Empareja primero el móvil con Windows y habilita "
-                            + "el puerto serie Bluetooth saliente (SPP) en la configuración del dispositivo.",
-                    "Sin puerto Bluetooth", JOptionPane.WARNING_MESSAGE);
+                    Lang.t("agenda.015")
+                            + Lang.t("agenda.016"),
+                    Lang.t("agenda.017"), JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -231,12 +235,12 @@ final class AgendaPanel extends JPanel {
         String[] labels = java.util.Arrays.stream(ports)
                 .map(BluetoothSerialClient::label)
                 .toArray(String[]::new);
-        String instructions = "Selecciona el puerto COM Bluetooth saliente del móvil. "
-                + "La aplicación recordará el que funcione y lo utilizará automáticamente la próxima vez.\n\n"
-                + "Si no aparece, créalo desde las opciones avanzadas de Bluetooth de Windows "
-                + "(puerto saliente / SPP).";
+        String instructions = Lang.t("agenda.018")
+                + Lang.t("agenda.019")
+                + Lang.t("agenda.020")
+                + Lang.t("agenda.021");
         String selected = (String) JOptionPane.showInputDialog(
-                ctx.window(), instructions, "Sincronizar Agenda por Bluetooth",
+                ctx.window(), instructions, Lang.t("agenda.022"),
                 JOptionPane.QUESTION_MESSAGE, null, labels, labels[0]);
         if (selected == null) return;
 
@@ -282,20 +286,20 @@ final class AgendaPanel extends JPanel {
     private void syncUsb() {
         if (!store.isSyncEnabled()) {
             JOptionPane.showMessageDialog(ctx.window(),
-                    "Activa primero el historial de sincronización en ambos dispositivos.",
-                    "Sincronización USB", JOptionPane.INFORMATION_MESSAGE);
+                    Lang.t("agenda.013"),
+                    Lang.t("agenda.023"), JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
         int answer = JOptionPane.showConfirmDialog(
                 ctx.window(),
-                "Conecta el móvil al ordenador con un cable de datos y desbloquéalo. "
-                        + "El PC intentará cambiarlo a Android Open Accessory (AOA). "
-                        + "En Android, selecciona Agenda cuando aparezca el aviso.\\n\\n"
-                        + "En Windows puede ser necesario instalar un controlador WinUSB/libusbK "
-                        + "compatible con el accesorio. Si falta, la conexión fallará sin borrar el historial.\\n\\n"
-                        + "¿Iniciar la conexión USB?",
-                "Sincronizar Agenda por USB",
+                Lang.t("agenda.024")
+                        + Lang.t("agenda.025")
+                        + Lang.t("agenda.026")
+                        + Lang.t("agenda.027")
+                        + Lang.t("agenda.028")
+                        + Lang.t("agenda.029"),
+                Lang.t("agenda.030"),
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.INFORMATION_MESSAGE);
         if (answer != JOptionPane.YES_OPTION) return;
@@ -307,16 +311,16 @@ final class AgendaPanel extends JPanel {
         AtomicBoolean running = new AtomicBoolean(true);
         JDialog progress = new JDialog(
                 SwingUtilities.getWindowAncestor(this),
-                "Agenda conectada por USB",
+                Lang.t("agenda.031"),
                 Dialog.ModalityType.MODELESS);
         JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setBorder(new EmptyBorder(18, 22, 18, 22));
-        JLabel status = new JLabel("Buscando el teléfono y negociando Android Open Accessory…");
+        JLabel status = new JLabel(Lang.t("agenda.032"));
         panel.add(status, BorderLayout.NORTH);
         JProgressBar bar = new JProgressBar();
         bar.setIndeterminate(true);
         panel.add(bar, BorderLayout.CENTER);
-        JButton disconnect = new JButton("Desconectar");
+        JButton disconnect = new JButton(Lang.t("agenda.033"));
         disconnect.addActionListener(e -> {
             running.set(false);
             Thread worker = activeSyncWorker;
@@ -338,7 +342,7 @@ final class AgendaPanel extends JPanel {
                         store,
                         running::get,
                         () -> SwingUtilities.invokeLater(() ->
-                                status.setText("Conectado por USB. Los cambios se sincronizan automáticamente.")),
+                                status.setText(Lang.t("agenda.034"))),
                         this::refresh);
             } catch (Exception ex) {
                 if (running.get()) {
@@ -358,8 +362,8 @@ final class AgendaPanel extends JPanel {
                     refresh();
                     if (error != null && !stoppedByUser) {
                         JOptionPane.showMessageDialog(ctx.window(),
-                                "Se perdió la conexión USB:\n" + error,
-                                "Conexión USB interrumpida", JOptionPane.ERROR_MESSAGE);
+                                Lang.t("agenda.035") + error,
+                                Lang.t("agenda.036"), JOptionPane.ERROR_MESSAGE);
                     }
                 });
             }
@@ -379,9 +383,9 @@ final class AgendaPanel extends JPanel {
         AtomicBoolean running = new AtomicBoolean(true);
         activeSession = running;
         activeBluetoothPort = port;
-        bluetoothSyncButton.setText("Conectando Bluetooth…");
+        bluetoothSyncButton.setText(Lang.t("agenda.037"));
         bluetoothSyncButton.setEnabled(true);
-        bluetoothSyncButton.setToolTipText("Intentando establecer la conexión. Pulsa para cancelar.");
+        bluetoothSyncButton.setToolTipText(Lang.t("agenda.038"));
 
         Thread worker = new Thread(() -> {
             String failure = null;
@@ -389,14 +393,14 @@ final class AgendaPanel extends JPanel {
                 BluetoothSerialClient.synchronize(
                         port, store, running::get,
                         () -> SwingUtilities.invokeLater(() -> {
-                            bluetoothSyncButton.setText("Desconectar Bluetooth");
+                            bluetoothSyncButton.setText(Lang.t("agenda.039"));
                             bluetoothSyncButton.setToolTipText(
-                                    "Bluetooth conectado. Sincronizando la agenda… Pulsa para desconectar.");
+                                    Lang.t("agenda.040"));
                         }),
                         () -> SwingUtilities.invokeLater(() -> {
-                            bluetoothSyncButton.setText("Desconectar Bluetooth");
+                            bluetoothSyncButton.setText(Lang.t("agenda.039"));
                             bluetoothSyncButton.setToolTipText(
-                                    "Conexión estable. Sincronización automática bidireccional activa.");
+                                    Lang.t("agenda.041"));
                         }),
                         this::refresh);
             } catch (Exception ex) {
@@ -413,15 +417,15 @@ final class AgendaPanel extends JPanel {
                         activeSyncWorker = null;
                     }
                     if (activeBluetoothPort == port) activeBluetoothPort = null;
-                    bluetoothSyncButton.setText("Conectar Bluetooth");
+                    bluetoothSyncButton.setText(Lang.t("agenda.009"));
                     bluetoothSyncButton.setEnabled(store.isSyncEnabled());
                     bluetoothSyncButton.setToolTipText(
-                            "Conecta con Android mediante el puerto COM Bluetooth del sistema");
+                            Lang.t("agenda.010"));
                     refresh();
                     if (error != null && !stoppedByUser && !automatic) {
                         JOptionPane.showMessageDialog(ctx.window(),
-                                "Se perdió la conexión Bluetooth:\n" + error,
-                                "Conexión Bluetooth interrumpida", JOptionPane.ERROR_MESSAGE);
+                                Lang.t("agenda.042") + error,
+                                Lang.t("agenda.043"), JOptionPane.ERROR_MESSAGE);
                     }
                 });
             }
@@ -442,9 +446,9 @@ final class AgendaPanel extends JPanel {
         com.fazecast.jSerialComm.SerialPort port = activeBluetoothPort;
         if (port != null) port.closePort();
 
-        bluetoothSyncButton.setText("Desconectando…");
+        bluetoothSyncButton.setText(Lang.t("agenda.044"));
         bluetoothSyncButton.setEnabled(false);
-        bluetoothSyncButton.setToolTipText("Cerrando la conexión Bluetooth.");
+        bluetoothSyncButton.setToolTipText(Lang.t("agenda.045"));
     }
 
     void closeSyncSession() {
@@ -477,27 +481,27 @@ final class AgendaPanel extends JPanel {
     }
 
     private void prepareSync() {
-        String message = "Se activará un historial de operaciones de la agenda. Guardará las altas, "
-                + "modificaciones, cambios de estado y borrados para poder intercambiarlos con Android.\n\n"
-                + "El historial no sustituye la agenda actual y no se vacía automáticamente: se conservará "
-                + "hasta que el otro dispositivo confirme que las ha recibido.\n\n"
-                + "Bluetooth ya puede utilizar el puerto serie del sistema. La conexión USB todavía está pendiente. ¿Activar el historial?";
+        String message = Lang.t("agenda.046")
+                + Lang.t("agenda.047")
+                + Lang.t("agenda.048")
+                + Lang.t("agenda.049")
+                + Lang.t("agenda.050");
         int answer = JOptionPane.showConfirmDialog(
-                ctx.window(), message, "Preparar sincronización",
+                ctx.window(), message, Lang.t("agenda.006"),
                 JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
         if (answer != JOptionPane.YES_OPTION) return;
 
         try {
             store.enableSync();
             JOptionPane.showMessageDialog(ctx.window(),
-                    "Historial activado. A partir de ahora, los cambios de la agenda se registrarán "
-                            + "para la futura sincronización con Android.",
-                    "Sincronización preparada", JOptionPane.INFORMATION_MESSAGE);
+                    Lang.t("agenda.051")
+                            + Lang.t("agenda.052"),
+                    Lang.t("agenda.053"), JOptionPane.INFORMATION_MESSAGE);
             refresh();
         } catch (RuntimeException ex) {
             JOptionPane.showMessageDialog(ctx.window(),
-                    "No se pudo activar el historial: " + ex.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                    Lang.t("agenda.054") + ex.getMessage(),
+                    Lang.t("agenda.055"), JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -540,7 +544,7 @@ final class AgendaPanel extends JPanel {
         grid.add(weekdays, BorderLayout.NORTH);
         grid.add(daysGrid, BorderLayout.CENTER);
 
-        JButton today = new JButton("Ir a hoy");
+        JButton today = new JButton(Lang.t("agenda.056"));
         styleAgendaButton(today);
         today.addActionListener(e -> {
             selected = LocalDate.now();
@@ -567,7 +571,7 @@ final class AgendaPanel extends JPanel {
     }
 
     private JComponent buildPendingView() {
-        JLabel title = new JLabel("Tareas pendientes");
+        JLabel title = new JLabel(Lang.t("agenda.057"));
         title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
         JPanel titles = new JPanel(new GridLayout(2, 1, 0, 2));
         titles.add(title);
@@ -604,7 +608,7 @@ final class AgendaPanel extends JPanel {
     }
 
     private void rebuildCalendar() {
-        monthLabel.setText(capitalize(month.getMonth().getDisplayName(TextStyle.FULL, ES)) + " " + month.getYear());
+        monthLabel.setText(capitalize(month.getMonth().getDisplayName(TextStyle.FULL, DISPLAY_LOCALE)) + " " + month.getYear());
         daysGrid.removeAll();
 
         Set<LocalDate> busy = store.all().stream()
@@ -654,13 +658,13 @@ final class AgendaPanel extends JPanel {
         long events = list.stream().filter(AgendaEntry::isEvent).count();
 
         List<String> parts = new ArrayList<>();
-        if (pending > 0) parts.add(plural(pending, "pendiente", "pendientes"));
-        if (done > 0) parts.add(plural(done, "hecha", "hechas"));
-        if (events > 0) parts.add(plural(events, "evento", "eventos"));
-        daySummary.setText(parts.isEmpty() ? "Sin nada planeado" : String.join(", ", parts));
+        if (pending > 0) parts.add(plural(pending, Lang.t("agenda.058"), Lang.t("agenda.059")));
+        if (done > 0) parts.add(plural(done, Lang.t("agenda.060"), Lang.t("agenda.061")));
+        if (events > 0) parts.add(plural(events, Lang.t("agenda.062"), Lang.t("agenda.063")));
+        daySummary.setText(parts.isEmpty() ? Lang.t("agenda.064") : String.join(", ", parts));
         daySummary.setForeground(muted());
 
-        fillList(dayList, list, false, "Nada planeado para este día.");
+        fillList(dayList, list, false, Lang.t("agenda.065"));
     }
 
     private void rebuildPending() {
@@ -668,16 +672,16 @@ final class AgendaPanel extends JPanel {
         LocalDateTime now = LocalDateTime.now();
         long overdue = pending.stream().filter(e -> e.isOverdue(now)).count();
 
-        pendingBtn.setText(pending.isEmpty() ? "Pendientes" : "Pendientes (" + pending.size() + ")");
+        pendingBtn.setText(pending.isEmpty() ? Lang.t("agenda.002") : Lang.t("agenda.066") + pending.size() + ")");
         if (pending.isEmpty()) {
-            pendingSummary.setText("Todo al día");
+            pendingSummary.setText(Lang.t("agenda.067"));
         } else {
-            pendingSummary.setText(plural(pending.size(), "tarea pendiente", "tareas pendientes")
-                    + (overdue > 0 ? ", " + plural(overdue, "vencida", "vencidas") : ""));
+            pendingSummary.setText(plural(pending.size(), Lang.t("agenda.068"), Lang.t("agenda.069"))
+                    + (overdue > 0 ? ", " + plural(overdue, Lang.t("agenda.070"), Lang.t("agenda.071")) : ""));
         }
         pendingSummary.setForeground(overdue > 0 ? OVERDUE : muted());
 
-        fillList(pendingList, pending, true, "No tienes tareas pendientes.");
+        fillList(pendingList, pending, true, Lang.t("agenda.072"));
     }
 
     private void fillList(JPanel panel, List<AgendaEntry> entries, boolean withDeadline, String emptyText) {
@@ -705,14 +709,14 @@ final class AgendaPanel extends JPanel {
         // Las tareas se marcan como hechas; los eventos no tienen casilla.
         JComponent lead;
         if (e.isEvent()) {
-            JLabel tag = new JLabel(new BadgeIcon("E", "evento", 20));
-            tag.setToolTipText("Evento");
+            JLabel tag = new JLabel(new BadgeIcon("E", Lang.t("agenda.062"), 20));
+            tag.setToolTipText(Lang.t("agenda.073"));
             lead = tag;
         } else {
             JCheckBox done = new JCheckBox();
             done.setOpaque(false);
             done.setSelected(e.done);
-            done.setToolTipText("Marcar como hecha");
+            done.setToolTipText(Lang.t("agenda.074"));
             done.addActionListener(ev -> {
                 e.done = done.isSelected();
                 persist();
@@ -750,10 +754,10 @@ final class AgendaPanel extends JPanel {
             row.setToolTipText("<html>" + esc(e.notes).replace("\n", "<br>") + "</html>");
         }
 
-        JButton edit = new JButton("Editar");
+        JButton edit = new JButton(Lang.t("agenda.075"));
         styleAgendaButton(edit);
         edit.addActionListener(ev -> editEntry(e));
-        JButton delete = new JButton("Borrar");
+        JButton delete = new JButton(Lang.t("agenda.076"));
         styleAgendaButton(delete);
         delete.addActionListener(ev -> deleteEntry(e));
 
@@ -773,15 +777,15 @@ final class AgendaPanel extends JPanel {
     private static String subtitle(AgendaEntry e, boolean withDeadline) {
         if (e.isEvent()) {
             List<String> reminders = new ArrayList<>();
-            if (e.remindDayBefore) reminders.add("día anterior");
+            if (e.remindDayBefore) reminders.add(Lang.t("agenda.077"));
             if (e.remindCustom && e.remindBeforeMinutes > 0) {
                 reminders.add(formatAdvance(e.remindBeforeMinutes));
             }
-            if (reminders.isEmpty()) return "Evento";
-            return "Evento. Aviso: " + String.join(", ", reminders);
+            if (reminders.isEmpty()) return Lang.t("agenda.073");
+            return Lang.t("agenda.078") + String.join(", ", reminders);
         }
         List<String> parts = new ArrayList<>();
-        if (!withDeadline) parts.add("Fecha límite");
+        if (!withDeadline) parts.add(Lang.t("agenda.079"));
         String firstLine = e.notes == null ? "" : e.notes.strip().lines().findFirst().orElse("");
         if (!firstLine.isEmpty()) parts.add(firstLine);
         return String.join(". ", parts);
@@ -790,13 +794,13 @@ final class AgendaPanel extends JPanel {
     private static String formatAdvance(int minutes) {
         if (minutes % 1440 == 0) {
             long days = minutes / 1440;
-            return plural(days, "día antes", "días antes");
+            return plural(days, Lang.t("agenda.080"), Lang.t("agenda.081"));
         }
         if (minutes % 60 == 0) {
             long hours = minutes / 60;
-            return plural(hours, "hora antes", "horas antes");
+            return plural(hours, Lang.t("agenda.082"), Lang.t("agenda.083"));
         }
-        return minutes + " min antes";
+        return minutes + Lang.t("agenda.084");
     }
 
     /** Fecha límite y cuánto falta, a la derecha de cada tarea pendiente. Las vencidas van en rojo. */
@@ -820,7 +824,7 @@ final class AgendaPanel extends JPanel {
 
     private static String deadlineText(AgendaEntry e, LocalDate today) {
         LocalDate d = e.localDate();
-        if (d == null) return "Sin fecha";
+        if (d == null) return Lang.t("agenda.085");
         String text = capitalize((d.getYear() == today.getYear() ? DEADLINE : DEADLINE_YEAR).format(d));
         return e.localTime() != null ? text + ", " + e.time : text;
     }
@@ -829,10 +833,10 @@ final class AgendaPanel extends JPanel {
         LocalDate d = e.localDate();
         if (d == null) return " ";
         long days = ChronoUnit.DAYS.between(now.toLocalDate(), d);
-        if (days < 0) return "Vencida hace " + plural(-days, "día", "días");
-        if (days == 0) return e.isOverdue(now) ? "Vencida hoy" : "Vence hoy";
-        if (days == 1) return "Vence mañana";
-        if (days <= 30) return "Vence en " + days + " días";
+        if (days < 0) return Lang.t("agenda.086") + plural(-days, Lang.t("agenda.087"), Lang.t("agenda.088"));
+        if (days == 0) return e.isOverdue(now) ? Lang.t("agenda.089") : Lang.t("agenda.090");
+        if (days == 1) return Lang.t("agenda.091");
+        if (days <= 30) return Lang.t("agenda.092") + days + Lang.t("agenda.093");
         return " ";
     }
 
@@ -857,8 +861,8 @@ final class AgendaPanel extends JPanel {
     }
 
     private void deleteEntry(AgendaEntry e) {
-        int r = JOptionPane.showConfirmDialog(ctx.window(), "¿Borrar «" + e.title + "»?",
-                e.isEvent() ? "Borrar evento" : "Borrar tarea",
+        int r = JOptionPane.showConfirmDialog(ctx.window(), Lang.t("agenda.094") + e.title + "»?",
+                e.isEvent() ? Lang.t("agenda.095") : Lang.t("agenda.096"),
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
         if (r != JOptionPane.OK_OPTION) return;
         store.remove(e);
@@ -879,8 +883,8 @@ final class AgendaPanel extends JPanel {
             store.save();
         } catch (UncheckedIOException ex) {
             JOptionPane.showMessageDialog(ctx.window(),
-                    "No se ha podido guardar la agenda:\n" + ex.getCause().getMessage(),
-                    "Error al guardar", JOptionPane.ERROR_MESSAGE);
+                    Lang.t("agenda.097") + ex.getCause().getMessage(),
+                    Lang.t("agenda.098"), JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -903,7 +907,7 @@ final class AgendaPanel extends JPanel {
         dateSpinner.setEditor(new JSpinner.DateEditor(dateSpinner, "dd/MM/yyyy"));
 
         // Hora: obligatoria en un evento, opcional en una tarea
-        JCheckBox withTime = new JCheckBox("Con hora", existing != null && existing.localTime() != null);
+        JCheckBox withTime = new JCheckBox(Lang.t("agenda.099"), existing != null && existing.localTime() != null);
         JSpinner hour = new JSpinner(new SpinnerNumberModel(time0.getHour(), 0, 23, 1));
         JSpinner minute = new JSpinner(new SpinnerNumberModel(time0.getMinute(), 0, 59, 5));
         hour.setEditor(new JSpinner.NumberEditor(hour, "00"));
@@ -912,7 +916,7 @@ final class AgendaPanel extends JPanel {
         // Avisos (solo para eventos):
         // Por defecto, al crear un evento nuevo viene marcada la opción de avisar el día anterior
         boolean defaultDayBefore = existing == null ? true : existing.remindDayBefore;
-        JCheckBox remindDayBefore = new JCheckBox("Avisar el día anterior", defaultDayBefore);
+        JCheckBox remindDayBefore = new JCheckBox(Lang.t("agenda.100"), defaultDayBefore);
 
         boolean defaultCustom = existing != null && existing.remindCustom;
         int initMins = (existing != null && existing.remindBeforeMinutes > 0) ? existing.remindBeforeMinutes : 30;
@@ -929,9 +933,9 @@ final class AgendaPanel extends JPanel {
             initUnitIdx = 0;
         }
 
-        JCheckBox remindCustom = new JCheckBox("Recordar antes:", defaultCustom);
+        JCheckBox remindCustom = new JCheckBox(Lang.t("agenda.101"), defaultCustom);
         JSpinner customAmount = new JSpinner(new SpinnerNumberModel(Math.max(1, initVal), 1, 999, 1));
-        JComboBox<String> customUnit = new JComboBox<>(new String[] { "minutos", "horas", "días" });
+        JComboBox<String> customUnit = new JComboBox<>(new String[] { Lang.t("agenda.102"), Lang.t("agenda.103"), Lang.t("agenda.088") });
         customUnit.setSelectedIndex(initUnitIdx);
 
         JTextArea notes = new JTextArea(existing == null || existing.notes == null ? "" : existing.notes, 4, 26);
@@ -967,20 +971,20 @@ final class AgendaPanel extends JPanel {
 
         JPanel form = new JPanel(new GridBagLayout());
         int row = 0;
-        addFormRow(form, row++, "Título", title);
-        addFormRow(form, row++, event ? "Día" : "Fecha límite", dateSpinner);
-        addFormRow(form, row++, event ? "Hora" : "Hora límite", timeRow);
+        addFormRow(form, row++, Lang.t("agenda.104"), title);
+        addFormRow(form, row++, event ? Lang.t("agenda.105") : Lang.t("agenda.079"), dateSpinner);
+        addFormRow(form, row++, event ? Lang.t("agenda.106") : Lang.t("agenda.107"), timeRow);
         if (event) {
-            addFormRow(form, row++, "Avisos", remindDayBefore);
+            addFormRow(form, row++, Lang.t("agenda.108"), remindDayBefore);
             addFormRow(form, row++, "", customRemindRow);
         } else {
-            addFormRow(form, row++, "Notas", new JScrollPane(notes));
+            addFormRow(form, row++, Lang.t("agenda.109"), new JScrollPane(notes));
         }
         focusOnShow(title);
 
         String dialogTitle = existing != null
-                ? (event ? "Editar evento" : "Editar tarea")
-                : (event ? "Nuevo evento" : "Nueva tarea");
+                ? (event ? Lang.t("agenda.110") : Lang.t("agenda.111"))
+                : (event ? Lang.t("agenda.004") : Lang.t("agenda.003"));
 
         while (true) {
             int r = JOptionPane.showConfirmDialog(ctx.window(), form, dialogTitle,
@@ -990,8 +994,8 @@ final class AgendaPanel extends JPanel {
             String ttl = title.getText().strip();
             if (ttl.isEmpty()) {
                 JOptionPane.showMessageDialog(ctx.window(),
-                        event ? "Ponle un título al evento." : "Ponle un título a la tarea.",
-                        "Falta el título", JOptionPane.WARNING_MESSAGE);
+                        event ? Lang.t("agenda.113") : Lang.t("agenda.114"),
+                        Lang.t("agenda.115"), JOptionPane.WARNING_MESSAGE);
                 continue;
             }
 
