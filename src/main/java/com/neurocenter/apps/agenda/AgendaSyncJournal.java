@@ -146,6 +146,7 @@ final class AgendaSyncJournal {
         if (peerId == null || peerId.trim().isEmpty()
                 || peerId.equals(metadata.deviceId)) return;
 
+        boolean newPeer = !metadata.peers.containsKey(peerId);
         PeerState peer = metadata.peers.computeIfAbsent(peerId, ignored -> {
             PeerState created = new PeerState();
             created.deviceId = peerId;
@@ -155,20 +156,34 @@ final class AgendaSyncJournal {
         if (peer.acknowledgedVectorClock == null) {
             peer.acknowledgedVectorClock = new LinkedHashMap<>();
         }
-        if (peerName != null && !peerName.trim().isEmpty()) {
+        boolean renamed = false;
+        if (peerName != null && !peerName.trim().isEmpty()
+                && !peerName.trim().equals(peer.deviceName)) {
             peer.deviceName = peerName.trim();
+            renamed = true;
         }
-        peer.lastSeenAt = System.currentTimeMillis();
 
+        // Continuous sessions exchange clocks every 350 ms. Rewriting
+        // agenda-sync.json and scanning the entire history each round,
+        // even with no new ACK, causes unnecessary disk and CPU usage.
+        boolean advanced = false;
         if (peerClock != null) {
-            peerClock.forEach((device, counter) -> {
-                if (device != null && counter != null && counter >= 0) {
-                    peer.acknowledgedVectorClock.merge(device, counter, Math::max);
+            for (Map.Entry<String, Long> entry : peerClock.entrySet()) {
+                String device = entry.getKey();
+                Long counter = entry.getValue();
+                if (device == null || counter == null || counter < 0) continue;
+                long current = peer.acknowledgedVectorClock.getOrDefault(device, 0L);
+                if (counter > current) {
+                    peer.acknowledgedVectorClock.put(device, counter);
+                    advanced = true;
                 }
-            });
+            }
         }
-        saveMetadataUnchecked();
-        compactAcknowledgedHistory();
+        long now = System.currentTimeMillis();
+        boolean refreshLastSeen = now - peer.lastSeenAt >= 60_000L;
+        peer.lastSeenAt = now;
+        if (newPeer || renamed || advanced || refreshLastSeen) saveMetadataUnchecked();
+        if (advanced) compactAcknowledgedHistory();
     }
 
     synchronized int pendingOperationsForPeer(String peerId) {
