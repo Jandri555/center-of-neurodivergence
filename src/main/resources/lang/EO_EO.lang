@@ -504,3 +504,23 @@ agenda.devices.disconnect=Unue malkonektu la Bluetooth- aŭ USB-seancon antaŭ o
 agenda.devices.confirm=Ĉu malligi «{0}»?\n\nĜiaj taskoj restos konservitaj. Ĝiaj konfirmoj estos forgesitaj kaj la historio povos esti purigita. Ĉe nova konekto ĝi estos ligita denove.
 agenda.devices.unlinked=«{0}» estis malligita. La datumoj de Agendo restas konservitaj.
 agenda.devices.error=Ne eblis malligi la aparaton: {0}
+
+# Errores de instalación y validación de temas
+theme.error.001=Elektu .tme-dosieron.
+theme.error.002=La dosiero ne ekzistas.
+theme.error.003=La etoso enhavas tro multajn dosierojn.
+theme.error.004=Malpermesita dosierujo: 
+theme.error.005=Nur theme.json kaj dosieroj en resources/ estas permesitaj.
+theme.error.006=Nesekura dosiervojo en la pakaĵo.
+theme.error.007=La pakaĵo enhavas duoblan eron: 
+theme.error.008=La malpakita etoso superas 20 MB.
+theme.error.009=theme.json mankas.
+theme.error.010=theme.json ne enhavas validan JSON.
+theme.error.011=La manifesto devas enhavi tekstan identigilon «id».
+theme.error.012=Nevalida aŭ rezervita identigilo.
+theme.error.013=La manifesto devas enhavi tekstan «name».
+theme.error.014=La kampo «base» devas esti «light» aŭ «dark».
+theme.error.015=Jam ekzistas etoso kun la identigilo «
+theme.error.016=Ĉi tiu etoso ne povas esti malinstalita.
+theme.error.017=La etoso ne troviĝis.
+theme.error.018=Malpermesita dosiervojo en la pakaĵo.
