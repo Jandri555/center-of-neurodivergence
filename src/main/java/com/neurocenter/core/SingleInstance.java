@@ -143,16 +143,16 @@ public final class SingleInstance implements AutoCloseable {
                 Thread.sleep(RETRY_DELAY_MILLIS);
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
-                throw new IOException("Se interrumpió la comprobación de la instancia existente.", ex);
+                throw new IOException(Lang.t("single.error.001"), ex);
             }
         }
 
-        throw new IOException("Ya hay una instancia en ejecución, pero no se ha podido activar su ventana.");
+        throw new IOException(Lang.t("single.error.002"));
     }
 
     /** Registra la acción de activación de la ventana principal. */
     public void setActivationHandler(Runnable handler) {
-        if (handler == null) throw new IllegalArgumentException("El controlador de activación no puede ser null.");
+        if (handler == null) throw new IllegalArgumentException(Lang.t("single.error.003"));
         synchronized (activationMonitor) {
             activationHandler = handler;
             if (activationPending) {
@@ -164,7 +164,7 @@ public final class SingleInstance implements AutoCloseable {
 
     /** Registra el receptor una vez mostrada la ventana; conserva solicitudes previas. */
     public void setNcappOpenHandler(Consumer<Path> handler) {
-        if (handler == null) throw new IllegalArgumentException("Falta el controlador .ncapp.");
+        if (handler == null) throw new IllegalArgumentException(Lang.t("single.error.004"));
         synchronized (activationMonitor) {
             ncappOpenHandler = handler;
             List<Path> queued = new ArrayList<>(pendingNcappOpens);
