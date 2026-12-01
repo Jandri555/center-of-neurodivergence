@@ -340,3 +340,5 @@ mobile.report.disconnected=non conectado
 mobile.report.phase=\nFase: 
 mobile.report.error=\nErro: 
 mobile.report.truncated=\n\n[Informe abreviado na pantalla; copia ou comparte o completo]\n\n
+
+mobile.device.idPrefix=ID: 
