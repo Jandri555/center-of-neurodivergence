@@ -409,7 +409,7 @@ public final class MainActivity extends Activity {
         menu.addView(home, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(45)));
         if (agendaOpened) {
-            appendOpenAppRow(menu, "Agenda", () -> {
+            appendOpenAppRow(menu, AndroidLang.t(MainActivity.this, "mobile.a005"), () -> {
                 popup.dismiss();
                 showAgenda();
             }, () -> {
@@ -439,7 +439,7 @@ public final class MainActivity extends Activity {
             }, false);
         }
         if (!agendaOpened && openIds.isEmpty()) {
-            TextView empty = text("No hay aplicaciones abiertas.", 13, false);
+            TextView empty = text(AndroidLang.t(MainActivity.this, "mobile.a004"), 13, false);
             empty.setTextColor(0xFFACBED1);
             empty.setPadding(dp(8), dp(16), dp(8), dp(8));
             menu.addView(empty);
@@ -504,15 +504,15 @@ public final class MainActivity extends Activity {
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        Button newTask = button("+ Tarea");
+        Button newTask = button(AndroidLang.t(MainActivity.this, "mobile.a008"));
         newTask.setOnClickListener(v -> showEntryDialog(null, AgendaEntry.TASK));
-        Button newEvent = button("+ Evento");
+        Button newEvent = button(AndroidLang.t(MainActivity.this, "mobile.a009"));
         newEvent.setOnClickListener(v -> showEntryDialog(null, AgendaEntry.EVENT));
         actions.addView(newTask, weight());
         actions.addView(newEvent, weight());
         root.addView(actions);
 
-        bluetoothButton = button("Esperar conexión Bluetooth");
+        bluetoothButton = button(AndroidLang.t(MainActivity.this, "mobile.a010"));
         bluetoothButton.setOnClickListener(v -> {
             if (BluetoothSyncService.isRunning()) stopBluetoothSync();
             else startBluetoothSync();
@@ -528,7 +528,7 @@ public final class MainActivity extends Activity {
         root.addView(usbButton, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        syncStatus = text("Conecta por Bluetooth o por cable USB. La sincronización se preparará automáticamente.", 12, false);
+        syncStatus = text(AndroidLang.t(MainActivity.this, "mobile.a014"), 12, false);
         syncStatus.setPadding(0, dp(6), 0, dp(4));
         root.addView(syncStatus);
 
@@ -563,7 +563,7 @@ public final class MainActivity extends Activity {
                     try {
                         result = IJava21Probe.Stub.asInterface(binder).probeVersion();
                     } catch (Exception e) {
-                        result = "Error al iniciar OpenJDK 21: " + e;
+                        result = AndroidLang.t(MainActivity.this, "mobile.b011") + e;
                     }
                     String message = result;
                     runOnUiThread(() -> {
@@ -675,7 +675,7 @@ public final class MainActivity extends Activity {
                             throw new SecurityException(AndroidLang.t(MainActivity.this, "mobile.b025"));
                         }
                         outcome = "Comprobado: el proceso aislado puede leer el archivo "
-                                + "recibido por Binder. No se ha ejecutado código de la app.";
+                                + AndroidLang.t(MainActivity.this, "mobile.b026");
                     } catch (Exception ex) {
                         outcome = AndroidLang.t(MainActivity.this, "mobile.b027") + AndroidLang.tr(MainActivity.this, ex.getMessage());
                     }
@@ -867,20 +867,20 @@ public final class MainActivity extends Activity {
                 NcappManager.InstalledApp old = staged.previous();
                 NcappManager.InstalledApp candidate = staged.candidate();
                 boolean update = old != null;
-                StringBuilder message = new StringBuilder("Aplicación: " + candidate.name()
+                StringBuilder message = new StringBuilder(AndroidLang.t(MainActivity.this, "mobile.b037") + candidate.name()
                         + "\nID: " + candidate.id()
-                        + "\nVersión nueva: " + AndroidLang.tr(MainActivity.this, candidate.version()));
+                        + AndroidLang.t(MainActivity.this, "mobile.b038") + AndroidLang.tr(MainActivity.this, candidate.version()));
                 if (update) {
-                    message.append("\nVersión instalada: ").append(AndroidLang.tr(MainActivity.this, old.version()));
+                    message.append(AndroidLang.t(MainActivity.this, "mobile.b039")).append(AndroidLang.tr(MainActivity.this, old.version()));
                     java.util.Set<String> newPerms =
                             new java.util.HashSet<>(candidate.declaredPermissions());
                     newPerms.removeAll(old.declaredPermissions());
                     if (!newPerms.isEmpty())
                         message.append("\n\nNuevos permisos declarados (sin conceder): ")
                                 .append(String.join(", ", newPerms));
-                    message.append("\n\nSe cerrará solo esta aplicación si está abierta.");
-                    message.append("\nSus datos se conservarán. Los permisos se pedirán de nuevo");
-                    message.append("\nporque están vinculados al SHA-256 del paquete.");
+                    message.append(AndroidLang.t(MainActivity.this, "mobile.b040"));
+                    message.append(AndroidLang.t(MainActivity.this, "mobile.b041"));
+                    message.append(AndroidLang.t(MainActivity.this, "mobile.b042"));
                     message.append("\n\nComprueba que el nuevo paquete sea de confianza.");
                 }
                 new AlertDialog.Builder(this)
@@ -943,7 +943,7 @@ public final class MainActivity extends Activity {
             selectedHeading.setPadding(0, dp(18), 0, dp(10));
             content.addView(selectedHeading);
             List<AgendaEntry> dayEntries = new ArrayList<>(store.on(selectedDate));
-            addEntries(dayEntries, "No hay nada planeado para este día.");
+            addEntries(dayEntries, AndroidLang.t(MainActivity.this, "mobile.a044"));
         } else {
             List<AgendaEntry> pending = new ArrayList<>(store.pendingTasks());
             pageTitle.setText(pending.size() + (pending.size() == 1 ? AndroidLang.t(MainActivity.this, "mobile.a046") : AndroidLang.t(MainActivity.this, "mobile.a047")));
@@ -1100,7 +1100,7 @@ public final class MainActivity extends Activity {
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20), dp(8), dp(20), 0);
 
-        EditText title = field("Título", candidate.title, InputType.TYPE_CLASS_TEXT);
+        EditText title = field(AndroidLang.t(MainActivity.this, "mobile.a036"), candidate.title, InputType.TYPE_CLASS_TEXT);
         final LocalDate[] chosenDate = {candidate.localDate() == null
                 ? selectedDate : candidate.localDate()};
         Button date = button("Fecha: " + AgendaDateFormat.display(chosenDate[0]));
@@ -1115,7 +1115,7 @@ public final class MainActivity extends Activity {
 
         final LocalTime[] chosenTime = {candidate.localTime()};
         DateTimeFormatter clockFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("es-ES"));
-        Button time = button((event ? "Hora: " : "Hora límite: ")
+        Button time = button((event ? AndroidLang.t(MainActivity.this, "mobile.a039") : AndroidLang.t(MainActivity.this, "mobile.a040"))
                 + (chosenTime[0] == null ? "Seleccionar" : chosenTime[0].format(clockFormat)));
         time.setOnClickListener(v -> {
             LocalTime initial = chosenTime[0] == null ? LocalTime.now() : chosenTime[0];
@@ -1131,7 +1131,7 @@ public final class MainActivity extends Activity {
         form.addView(date);
         form.addView(time);
         if (!event) {
-            Button noDeadlineTime = button("Sin hora límite");
+            Button noDeadlineTime = button(AndroidLang.t(MainActivity.this, "mobile.a041"));
             noDeadlineTime.setOnClickListener(v -> {
                 chosenTime[0] = null;
                 time.setText(AndroidLang.t(MainActivity.this, "mobile.c006"));
@@ -1151,7 +1151,7 @@ public final class MainActivity extends Activity {
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
                 String cleanTitle = title.getText().toString().trim();
-                if (cleanTitle.isEmpty()) throw new IllegalArgumentException("Escribe un título.");
+                if (cleanTitle.isEmpty()) throw new IllegalArgumentException(AndroidLang.t(MainActivity.this, "mobile.a050"));
                 LocalDate parsedDate = chosenDate[0];
                 LocalTime parsedTime = chosenTime[0];
                 if (event && parsedTime == null) throw new IllegalArgumentException("Los eventos necesitan una hora.");
@@ -1317,7 +1317,7 @@ public final class MainActivity extends Activity {
             AgendaSyncJournal.PeerInfo peer = peers.get(i);
             String name = peer.deviceName == null || peer.deviceName.isBlank()
                     ? peer.deviceId : peer.deviceName;
-            labels[i] = name + (peer.pendingOperations == 0 ? " — al día"
+            labels[i] = name + (peer.pendingOperations == 0 ? AndroidLang.t(MainActivity.this, "mobile.a020")
                     : " — " + peer.pendingOperations + " operaciones pendientes");
         }
         new AlertDialog.Builder(this)
@@ -1682,15 +1682,15 @@ public final class MainActivity extends Activity {
 
         try {
             if (!finished.await(30, TimeUnit.SECONDS)) {
-                throw new IOException("La interfaz tardó demasiado en aplicar los cambios recibidos.");
+                throw new IOException(AndroidLang.t(MainActivity.this, "mobile.c008"));
             }
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new IOException("Se interrumpió la aplicación de los cambios recibidos.", ex);
+            throw new IOException(AndroidLang.t(MainActivity.this, "mobile.c009"), ex);
         }
 
         if (failure.get() != null) {
-            throw new IOException("No se pudo aplicar el historial recibido.", failure.get());
+            throw new IOException(AndroidLang.t(MainActivity.this, "mobile.c010"), failure.get());
         }
     }
 
