@@ -1335,7 +1335,7 @@ public final class MainActivity extends Activity {
                         new java.util.Date(peer.lastSeenAt));
         new AlertDialog.Builder(this)
                 .setTitle(name)
-                .setMessage(AndroidLang.tr(MainActivity.this, "ID: ") + peer.deviceId
+                .setMessage(AndroidLang.t(MainActivity.this, "mobile.device.idPrefix") + peer.deviceId
                         + AndroidLang.t(MainActivity.this, "mobile.b050") + lastSeen
                         + AndroidLang.t(MainActivity.this, "mobile.b051") + peer.pendingOperations
                         + AndroidLang.t(MainActivity.this, "mobile.b052")
@@ -1729,7 +1729,7 @@ public final class MainActivity extends Activity {
         field.setSingleLine(inputType != (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE));
         field.setInputType(inputType);
         field.setHint(AndroidLang.tr(this, hint));
-        field.setText(value == null ? AndroidLang.tr(MainActivity.this, "") : value);
+        field.setText(value == null ? "" : value);
         return field;
     }
 
