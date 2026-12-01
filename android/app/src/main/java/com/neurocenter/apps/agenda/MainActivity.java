@@ -273,6 +273,101 @@ public final class MainActivity extends Activity {
         showHome();
     }
 
+    /** General settings expose both global language and the shared desktop .tme format. */
+    private void showSettings() {
+        String[] options = {
+                AndroidLang.t(this, "android.settings.language"),
+                AndroidLang.t(this, "android.settings.themes")
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(AndroidLang.t(this, "android.settings.title"))
+                .setItems(options, (dialog, selected) -> {
+                    if (selected == 0) showLanguageSettings();
+                    else showThemeChooser();
+                })
+                .setNegativeButton(AndroidLang.t(this, "mobile.a026"), null)
+                .show();
+    }
+
+    private void showThemeChooser() {
+        List<AndroidThemeManager.Theme> themes = AndroidThemeManager.available(this);
+        String[] names = themes.stream().map(AndroidThemeManager.Theme::name)
+                .toArray(String[]::new);
+        String selectedId = AndroidThemeManager.selectedId(this);
+        int selected = 0;
+        for (int i = 0; i < themes.size(); i++) {
+            if (themes.get(i).id().equals(selectedId)) { selected = i; break; }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(AndroidLang.t(this, "android.theme.title"))
+                .setSingleChoiceItems(names, selected, (dialog, index) -> {
+                    dialog.dismiss();
+                    try {
+                        AndroidThemeManager.select(this, themes.get(index).id());
+                        MobileAppShortcuts.refresh(this);
+                        recreate();
+                    } catch (IOException error) {
+                        showThemeError(error);
+                    }
+                })
+                .setNeutralButton(AndroidLang.t(this, "android.theme.install"),
+                        (dialog, button) -> selectThemeFile())
+                .setPositiveButton(AndroidLang.t(this, "android.theme.uninstall"),
+                        (dialog, button) -> showThemeUninstall())
+                .setNegativeButton(AndroidLang.t(this, "mobile.a026"), null)
+                .show();
+    }
+
+    private void selectThemeFile() {
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("*/*");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(picker, REQUEST_THEME_FILE);
+    }
+
+    private void showThemeUninstall() {
+        List<AndroidThemeManager.Theme> installed = AndroidThemeManager.available(this).stream()
+                .filter(t -> !t.builtIn()).toList();
+        if (installed.isEmpty()) {
+            Toast.makeText(this, AndroidLang.t(this, "android.theme.noCustom"),
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] labels = installed.stream().map(AndroidThemeManager.Theme::name)
+                .toArray(String[]::new);
+        new AlertDialog.Builder(this)
+                .setTitle(AndroidLang.t(this, "android.theme.uninstall"))
+                .setItems(labels, (dialog, position) -> {
+                    AndroidThemeManager.Theme theme = installed.get(position);
+                    new AlertDialog.Builder(this)
+                            .setTitle(AndroidLang.t(this, "android.theme.uninstall"))
+                            .setMessage(AndroidLang.format(this, "android.theme.deleteConfirm", theme.name()))
+                            .setNegativeButton(AndroidLang.t(this, "mobile.a026"), null)
+                            .setPositiveButton(AndroidLang.t(this, "mobile.a089"), (d, w) -> {
+                                try {
+                                    AndroidThemeManager.uninstall(this, theme.id());
+                                    MobileAppShortcuts.refresh(this);
+                                    Toast.makeText(this, AndroidLang.t(this, "android.theme.deleted"),
+                                            Toast.LENGTH_SHORT).show();
+                                    recreate();
+                                } catch (IOException error) { showThemeError(error); }
+                            })
+                            .show();
+                })
+                .setNegativeButton(AndroidLang.t(this, "mobile.a026"), null)
+                .show();
+    }
+
+    private void showThemeError(Exception error) {
+        String text = AndroidLang.tr(this, error.getMessage());
+        new AlertDialog.Builder(this)
+                .setTitle(AndroidLang.t(this, "android.theme.error.title"))
+                .setMessage(text == null ? error.toString() : text)
+                .setPositiveButton(AndroidLang.t(this, "mobile.a027"), null)
+                .show();
+    }
+
     /**
      * The choice is GLOBAL, stored in the same preference the mobile app
      * contexts and isolated .ncapp language capability already consult.
@@ -1640,6 +1735,20 @@ public final class MainActivity extends Activity {
                         .setMessage(AndroidLang.tr(MainActivity.this, error.getMessage()))
                         .setPositiveButton(AndroidLang.t(this, "mobile.a027"), null).show();
             }
+        }
+        if (requestCode == REQUEST_THEME_FILE && resultCode == RESULT_OK
+                && data != null && data.getData() != null) {
+            try {
+                String id = AndroidThemeManager.install(this, data.getData());
+                AndroidThemeManager.select(this, id);
+                MobileAppShortcuts.refresh(this);
+                Toast.makeText(this, AndroidLang.format(this, "android.theme.installed",
+                        AndroidThemeManager.current(this).name()), Toast.LENGTH_LONG).show();
+                recreate();
+            } catch (IOException | RuntimeException error) {
+                showThemeError(error);
+            }
+            return;
         }
     }
 
