@@ -9,6 +9,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Localización de la interfaz de escritorio.
@@ -20,11 +28,76 @@ import java.util.Properties;
  */
 public final class Lang {
     private static volatile Bundle active;
+    private static volatile String preferredLanguage = "SYSTEM";
 
     private Lang() {}
 
     public static String t(String key) {
         return bundle().text(key);
+    }
+
+    /** Saved preference from settings.properties; SYSTEM follows the OS locale. */
+    public static synchronized void configure(String requested) {
+        String code = requested == null ? "SYSTEM" : requested.trim().toUpperCase(Locale.ROOT);
+        if (!"SYSTEM".equals(code) && !code.matches("[A-Z]{2,3}(_[A-Z]{2})?")) {
+            code = "SYSTEM";
+        }
+        preferredLanguage = code;
+        active = null;
+    }
+
+    public static String preference() {
+        return preferredLanguage;
+    }
+
+    public static boolean isEsperantoActive() {
+        return "eo".equals(bundle().displayLocale.getLanguage());
+    }
+
+    /** English equivalent of a visible Esperanto button or its tooltip. */
+    public static String englishForVisible(String visibleText) {
+        return isEsperantoActive() && visibleText != null
+                ? bundle().englishByVisible.get(visibleText.trim()) : null;
+    }
+
+    /** Language files are loaded at launch, including user-installed .lang files. */
+    public static List<LanguageOption> availableLanguages() {
+        return availableLanguages(AppPaths.root().resolve("lang"));
+    }
+
+    static List<LanguageOption> availableLanguages(Path externalFolder) {
+        Set<String> codes = new LinkedHashSet<>(List.of("ES_ES", "EN_US", "GL_ES", "EO_EO"));
+        if (Files.isDirectory(externalFolder)) {
+            try (Stream<Path> files = Files.list(externalFolder)) {
+                files.filter(Files::isRegularFile).map(path -> path.getFileName().toString())
+                        .filter(name -> name.matches("[A-Z]{2,3}(_[A-Z]{2})?\\.lang"))
+                        .map(name -> name.substring(0, name.length() - 5))
+                        .forEach(codes::add);
+            } catch (IOException error) {
+                System.err.println("Could not list external languages: " + error.getMessage());
+            }
+        }
+        List<LanguageOption> result = new ArrayList<>();
+        result.add(new LanguageOption("SYSTEM", t("language.auto")));
+        for (String code : codes) {
+            String name = switch (code) {
+                case "ES_ES" -> "Español (España)";
+                case "EN_US" -> "English (United States)";
+                case "GL_ES" -> "Galego (Galicia)";
+                case "EO_EO" -> "Esperanto";
+                default -> {
+                    Locale locale = Locale.forLanguageTag(code.replace('_', '-'));
+                    yield locale.getDisplayName(locale);
+                }
+            };
+            result.add(new LanguageOption(code, name + " [" + code + "]"));
+        }
+        // Put external languages after the built-in choices, in alphabetical order.
+        return List.copyOf(result);
+    }
+
+    public record LanguageOption(String code, String label) {
+        @Override public String toString() { return label; }
     }
 
     /** Locale for visible month and weekday names, including Esperanto fallback. */
@@ -43,7 +116,11 @@ public final class Lang {
 
     /** Tests and settings can force a reload; normal application startup is automatic. */
     public static synchronized void reload() {
-        active = load(Locale.getDefault(Locale.Category.DISPLAY), AppPaths.root().resolve("lang"));
+        String code = preferredLanguage;
+        Locale selected = "SYSTEM".equals(code)
+                ? Locale.getDefault(Locale.Category.DISPLAY)
+                : Locale.forLanguageTag(code.replace('_', '-'));
+        active = load(selected, AppPaths.root().resolve("lang"));
     }
 
     private static Bundle bundle() {
@@ -86,7 +163,17 @@ public final class Lang {
                 || Files.isRegularFile(externalFolder.resolve(standard + ".lang"))
                 || Files.isRegularFile(externalFolder.resolve(requested + ".lang"));
         Locale visible = supportedLocale ? locale : Locale.forLanguageTag("eo");
-        return new Bundle(esperanto, selected, requested, visible);
+        Properties english = readResource("EN_US");
+        loadExternal(english, externalFolder, "EN_US");
+        Map<String, String> translations = new LinkedHashMap<>();
+        selected.stringPropertyNames().stream().sorted().forEach(key -> {
+            String visibleText = selected.getProperty(key);
+            String translation = english.getProperty(key);
+            if (visibleText != null && translation != null && !translation.isBlank()) {
+                translations.putIfAbsent(visibleText.trim(), translation.trim());
+            }
+        });
+        return new Bundle(esperanto, selected, requested, visible, Map.copyOf(translations));
     }
 
     private static Properties readResource(String languageId) {
@@ -122,12 +209,15 @@ public final class Lang {
         private final Properties translated;
         final String locale;
         final Locale displayLocale;
+        final Map<String, String> englishByVisible;
 
-        private Bundle(Properties fallback, Properties translated, String locale, Locale displayLocale) {
+        private Bundle(Properties fallback, Properties translated, String locale, Locale displayLocale,
+                       Map<String, String> englishByVisible) {
             this.fallback = fallback;
             this.translated = translated;
             this.locale = locale;
             this.displayLocale = displayLocale;
+            this.englishByVisible = englishByVisible;
         }
 
         String text(String key) {
