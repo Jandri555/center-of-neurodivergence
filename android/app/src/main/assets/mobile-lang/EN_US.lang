@@ -332,3 +332,11 @@ mobile.ncapp.error.027=The declared mobile class is missing from the .ncapp.
 mobile.ncapp.error.028=No version
 mobile.ncapp.error.029=Invalid .ncapp file.
 mobile.ncapp.error.030=Android does not provide SHA-256.
+
+# Informes de fallo del proceso aislado
+mobile.report.package=\nPackage: 
+mobile.report.pid=\nIsolated process PID: 
+mobile.report.disconnected=not connected
+mobile.report.phase=\nPhase: 
+mobile.report.error=\nError: 
+mobile.report.truncated=\n\n[Report shortened on screen; copy or share the full report]\n\n
