@@ -349,3 +349,6 @@ mobile.external.error.missingAppPrefix=A aplicación «
 mobile.external.error.missingAppSuffix=» xa non está instalada ou retirou o seu punto de entrada.
 mobile.external.error.invalidPackageName=Nome de paquete non válido.
 mobile.ncapp.error.031=Falta o campo obrigatorio do manifesto: {0}.
+
+mobile.ncapp.info.noVersion=Sen versión
+mobile.ncapp.info.unknownVendor=Descoñecido
