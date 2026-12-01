@@ -107,6 +107,7 @@ public final class NcappUiController {
     private static final class Session {
         private final Activity activity;
         private final NcappManager.InstalledApp app;
+        private final AndroidAppLang appLanguage;
         private final ExecutorService executor = Executors.newSingleThreadExecutor();
         private final Handler mainHandler = new Handler(Looper.getMainLooper());
         private Runnable watchdog;
@@ -128,13 +129,14 @@ public final class NcappUiController {
         Session(Activity activity, NcappManager.InstalledApp app) {
             this.activity = activity;
             this.app = app;
+            this.appLanguage = AndroidAppLang.forApp(activity, app);
             panel = new LinearLayout(activity);
             panel.setOrientation(LinearLayout.VERTICAL);
             panel.setPadding(dp(16), dp(12), dp(16), dp(12));
             ScrollView scroll = new ScrollView(activity);
             scroll.addView(panel);
             dialog = new AlertDialog.Builder(activity)
-                    .setTitle(app.name())
+                    .setTitle(appLanguage.t("app.name", app.name()))
                     .setView(scroll)
                     .setPositiveButton(AndroidLang.tr(activity, "Cerrar app"), (d, w) -> close())
                     .setNeutralButton(AndroidLang.tr(activity, "Minimizar"), (d, w) -> { /* Keep the isolated session running. */ })
@@ -320,8 +322,10 @@ public final class NcappUiController {
                     return;
                 }
                 remainingHostRequests = 8;
-                String title = screen.optString("title", app.name());
-                String message = screen.optString("text", "");
+                String title = appLanguage.t(screen.optString("titleKey"),
+                        screen.optString("title", app.name()));
+                String message = appLanguage.t(screen.optString("textKey"),
+                        screen.optString("text", ""));
                 if (title.length() > 180 || message.length() > 10000) {
                     throw new IllegalArgumentException("Texto de interfaz demasiado largo.");
                 }
@@ -334,7 +338,8 @@ public final class NcappUiController {
                     for (int i = 0; i < actions.length(); i++) {
                         JSONObject item = actions.getJSONObject(i);
                         String id = item.getString("id");
-                        String label = item.getString("label");
+                        String label = appLanguage.t(item.optString("labelKey"),
+                                item.optString("label", ""));
                         if (!id.matches("[A-Za-z0-9._-]{1,64}") || label.isBlank()
                                 || label.length() > 100) {
                             throw new IllegalArgumentException("Botón no válido.");
@@ -367,14 +372,18 @@ public final class NcappUiController {
         void askForPermission(String capability, String requestJson) {
             activity.runOnUiThread(() -> {
                 if (closed || failed) return;
-                final String[] choices = {"Permitir", "Denegar", "Permitir siempre", "Denegar siempre"};
-                String friendly = switch (capability) {
+                final String[] choices = {
+                        AndroidLang.tr(activity, "Permitir"),
+                        AndroidLang.tr(activity, "Denegar"),
+                        AndroidLang.tr(activity, "Permitir siempre"),
+                        AndroidLang.tr(activity, "Denegar siempre")};
+                String friendly = AndroidLang.tr(activity, switch (capability) {
                     case "agenda.read" -> "Leer la Agenda";
                     case "agenda.write" -> "Modificar la Agenda";
                     case "network.connect" -> "Conexiones de red";
                     case "credentials.access" -> "Acceso a credenciales";
                     default -> capability;
-                };
+                });
                 new AlertDialog.Builder(activity)
                         .setTitle(AndroidLang.tr(activity, "Permiso solicitado · ") + app.name())
                         .setMessage(AndroidLang.tr(activity, "La aplicación «") + app.name() + AndroidLang.tr(activity, "» solicita:\n\n")
@@ -426,11 +435,12 @@ public final class NcappUiController {
 
         void showText(String message) {
             phase = message;
+            String localized = AndroidLang.tr(activity, message);
             activity.runOnUiThread(() -> {
                 if (closed || failed) return;
                 panel.removeAllViews();
                 TextView copy = new TextView(activity);
-                copy.setText(message);
+                copy.setText(localized);
                 copy.setTextSize(16);
                 panel.addView(copy);
             });
