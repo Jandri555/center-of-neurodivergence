@@ -504,3 +504,23 @@ agenda.devices.disconnect=Desconecta primeiro a sesión Bluetooth ou USB antes d
 agenda.devices.confirm=Desvincular «{0}»?\n\nAs súas tarefas seguirán gardadas. Esqueceranse as confirmacións pendentes e o historial poderá limparse. Se volve conectarse, vincularase de novo.
 agenda.devices.unlinked=«{0}» desvinculouse. Consérvanse os datos da Axenda.
 agenda.devices.error=Non se puido desvincular o dispositivo: {0}
+
+# Errores de instalación y validación de temas
+theme.error.001=Selecciona un ficheiro .tme.
+theme.error.002=O ficheiro non existe.
+theme.error.003=O tema contén demasiados ficheiros.
+theme.error.004=Cartafol non permitido: 
+theme.error.005=Só se permiten theme.json e ficheiros dentro de resources/.
+theme.error.006=Ruta insegura no paquete.
+theme.error.007=O paquete contén unha entrada duplicada: 
+theme.error.008=O tema supera os 20 MB descomprimidos.
+theme.error.009=Falta theme.json.
+theme.error.010=theme.json non contén un JSON válido.
+theme.error.011=O manifesto debe incluír un identificador «id» de texto.
+theme.error.012=Identificador non válido ou reservado.
+theme.error.013=O manifesto debe incluír «name» de texto.
+theme.error.014=O campo «base» debe ser «light» ou «dark».
+theme.error.015=Xa existe un tema co identificador «
+theme.error.016=Non se pode desinstalar ese tema.
+theme.error.017=Non se atopa o tema.
+theme.error.018=Ruta non permitida no paquete.
