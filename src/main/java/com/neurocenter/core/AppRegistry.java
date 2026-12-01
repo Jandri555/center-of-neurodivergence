@@ -120,7 +120,7 @@ public final class AppRegistry {
             String version = value(attributes, Attributes.Name.IMPLEMENTATION_VERSION, "Desconocida");
             Set<String> declared = AppPermissionManifest.parse(manifest);
             PlatformCompatibility.fromAppManifest(manifest)
-                    .require(com.neurocenter.api.NeuroPlatform.DESKTOP, "la app «" + name + "»");
+                    .require(com.neurocenter.api.NeuroPlatform.DESKTOP, Lang.format("platform.appDescription", name));
             if (archive.getJarEntry("META-INF/services/com.neurocenter.api.NeuroApp") == null)
                 throw new IOException(Lang.t("registryerror.005"));
             return new PackageInfo(id, name, author, version, declared);
