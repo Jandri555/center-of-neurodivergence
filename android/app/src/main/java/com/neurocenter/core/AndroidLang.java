@@ -90,7 +90,7 @@ public final class AndroidLang {
             String errorKey = originalSpanish.substring(0, delimiter);
             String template = cat.strings.getProperty(errorKey);
             if (template != null) {
-                String[] arguments = originalSpanish.substring(delimiter + 1).split("\\\\|", -1);
+                String[] arguments = originalSpanish.substring(delimiter + 1).split("\\|", -1);
                 if (!template.contains("{0}")) return template + String.join("|", arguments);
                 String translated = template;
                 for (int i = 0; i < arguments.length; i++) {
