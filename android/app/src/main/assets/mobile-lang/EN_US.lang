@@ -349,3 +349,6 @@ mobile.external.error.missingAppPrefix=The application "
 mobile.external.error.missingAppSuffix=" is no longer installed or has removed its entry point.
 mobile.external.error.invalidPackageName=Invalid package name.
 mobile.ncapp.error.031=Required manifest field missing: {0}.
+
+mobile.ncapp.info.noVersion=No version
+mobile.ncapp.info.unknownVendor=Unknown
