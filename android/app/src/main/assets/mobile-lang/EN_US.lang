@@ -406,3 +406,5 @@ android.theme.error.desktopOnly=This theme does not declare Android compatibilit
 android.theme.error.image=The theme has an invalid, missing, or unsafe image resource.
 android.theme.error.percentage=Darkening and transparency must be between 0 and 100.
 android.theme.missingBackground=Could not load the theme wallpaper.
+android.theme.importConfirm=Install theme “{0}” from the file manager?
+android.package.error.unsupported=This file is neither a supported .tme theme nor a .ncapp application.
