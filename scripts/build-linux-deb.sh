@@ -64,6 +64,15 @@ fi
 INPUT_DIR="$PROJECT_DIR/target/jpackage-input"
 mkdir -p "$INPUT_DIR"
 cp -f "$JAR" "$INPUT_DIR/center-of-neurodivergence.jar"
+
+# jpackage's default xdg-desktop-menu hook breaks .deb installation on
+# headless Debian/Ubuntu. Custom Debian hooks install the desktop file
+# directly under /usr/share/applications and tolerate missing desktop services.
+RESOURCE_DIR="$PROJECT_DIR/target/linux-jpackage-resources"
+mkdir -p "$RESOURCE_DIR"
+cp "$PROJECT_DIR/packaging/linux/postinst" "$RESOURCE_DIR/postinst"
+cp "$PROJECT_DIR/packaging/linux/prerm" "$RESOURCE_DIR/prerm"
+chmod 0755 "$RESOURCE_DIR/postinst" "$RESOURCE_DIR/prerm"
 mkdir -p "$OUTPUT_DIR"
 
 echo "Creando paquete .deb con runtime privado Java 21 con $JPACKAGE"
@@ -78,6 +87,7 @@ echo "Creando paquete .deb con runtime privado Java 21 con $JPACKAGE"
     --main-class "com.neurocenter.Main" \
     --java-options "-Djava.security.manager=allow" \
     --linux-package-name "center-of-neurodivergence" \
+    --resource-dir "$RESOURCE_DIR" \
     --linux-app-release 1 \
     --linux-menu-group "Utility" \
     --linux-shortcut \
