@@ -3,6 +3,11 @@ package com.neurocenter.core;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.LinkOption;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -61,8 +66,13 @@ public final class FileCredentialVault {
     private static final int GCM_TAG_BITS = 128;
     private static final byte[] MAGIC = {'N', 'C', 'V', '1'};
     private static final String MASTER_KEY_FILE = "master.key";
+    private static final String MASTER_LOCK_FILE = "master.lock";
+    private static final Object MASTER_KEY_MUTEX = new Object();
     private static final Set<PosixFilePermission> OWNER_ONLY =
             EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
+    private static final Set<PosixFilePermission> OWNER_DIRECTORY =
+            EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE,
+                    PosixFilePermission.OWNER_EXECUTE);
 
     private final Path storeDir;
     private byte[] masterKey;
@@ -111,18 +121,20 @@ public final class FileCredentialVault {
 
             Path target = storeDir.resolve(entry);
             ensureStoreDir();
-            Path temp = storeDir.resolve(entry + ".tmp-" + ProcessHandle.current().pid());
+            Path temp = null;
             try {
-                Files.write(temp, file, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
-                restrictPermissions(temp);
+                // Mode 0600 is applied during creation, before writing ciphertext.
+                temp = createPrivateTemp(entry + ".tmp-");
+                Files.write(temp, file, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
+                restrictPermissions(temp, false);
                 try {
                     Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
                 } catch (AtomicMoveNotSupportedException e) {
                     Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
                 }
-                restrictPermissions(target);
+                restrictPermissions(target, false);
             } finally {
-                Files.deleteIfExists(temp);
+                if (temp != null) Files.deleteIfExists(temp);
                 Arrays.fill(file, (byte) 0);
                 Arrays.fill(cipherText, (byte) 0);
             }
@@ -135,9 +147,22 @@ public final class FileCredentialVault {
 
     public synchronized char[] loadSecret(String appId, String key) {
         String entry = entryName(appId, key);
+        try {
+            ensureStoreDir(); // Repair legacy directories mistakenly created with 0600.
+        } catch (IOException e) {
+            throw new UncheckedIOException(Lang.t("vault.005"), e);
+        }
         Path target = storeDir.resolve(entry);
-        if (!Files.isRegularFile(target)) {
+        if (Files.isSymbolicLink(target)) {
+            throw new IllegalStateException(Lang.t("vault.005"));
+        }
+        if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
             return null;
+        }
+        try {
+            restrictPermissions(target, false);
+        } catch (IOException e) {
+            throw new UncheckedIOException(Lang.t("vault.005"), e);
         }
         byte[] file;
         try {
@@ -180,6 +205,7 @@ public final class FileCredentialVault {
     public synchronized void deleteSecret(String appId, String key) {
         String entry = entryName(appId, key);
         try {
+            ensureStoreDir();
             Files.deleteIfExists(storeDir.resolve(entry));
         } catch (IOException e) {
             throw new IllegalStateException(Lang.t("vault.007"), e);
@@ -198,55 +224,117 @@ public final class FileCredentialVault {
      * exista este almacén.
      */
     private byte[] masterKey() {
-        if (masterKey != null) {
-            return masterKey;
-        }
-        try {
-            ensureStoreDir();
-            Path keyFile = storeDir.resolve(MASTER_KEY_FILE);
-            if (Files.isRegularFile(keyFile)) {
-                byte[] stored = Files.readAllBytes(keyFile);
-                if (stored.length != KEY_BYTES) {
-                    Arrays.fill(stored, (byte) 0);
-                    throw new IllegalStateException(Lang.t("vault.005"));
-                }
-                masterKey = stored;
-                return masterKey;
-            }
-            byte[] generated = new byte[KEY_BYTES];
-            new SecureRandom().nextBytes(generated);
-            Path temp = storeDir.resolve(MASTER_KEY_FILE + ".tmp-" + ProcessHandle.current().pid());
+        synchronized (MASTER_KEY_MUTEX) {
+            if (masterKey != null) return masterKey;
             try {
-                Files.write(temp, generated, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
-                restrictPermissions(temp);
-                try {
-                    Files.move(temp, keyFile, StandardCopyOption.ATOMIC_MOVE);
-                } catch (AtomicMoveNotSupportedException e) {
-                    Files.move(temp, keyFile);
+                ensureStoreDir();
+                Path lockPath = storeDir.resolve(MASTER_LOCK_FILE);
+                createPrivateLockFile(lockPath);
+                // Across-process lock prevents concurrent first runs from producing
+                // incompatible keys and making previously saved secrets unreadable.
+                try (FileChannel channel = FileChannel.open(lockPath,
+                            StandardOpenOption.READ, StandardOpenOption.WRITE);
+                     FileLock ignored = channel.lock()) {
+                    Path keyFile = storeDir.resolve(MASTER_KEY_FILE);
+                    if (Files.isSymbolicLink(keyFile)) {
+                        throw new IOException("Refusing symbolic link for master key");
+                    }
+                    if (Files.exists(keyFile, LinkOption.NOFOLLOW_LINKS)) {
+                        if (!Files.isRegularFile(keyFile, LinkOption.NOFOLLOW_LINKS)) {
+                            throw new IOException("Master key is not a regular file");
+                        }
+                        restrictPermissions(keyFile, false);
+                        byte[] stored = Files.readAllBytes(keyFile);
+                        if (stored.length != KEY_BYTES) {
+                            Arrays.fill(stored, (byte) 0);
+                            throw new IllegalStateException(Lang.t("vault.005"));
+                        }
+                        masterKey = stored;
+                        return masterKey;
+                    }
+                    byte[] generated = new byte[KEY_BYTES];
+                    new SecureRandom().nextBytes(generated);
+                    Path temp = null;
+                    try {
+                        temp = createPrivateTemp(MASTER_KEY_FILE + ".tmp-");
+                        Files.write(temp, generated, StandardOpenOption.WRITE,
+                                StandardOpenOption.TRUNCATE_EXISTING);
+                        restrictPermissions(temp, false);
+                        try {
+                            Files.move(temp, keyFile, StandardCopyOption.ATOMIC_MOVE);
+                        } catch (AtomicMoveNotSupportedException e) {
+                            Files.move(temp, keyFile);
+                        }
+                        restrictPermissions(keyFile, false);
+                    } catch (IOException e) {
+                        Arrays.fill(generated, (byte) 0);
+                        throw e;
+                    } finally {
+                        if (temp != null) Files.deleteIfExists(temp);
+                    }
+                    masterKey = generated;
+                    return masterKey;
                 }
-                restrictPermissions(keyFile);
-            } finally {
-                Files.deleteIfExists(temp);
+            } catch (IOException e) {
+                throw new UncheckedIOException(Lang.t("vault.004"), e);
             }
-            masterKey = generated;
-            return masterKey;
-        } catch (IOException e) {
-            throw new UncheckedIOException(Lang.t("vault.004"), e);
         }
     }
 
     private void ensureStoreDir() throws IOException {
         Files.createDirectories(storeDir);
-        restrictPermissions(storeDir);
+        if (Files.isSymbolicLink(storeDir)) {
+            throw new IOException("Refusing symbolic link for credential directory");
+        }
+        // Directories need +x in order to traverse and access their files.
+        // This also repairs directories created as 0600 by previous builds.
+        restrictPermissions(storeDir, true);
     }
 
-    /** Solo propietario (0600 / 0700) cuando el sistema de archivos lo permite. */
-    private static void restrictPermissions(Path path) {
-        try {
-            Files.setPosixFilePermissions(path, OWNER_ONLY);
-        } catch (UnsupportedOperationException | IOException ignored) {
-            // Sistemas sin permisos POSIX (por ejemplo, Windows): lo mejor
-            // que se puede hacer es no fallar por esto.
+    private Path createPrivateTemp(String prefix) throws IOException {
+        if (supportsPosix(storeDir)) {
+            return Files.createTempFile(storeDir, prefix, ".tmp",
+                    PosixFilePermissions.asFileAttribute(OWNER_ONLY));
+        }
+        if (isLinux()) throw new IOException("Cannot guarantee private POSIX file permissions");
+        return Files.createTempFile(storeDir, prefix, ".tmp");
+    }
+
+    private void createPrivateLockFile(Path path) throws IOException {
+        if (Files.isSymbolicLink(path)) throw new IOException("Refusing symbolic link for lock");
+        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
+            try {
+                if (supportsPosix(storeDir)) {
+                    Files.createFile(path, PosixFilePermissions.asFileAttribute(OWNER_ONLY));
+                } else {
+                    if (isLinux()) throw new IOException("Cannot create private lock file");
+                    Files.createFile(path);
+                }
+            } catch (FileAlreadyExistsException concurrentCreation) {
+                // Another process created the same lock; validate it before use.
+            }
+        }
+        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)
+                || Files.isSymbolicLink(path)) {
+            throw new IOException("Invalid credential lock file");
+        }
+        restrictPermissions(path, false);
+    }
+
+    private static boolean supportsPosix(Path path) throws IOException {
+        return Files.getFileStore(path).supportsFileAttributeView("posix");
+    }
+
+    private static boolean isLinux() {
+        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
+    }
+
+    private static void restrictPermissions(Path path, boolean directory) throws IOException {
+        if (supportsPosix(path)) {
+            Files.setPosixFilePermissions(path, directory ? OWNER_DIRECTORY : OWNER_ONLY);
+        } else if (isLinux()) {
+            // On Linux never silently ignore a failure to enforce owner-only access.
+            throw new IOException("POSIX file permissions unavailable for credentials");
         }
     }
 
