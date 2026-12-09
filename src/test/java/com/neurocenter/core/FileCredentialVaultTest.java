@@ -10,6 +10,11 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.Arrays;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -131,6 +136,62 @@ class FileCredentialVaultTest {
             assertEquals(Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE), perms);
         } catch (UnsupportedOperationException e) {
             // Sistemas sin permisos POSIX: no se puede comprobar, no es un fallo.
+        }
+    }
+
+    private static boolean posix(Path path) throws IOException {
+        return Files.getFileStore(path).supportsFileAttributeView("posix");
+    }
+
+    @Test
+    void directoryIsTraversableAndFilesArePrivate(@TempDir Path dir) throws IOException {
+        org.junit.jupiter.api.Assumptions.assumeTrue(posix(dir));
+        FileCredentialVault vault = new FileCredentialVault(dir);
+        vault.saveSecret(APP_ID, KEY, SECRET);
+        assertEquals(Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE,
+                        PosixFilePermission.OWNER_EXECUTE),
+                Files.getPosixFilePermissions(dir), "Credential directory must be 0700");
+        for (String file : new String[]{"master.key", "master.lock", APP_ID + "__" + KEY + ".vault"}) {
+            assertEquals(Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE),
+                    Files.getPosixFilePermissions(dir.resolve(file)),
+                    file + " must be 0600");
+        }
+    }
+
+    @Test
+    void repairsDirectoryFromOldReleaseWithoutLosingSecrets(@TempDir Path dir) throws IOException {
+        org.junit.jupiter.api.Assumptions.assumeTrue(posix(dir));
+        FileCredentialVault vault = new FileCredentialVault(dir);
+        vault.saveSecret(APP_ID, KEY, SECRET);
+        // Old versions incorrectly removed the execute permission.
+        Files.setPosixFilePermissions(dir,
+                Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE));
+        assertArrayEquals(SECRET, new FileCredentialVault(dir).loadSecret(APP_ID, KEY));
+        assertTrue(Files.getPosixFilePermissions(dir).contains(PosixFilePermission.OWNER_EXECUTE));
+        assertTrue(Files.isRegularFile(dir.resolve("master.key")));
+    }
+
+    @Test
+    void differentVaultInstancesShareOneMasterKeyUnderConcurrency(@TempDir Path dir) throws Exception {
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            Future<?> first = workers.submit(() -> {
+                try { start.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
+                new FileCredentialVault(dir).saveSecret(APP_ID, "a", SECRET);
+            });
+            Future<?> second = workers.submit(() -> {
+                try { start.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
+                new FileCredentialVault(dir).saveSecret(APP_ID, "b", SECRET);
+            });
+            start.countDown();
+            first.get(10, TimeUnit.SECONDS);
+            second.get(10, TimeUnit.SECONDS);
+            FileCredentialVault verify = new FileCredentialVault(dir);
+            assertArrayEquals(SECRET, verify.loadSecret(APP_ID, "a"));
+            assertArrayEquals(SECRET, verify.loadSecret(APP_ID, "b"));
+        } finally {
+            workers.shutdownNow();
         }
     }
 
