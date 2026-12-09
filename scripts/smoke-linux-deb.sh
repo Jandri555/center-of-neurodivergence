@@ -62,11 +62,15 @@ PKG_FILES="$(dpkg -L "$PACKAGE")"
 grep -q '^/opt/center-of-neurodivergence/lib/runtime/lib/server/libjvm.so$' <<< "$PKG_FILES"
 grep -q '^/opt/center-of-neurodivergence/lib/runtime/release$' <<< "$PKG_FILES"
 grep -q '^/opt/center-of-neurodivergence/lib/app/center-of-neurodivergence.jar$' <<< "$PKG_FILES"
-grep -Eq '^/usr/share/applications/.*[.]desktop$' <<< "$PKG_FILES"
+# The maintainer hook installs this launcher at configuration time.
+# It is not listed by dpkg -L because it is generated from the packaged entry.
+test -s /usr/share/applications/center-of-neurodivergence.desktop
+grep -q '^Exec=' /usr/share/applications/center-of-neurodivergence.desktop
 grep -q '^JAVA_VERSION="21[.]' /opt/center-of-neurodivergence/lib/runtime/release
 test "$(cat "$MARKER")" = 'preserve-user-data-on-upgrade'
 
 echo "Uninstalling and verifying user data survives"
 sudo dpkg --remove "$PACKAGE"
 test "$(cat "$MARKER")" = 'preserve-user-data-on-upgrade'
+test ! -e /usr/share/applications/center-of-neurodivergence.desktop
 echo "Linux .deb clean install, upgrade, runtime, launcher, uninstall and data persistence: OK"
