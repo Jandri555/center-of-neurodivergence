@@ -79,6 +79,57 @@ ubicación habitual `C:\Program Files (x86)\Inno Setup 6\`.
 El repositorio incluye el asistente en `packaging/windows/` y las
 comprobaciones de instalación y actualización en GitHub Actions.
 
+## Instalación en Linux (.deb)
+
+El paquete `.deb` instala la app en `/opt/center-of-neurodivergence`, con
+su lanzador y un acceso directo en el menú de aplicaciones, igual que el
+instalador de Windows:
+
+- **Java incluido:** el paquete lleva un runtime privado **Java 21**.
+  No hace falta tener Java instalado ni se modifica el Java global.
+- **Actualización:** instalar un `.deb` de una versión nueva actualiza la
+  anterior sin desinstalar. No hace falta desinstalar manualmente.
+- **Datos del usuario:** se mantienen en
+  `~/.local/share/CenterOfNeurodivergence`. Actualizar no borra apps
+  `.ncapp`, plugins, temas, Agenda ni preferencias de ese directorio.
+- **Desinstalación:** `sudo apt remove center-of-neurodivergence`.
+  Los datos de usuario no se borran.
+
+Para instalarlo:
+
+```bash
+sudo apt install ./center-of-neurodivergence_1.2.3-1_amd64.deb
+```
+
+### Compilar el paquete .deb
+
+En Linux necesitas JDK 21, Maven y **fakeroot** (lo usa `jpackage` para
+crear el `.deb`):
+
+```bash
+sudo apt install fakeroot
+mvn clean package
+```
+
+`mvn package` también funciona. El perfil Linux se activa automáticamente.
+El proceso comprueba que la JVM de empaquetado sea Java 21; si Maven se
+ejecuta desde otro JDK, define `JDK21_HOME` sin modificar el JDK global:
+
+```bash
+export JDK21_HOME="/ruta/al/jdk-21"
+mvn clean package
+```
+
+El paquete se guarda en `target/installer/<versión>-<fecha>/`, con un
+nombre como:
+
+```text
+center-of-neurodivergence_1.2.3-1_amd64.deb
+```
+
+El script que lo construye es `scripts/build-linux-deb.sh` y las
+comprobaciones de instalación y actualización están en GitHub Actions.
+
 ## Datos de usuario
 
 Los datos se guardan en la carpeta `CenterOfNeurodivergence`:
