@@ -105,8 +105,24 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Build, test and install the desktop API
+      - name: Install Linux packaging tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fakeroot
+
+      - name: Build, test, install the desktop API and package Linux .deb
         run: mvn --batch-mode --no-transfer-progress clean install
+
+      - name: Verify Linux .deb installation, real upgrade and data persistence
+        run: bash scripts/smoke-linux-deb.sh
+
+      - name: Upload Linux installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: center-of-neurodivergence-linux-deb
+          path: target/installer/**/*.deb
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Verify Java 21 Security Manager runtime
         run: java -Djava.security.manager=allow -jar target/center-of-neurodivergence.jar --security-self-test
