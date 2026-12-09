@@ -465,6 +465,7 @@ vault.007=Could not delete the credential
 vault.008=Invalid application identifier.
 vault.009=Invalid credential key.
 vault.010=\ (Windows error 
+vault.011=Credential storage is not available on this operating system.
 bluetooth.001=No serial port was selected.
 bluetooth.002=Enable agenda synchronization history first.
 bluetooth.003=Could not open 

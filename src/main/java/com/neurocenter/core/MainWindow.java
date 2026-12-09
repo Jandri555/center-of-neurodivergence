@@ -1816,17 +1816,17 @@ public final class MainWindow extends JFrame {
 
         @Override public void saveSecret(String key, char[] secret) {
             requireCredentialPermission();
-            WindowsCredentialVault.save(app.id(), key, secret);
+            CredentialVault.save(app.id(), key, secret);
         }
 
         @Override public char[] loadSecret(String key) {
             requireCredentialPermission();
-            return WindowsCredentialVault.load(app.id(), key);
+            return CredentialVault.load(app.id(), key);
         }
 
         @Override public void deleteSecret(String key) {
             requireCredentialPermission();
-            WindowsCredentialVault.delete(app.id(), key);
+            CredentialVault.delete(app.id(), key);
         }
 
         @Override public void setStatus(String message) {

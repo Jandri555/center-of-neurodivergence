@@ -465,6 +465,7 @@ vault.007=Non se puido eliminar a credencial
 vault.008=Identificador de aplicación non válido.
 vault.009=Clave de credencial non válida.
 vault.010=\  (erro de Windows 
+vault.011=O almacén de credenciais non está dispoñible neste sistema operativo.
 bluetooth.001=Non se seleccionou ningún porto serie.
 bluetooth.002=Activa primeiro o historial de sincronización da axenda.
 bluetooth.003=Non se puido abrir 
