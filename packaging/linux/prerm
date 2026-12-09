@@ -1,0 +1,19 @@
+#!/bin/sh
+# Remove only the menu entry owned by NeuroCenter. Never touch user data.
+set -e
+case "$1" in
+  remove|deconfigure)
+    rm -f /usr/share/applications/center-of-neurodivergence.desktop
+    if command -v update-desktop-database >/dev/null 2>&1; then
+      update-desktop-database -q /usr/share/applications || true
+    fi
+    ;;
+  upgrade|failed-upgrade)
+    # Keep the shortcut in place; the new postinst refreshes it.
+    ;;
+  *)
+    echo "prerm: unexpected argument $1" >&2
+    exit 1
+    ;;
+esac
+exit 0
