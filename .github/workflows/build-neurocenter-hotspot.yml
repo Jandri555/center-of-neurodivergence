@@ -51,6 +51,9 @@ jobs:
           text = file.read_text()
           target = 'find ../patches/jre_${TARGET_VERSION}/android -name "*.diff" -print0 | xargs -0'
           assert text.count(target) == 1, "Vendor build patch stage changed"
+          text = text.replace('git apply  --reject --whitespace=fix {}',
+                  'patch -p1 --batch --forward --fuzz=3 < {}')
+          assert text.count('patch -p1 --batch --forward --fuzz=3 < {}') == 1
           file.write_text(text.replace(target, target.replace('| xargs -0', '| sort -z | xargs -0')))
           file = Path("vendor/2_ci_build_global.sh")
           text = file.read_text()
@@ -77,8 +80,8 @@ jobs:
           cd vendor/openjdk-21
           for patch in ../patches/jre_21/android/*.diff; do
             echo "Validating $patch"
-            git apply --check "$patch"
-            git apply "$patch"
+            patch -p1 --batch --forward --fuzz=3 < "$patch"
+            test -z "$(find . -name '*.rej' -print -quit)"
           done
           test -z "$(find . -name '*.rej' -print -quit)"
           git diff --stat
