@@ -27,8 +27,8 @@ android {
         targetSdk = 36
         // El JRE de OpenJDK 21 incluido actualmente es para ARM64.
         ndk.abiFilters += "arm64-v8a"
-        versionCode = 41
-        versionName = "1.8.1"
+        versionCode = 42
+        versionName = "1.8.2"
     }
 
     buildFeatures {

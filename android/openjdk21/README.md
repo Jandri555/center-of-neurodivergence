@@ -60,3 +60,27 @@ binario original y superaban el CI. El parche fuente resuelve el cálculo de
 `build-neurocenter-hotspot.yml` compila en CI la rama experimental y también permite una ejecución manual para construir
 la JVM del proveedor con este parche. Su resultado requiere validación y
 huella SHA-256 fijada antes de integrarlo en el empaquetado Android.
+
+## Distribución y mantenimiento de seguridad de Java 21 (2026)
+
+**Objetivo: OpenJDK 21.0.13.1+2**, actualización extraordinaria de noviembre de 2026
+que corrige, entre otros problemas, CVE-2026-114938. No subir a Java 25.
+
+La variante ARM64 utilizada por Android **no es un Java 21 estándar**: necesita
+los parches Android del proveedor y los tres parches propios de Neurocenter.
+Por eso el workflow `build-neurocenter-hotspot.yml` verifica primero que los
+parches sean compatibles con el tag exacto `jdk-21.0.13.1+2` y rechaza el
+artefacto si no consigue compilarlo o no supera las comprobaciones.
+
+El JRE validado se publica como una **prerelease interna persistente** de GitHub:
+`neurocenter-android-jre21-21.0.13.1-2`, con tarball, `SHA256SUMS`
+y `PROVENANCE.txt`. A diferencia de los artefactos temporales de Actions,
+una Release no caduca automáticamente a los 14 días. El workflow Android
+utiliza esa versión y valida el digest antes de empaquetar el APK.
+
+Las compilaciones Windows y Linux usan también la actualización de seguridad
+`21.0.13.1+2` como runtime privado en sus instaladores.
+
+Una compilación satisfactoria **no demuestra por sí sola el funcionamiento
+seguro del HotSpot modificado**. Hay que probar la ejecución aislada de
+una `.ncapp` y las funciones de Android en un dispositivo real.

@@ -75,22 +75,23 @@ jobs:
             android/tests/AgendaDateFormatSmoke.java
           java -cp android/app/build/date-format-test AgendaDateFormatSmoke
 
-      - name: Download pinned patched OpenJDK 21 ARM64 artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: neurocenter-openjdk21-arm64-icholder-experimental
-          run-id: 44737945805
-          repository: Jandri555/center-of-neurodivergence
-          github-token: ${{ github.token }}
-          path: android/.cache
-
-      - name: Verify patched JRE 21 archive digest
+      - name: Download security-updated patched Java 21 from persistent GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "90ba39d0a204a1a525dc1bb4873d9e163984181668ff09678c84a71eedd9605c  android/.cache/jre21-android-arm64-20261120-release.tar.xz" | sha256sum -c -
+          set -euo pipefail
+          mkdir -p android/.cache
+          gh release download "neurocenter-android-jre21-21.0.13.1-2" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern 'neurocenter-jre21-android-arm64-21.0.13.1-2.tar.xz' \
+            --pattern 'SHA256SUMS' --dir android/.cache
+          (cd android/.cache && sha256sum --check SHA256SUMS)
+          tar -xJOf android/.cache/neurocenter-jre21-android-arm64-21.0.13.1-2.tar.xz ./release \
+            | grep '^JAVA_VERSION="21.0.13.1"'
 
       - name: Build both APK variants with bundled patched OpenJDK 21 ARM64
         env:
-          NEUROCENTER_JRE21_ARCHIVE: ${{ github.workspace }}/android/.cache/jre21-android-arm64-20261120-release.tar.xz
+          NEUROCENTER_JRE21_ARCHIVE: ${{ github.workspace }}/android/.cache/neurocenter-jre21-android-arm64-21.0.13.1-2.tar.xz
         run: gradle --no-daemon -p android :app:assembleDebug :app:assembleRelease
 
       - name: Verify JRE 21 actually bundled into APK
