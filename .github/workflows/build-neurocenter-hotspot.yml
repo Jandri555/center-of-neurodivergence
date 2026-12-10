@@ -1,20 +1,21 @@
-name: Build patched OpenJDK 21 ARM64 (experimental)
+name: Build patched OpenJDK 21 ARM64
 
 on:
   workflow_dispatch:
   push:
-    branches: [ "feature/android10-java21-ncapp" ]
+    branches: [ "dev" ]
     paths:
       - "android/openjdk21/**"
       - ".github/workflows/build-neurocenter-hotspot.yml"
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 jobs:
   build-openjdk:
     runs-on: ubuntu-22.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - name: Checkout NeuroCenter
         uses: actions/checkout@v6
@@ -23,7 +24,7 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "21.0.13.1+2"
 
       - name: Install vendor build dependencies
         run: |
@@ -38,6 +39,25 @@ jobs:
           git clone --branch buildjre17-21 \
             https://github.com/AngelAuraMC/angelauramc-openjdk-build.git vendor
           git -C vendor checkout 196da32d80fe96d6967ca1c154f102cff0dfc389
+          # Replace the vendor's outdated 2023 OpenJDK source with the November 2026 security update.
+          sed -i 's/jdk21.0.1/jdk-21.0.13.1+2/g' vendor/5_clonejdk.sh
+          grep -F 'jdk-21.0.13.1+2' vendor/5_clonejdk.sh
+          # Ensure vendor Android compatibility patch is applied before Neurocenter's patches.
+          mv vendor/patches/jre_21/android/jdk21u_android.diff \
+             vendor/patches/jre_21/android/00_vendor_android.diff
+          python3 - <<'PY'
+          from pathlib import Path
+          file = Path("vendor/6_buildjdk.sh")
+          text = file.read_text()
+          target = 'find ../patches/jre_${TARGET_VERSION}/android -name "*.diff" -print0 | xargs -0'
+          assert text.count(target) == 1, "Vendor build patch stage changed"
+          file.write_text(text.replace(target, target.replace('| xargs -0', '| sort -z | xargs -0')))
+          file = Path("vendor/2_ci_build_global.sh")
+          text = file.read_text()
+          assert text.count('./5_clonejdk.sh') == 1, "Vendor clone stage changed"
+          file.write_text(text.replace('./5_clonejdk.sh',
+                'if [ ! -d openjdk-21/.git ]; then ./5_clonejdk.sh; fi'))
+          PY
           cp android/openjdk21/patches/90_neurocenter_native_jimage_home.diff \
             vendor/patches/jre_21/android/
           cp android/openjdk21/patches/91_neurocenter_icholder_android_heap_tag.diff \
@@ -48,6 +68,20 @@ jobs:
           sha256sum vendor/patches/jre_21/android/90_neurocenter_native_jimage_home.diff
           sha256sum vendor/patches/jre_21/android/91_neurocenter_icholder_android_heap_tag.diff
           sha256sum vendor/patches/jre_21/android/92_neurocenter_java_image_reader.diff
+
+      - name: Preflight security update against vendor and Neurocenter patches
+        run: |
+          set -euo pipefail
+          (cd vendor && bash ./5_clonejdk.sh)
+          test "$(git -C vendor/openjdk-21 describe --tags --exact-match)" = "jdk-21.0.13.1+2"
+          cd vendor/openjdk-21
+          for patch in ../patches/jre_21/android/*.diff; do
+            echo "Validating $patch"
+            git apply --check "$patch"
+            git apply "$patch"
+          done
+          test -z "$(find . -name '*.rej' -print -quit)"
+          git diff --stat
 
       - name: Build JRE 21 ARM64 from patched source
         working-directory: vendor
@@ -71,10 +105,49 @@ jobs:
           strings extracted/lib/server/libjvm.so | grep -F NEUROCENTER_JRE_HOME
           strings extracted/lib/server/libjvm.so | grep -F 'NeuroCenter CompiledICHolder mapping'
 
-      - name: Upload experimental OpenJDK 21 runtime
+      - name: Verify the Android runtime is the security-patched JDK 21
+        run: |
+          set -euo pipefail
+          grep -q '^JAVA_VERSION="21.0.13.1"' extracted/release
+          test -s extracted/lib/server/libjvm.so
+          grep -F 'NEUROCENTER_JRE_HOME' <(strings extracted/lib/server/libjvm.so)
+          grep -F 'NeuroCenter CompiledICHolder mapping' <(strings extracted/lib/server/libjvm.so)
+          mkdir -p dist
+          cp vendor/jre21-android-arm64-*.tar.xz dist/neurocenter-jre21-android-arm64-21.0.13.1-2.tar.xz
+          (cd dist && sha256sum neurocenter-jre21-android-arm64-21.0.13.1-2.tar.xz > SHA256SUMS)
+          printf '%s\n' "Upstream: openjdk/jdk21u tag jdk-21.0.13.1+2" \
+            "Vendor Android tools: AngelAuraMC @196da32d80fe96d6967ca1c154f102cff0dfc389" \
+            "Neurocenter source commit: $GITHUB_SHA" > dist/PROVENANCE.txt
+
+      - name: Upload updated JDK for debugging (short-term artifact)
         uses: actions/upload-artifact@v6
         with:
-          name: neurocenter-openjdk21-arm64-icholder-experimental
-          path: vendor/jre21-android-arm64-*.tar.xz
+          name: neurocenter-openjdk21-arm64-21.0.13.1-2
+          path: |
+            dist/*.tar.xz
+            dist/SHA256SUMS
+            dist/PROVENANCE.txt
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish persistent internal runtime in GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=neurocenter-android-jre21-21.0.13.1-2
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.tar.xz dist/SHA256SUMS dist/PROVENANCE.txt \
+              --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/*.tar.xz dist/SHA256SUMS dist/PROVENANCE.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Neurocenter Android patched Java 21.0.13.1+2" \
+              --notes "ARM64 Android JRE from the November 2026 OpenJDK 21.0.13.1+2 security tag, vendor Android source port, and Neurocenter isolated-JVM patches. Internal runtime; not an APK release." \
+              --prerelease --latest=false --target "$GITHUB_SHA"
+          fi
+
+      - name: Request fresh Android APK build after runtime publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android.yml --ref dev --repo "$GITHUB_REPOSITORY"
