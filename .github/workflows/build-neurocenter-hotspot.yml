@@ -76,6 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           (cd vendor && TARGET_VERSION=21 bash ./5_clonejdk.sh)
+          python3 android/openjdk21/rebase_vendor_jdk21_0_13_1.py vendor
           test "$(git -C vendor/openjdk-21 describe --tags --exact-match)" = "jdk-21.0.13.1+2"
           cd vendor/openjdk-21
           for patch in ../patches/jre_21/android/*.diff; do
