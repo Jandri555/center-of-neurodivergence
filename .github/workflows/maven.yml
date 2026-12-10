@@ -25,10 +25,10 @@ jobs:
     runs-on: windows-2022
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -85,7 +85,7 @@ jobs:
           }
 
       - name: Upload Windows installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: center-of-neurodivergence-windows-exe
           path: target/installer/**/*.exe
@@ -96,10 +96,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -117,7 +117,7 @@ jobs:
         run: bash scripts/smoke-linux-deb.sh
 
       - name: Upload Linux installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: center-of-neurodivergence-linux-deb
           path: target/installer/**/*.deb
@@ -140,7 +140,7 @@ jobs:
           unzip -p target/neurocenter-demo.ncapp META-INF/MANIFEST.MF | grep -F 'NeuroCenter-Mobile-Class: com.neurocenter.demo.DemoMobile'
 
       - name: Upload multiplatform Java 21 sample
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: neurocenter-example-ncapp
           path: target/neurocenter-demo.ncapp
