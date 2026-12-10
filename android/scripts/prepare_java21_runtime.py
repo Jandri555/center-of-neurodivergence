@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reproducible Android ARM64 OpenJDK 21 APK preparation.
 
-Downloads the selected Amethyst JRE 21 archive, verifies the published SHA-256,
+Verifies a versioned OpenJDK 21.0.13.1+2 Android archive against its SHA256SUMS,
 and splits its *Android native ELF libraries* from the Java runtime image.
 Output:
   build/generated/java21/jniLibs/arm64-v8a/lib*.so
@@ -19,9 +19,10 @@ import sys
 import tarfile
 import urllib.request
 
-VERSION = "21-neurocenter-20261120-cldr"
-# Reproducible pinned sha256 of patched HotSpot 21 archive from Actions run 44737945805.
-EXPECTED_SHA256 = "90ba39d0a204a1a525dc1bb4873d9e163984181668ff09678c84a71eedd9605c"
+VERSION = "21-neurocenter-21.0.13.1-2"
+ARCHIVE_NAME = "neurocenter-jre21-android-arm64-21.0.13.1-2.tar.xz"
+# Populated after validating the SHA256SUMS asset in the persistent GitHub Release.
+EXPECTED_SHA256 = None
 LIMIT_ARCHIVE = 70 * 1024 * 1024
 LIMIT_UNPACKED = 800 * 1024 * 1024
 LIMIT_MEMBERS = 16000
@@ -34,21 +35,39 @@ def digest_file(path):
     return digest.hexdigest()
 
 def fetch(cache):
-    # For CI, Actions downloads the verified patched JRE artifact first.
-    # Local builds can point to that archive explicitly or use the cache.
+    # Both the archive and SHA256SUMS are downloaded from the versioned
+    # internal GitHub Release (not an expiring Actions run). Local builders
+    # must download those two assets together and may set the archive path.
+    global EXPECTED_SHA256
     override = os.environ.get("NEUROCENTER_JRE21_ARCHIVE", "").strip()
     archive = pathlib.Path(override).resolve() if override else cache
     if not archive.is_file():
         raise FileNotFoundError(
-            "Falta OpenJDK 21 parcheado. Descarga el artefacto "
-            "'neurocenter-openjdk21-arm64-icholder-experimental' de GitHub Actions "
-            "(run 44737945805) y establece NEUROCENTER_JRE21_ARCHIVE "
-            "con la ruta al tar.xz, o guárdalo en: " + str(cache))
+            "Falta el OpenJDK 21.0.13.1+2 parcheado para Android. "
+            "Descarga " + ARCHIVE_NAME + " y SHA256SUMS desde la prerelease "
+            "'neurocenter-android-jre21-21.0.13.1-2' o define "
+            "NEUROCENTER_JRE21_ARCHIVE con la ruta al tar.xz.")
+    if archive.name != ARCHIVE_NAME:
+        raise ValueError("Nombre de archivo JRE21 inesperado: " + archive.name)
+    checksums = archive.with_name("SHA256SUMS")
+    if not checksums.is_file():
+        raise FileNotFoundError("Falta SHA256SUMS junto al JRE21; no se puede validar.")
+    matches = []
+    for line in checksums.read_text(encoding="ascii").splitlines():
+        # sha256sum standard format: <64 lowercase hex characters><2 spaces><name>.
+        parts = line.split("  ", 1)
+        if len(parts) == 2 and parts[1] == ARCHIVE_NAME:
+            import re
+            if re.fullmatch(r"[a-f0-9]{64}", parts[0]):
+                matches.append(parts[0])
+    if len(matches) != 1:
+        raise ValueError("SHA256SUMS no contiene exactamente una huella válida del JRE21.")
+    EXPECTED_SHA256 = matches[0]
     observed = digest_file(archive)
     if observed != EXPECTED_SHA256:
-        raise ValueError("JRE21 parcheado SHA-256 incorrecto; esperado "
+        raise ValueError("SHA-256 del JRE21 incorrecto; esperado "
                          + EXPECTED_SHA256 + "; obtenido " + observed)
-    print("Verified patched OpenJDK 21 Android ARM64 archive", flush=True)
+    print("Verified OpenJDK 21.0.13.1+2 ARM64 archive SHA-256", flush=True)
     return archive
 
 def safe_path(value):
@@ -226,5 +245,5 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Usage: prepare_java21_runtime.py <build/generated/java21>")
     out = pathlib.Path(sys.argv[1]).resolve()
-    cache = pathlib.Path(__file__).resolve().parent.parent / ".cache" / "jre21-android-arm64-neurocenter.tar.xz"
+    cache = pathlib.Path(__file__).resolve().parent.parent / ".cache" / ARCHIVE_NAME
     prepare(fetch(cache), out)
