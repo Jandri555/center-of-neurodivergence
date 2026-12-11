@@ -590,3 +590,5 @@ windows.icon.error.002=Ne eblis kodigi la piktogramon por Vindozo.
 
 platform.appDescription=la aplikaĵo «{0}»
 platform.themeDescription=la etoso «{0}»
+agenda.date.invalid=Nevalida dato
+agenda.sync.error.invalidDateOrOperation=Nevalida agendoperacio aŭ dato; sinkronigo interrompita sen konfirmi la aron.

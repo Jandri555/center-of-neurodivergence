@@ -96,7 +96,41 @@ final class AgendaStore {
                 writeSnapshot();
             }
         }
+        if (repairStoredDates()) writeSnapshot();
         rememberSavedState();
+    }
+
+    /** Repair ISO dates in live entries only. Never rewrite historical operation IDs. */
+    private boolean repairStoredDates() {
+        boolean changed = false;
+        Map<String, AgendaOperation> origins = null;
+        for (AgendaEntry entry : entries) {
+            if (AgendaDateFormat.isValidStored(entry.date)) continue;
+            String repaired = AgendaDateFormat.repairIso(entry.date);
+            if (Objects.equals(entry.date, repaired)) {
+                System.err.println("Agenda invalid date retained; entryId=" + entry.id);
+                continue;
+            }
+            if (origins == null) {
+                origins = new LinkedHashMap<>();
+                for (AgendaOperation op : syncJournal.exportLiveSnapshot()) origins.put(op.entryId, op);
+            }
+            AgendaOperation origin = origins.get(entry.id);
+            System.err.println("Agenda ISO date repaired; entryId=" + entry.id
+                    + "; originDevice=" + (origin == null ? "unknown" : origin.deviceId)
+                    + "; originOperation=" + (origin == null ? "unknown" : origin.operationId));
+            entry.date = repaired;
+            if (syncJournal.isEnabled()) syncJournal.recordUpsert(entry);
+            changed = true;
+        }
+        return changed;
+    }
+
+    private static void validateDate(AgendaEntry entry) {
+        Objects.requireNonNull(entry, "entry");
+        if (!AgendaDateFormat.isValidStored(entry.date)) {
+            throw new IllegalArgumentException("agenda.sync.error.invalidDateOrOperation");
+        }
     }
 
     /** Escritura segura: primero a un archivo temporal y luego se sustituye el original. */
@@ -133,7 +167,8 @@ final class AgendaStore {
     /** Los avisos ya mostrados son locales: cada dispositivo los gestiona por separado. */
     private static void copyLocalReminderState(AgendaEntry source, AgendaEntry target) {
         boolean sameSchedule = java.util.Objects.equals(source.type, target.type)
-                && java.util.Objects.equals(source.date, target.date)
+                && java.util.Objects.equals(AgendaDateFormat.repairIso(source.date),
+                        AgendaDateFormat.repairIso(target.date))
                 && java.util.Objects.equals(source.time, target.time)
                 && source.remindDayBefore == target.remindDayBefore
                 && source.remindCustom == target.remindCustom
@@ -227,16 +262,20 @@ final class AgendaStore {
         }
         boolean imported = false;
         for (AgendaOperation version : snapshot) {
-            if (version == null || !version.isValid()
+            if (version == null || !version.isAcceptableForSync()
                     || !AgendaOperation.UPSERT.equals(version.type)
                     || version.entry == null || version.entry.id == null
                     || !existing.add(version.entry.id)) continue;
-            syncJournal.recordUpsert(version.entry.syncCopy());
+            AgendaEntry repaired = version.entry.syncCopy();
+            repaired.date = AgendaDateFormat.repairIso(repaired.date);
+            validateDate(repaired);
+            syncJournal.recordUpsert(repaired);
             imported = true;
         }
         if (!imported) return;
         entries.clear();
         entries.addAll(syncJournal.materialize());
+        repairStoredDates();
         writeSnapshot();
         rememberSavedState();
     }
@@ -275,6 +314,7 @@ final class AgendaStore {
         }
         entries.clear();
         entries.addAll(reconstructed);
+        repairStoredDates();
         writeSnapshot();
         rememberSavedState();
     }
@@ -333,10 +373,12 @@ final class AgendaStore {
     }
 
     synchronized void add(AgendaEntry entry) {
+        validateDate(entry);
         entries.add(entry);
     }
 
     synchronized void replace(AgendaEntry existing, AgendaEntry updated) {
+        validateDate(updated);
         int index = entries.indexOf(existing);
         if (index >= 0) entries.set(index, updated);
     }

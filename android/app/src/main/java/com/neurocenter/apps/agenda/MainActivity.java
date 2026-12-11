@@ -1267,7 +1267,8 @@ public final class MainActivity extends Activity {
 
         String kind = entry.isEvent()
                 ? AndroidLang.t(this, "mobile.a049") : AndroidLang.t(this, "mobile.a048");
-        TextView kindLabel = text(kind + " · " + AgendaDateFormat.displayStored(entry.date)
+        TextView kindLabel = text(kind + " · " + AgendaDateFormat.displayStored(entry.date,
+                AndroidLang.t(this, "agenda.date.invalid"))
                 + (entry.time == null || entry.time.trim().isEmpty() ? "" : " · " + entry.time), 12, true);
         card.addView(kindLabel);
 
@@ -1276,6 +1277,7 @@ public final class MainActivity extends Activity {
         if (!entry.isEvent()) {
             CheckBox done = new CheckBox(this);
             done.setChecked(entry.done);
+            done.setEnabled(AgendaDateFormat.isValidStored(entry.date));
             done.setOnCheckedChangeListener((button, checked) -> {
                 synchronized (store) {
                     entry.done = checked;

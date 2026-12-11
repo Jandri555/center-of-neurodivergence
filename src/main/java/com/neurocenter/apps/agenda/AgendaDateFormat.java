@@ -2,12 +2,13 @@ package com.neurocenter.apps.agenda;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Locale;
 
 /**
  * Formato único de Agenda en escritorio, Android, JSON y sincronización.
- * No admite ISO ni contiene migraciones de formatos anteriores.
+ * El parser público es estricto; solo la reparación de datos existentes admite ISO.
  */
 public final class AgendaDateFormat {
     private static final DateTimeFormatter SPANISH = DateTimeFormatter
@@ -29,8 +30,35 @@ public final class AgendaDateFormat {
         return LocalDate.parse(stored, SPANISH);
     }
 
+    /** Null denotes an absent date; present dates must be canonical. */
+    static boolean isValidStored(String stored) {
+        if (stored == null) return true;
+        try {
+            return store(parse(stored)).equals(stored);
+        } catch (DateTimeParseException ex) {
+            return false;
+        }
+    }
+
+    /** Only for repairing persisted or received legacy data, never for new entries. */
+    static String repairIso(String stored) {
+        if (stored == null || !stored.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) return stored;
+        try {
+            return store(LocalDate.parse(stored, DateTimeFormatter.ISO_LOCAL_DATE));
+        } catch (DateTimeParseException ex) {
+            return stored;
+        }
+    }
+
     public static String displayStored(String stored) {
-        return stored == null || stored.isBlank() ? "" : display(parse(stored));
+        return displayStored(stored, "Fecha incorrecta");
+    }
+
+    /** The caller supplies the localized warning; keep the original value visible. */
+    public static String displayStored(String stored, String invalidLabel) {
+        if (stored == null) return "";
+        if (!isValidStored(stored)) return invalidLabel + " (" + stored + ")";
+        return display(parse(stored));
     }
 
     /** El selector de Android numera los meses del 0 al 11. */

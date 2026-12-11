@@ -313,6 +313,13 @@ final class AgendaSyncJournal {
      */
     synchronized void mergeOperations(List<AgendaOperation> incoming) {
         if (incoming == null || incoming.isEmpty()) return;
+        // Reject the whole batch before acknowledging anything or advancing clocks.
+        // Old ISO operations keep their original payload and causal identity.
+        for (AgendaOperation operation : incoming) {
+            if (operation == null || !operation.isAcceptableForSync()) {
+                throw new IllegalArgumentException("agenda.sync.error.invalidDateOrOperation");
+            }
+        }
         // Index once for the incoming batch: initial pairing may include
         // thousands of live records, but no historical action log.
         Map<String, List<AgendaOperation>> byEntry = new LinkedHashMap<>();
@@ -323,8 +330,7 @@ final class AgendaSyncJournal {
         List<AgendaOperation> accepted = new ArrayList<>();
 
         for (AgendaOperation operation : incoming) {
-            if (operation == null || !operation.isValid()
-                    || seenIds.contains(operation.operationId)) continue;
+            if (seenIds.contains(operation.operationId)) continue;
             if (operation.counter <= metadata.compactedVectorClock
                     .getOrDefault(operation.deviceId, 0L)) continue;
             if (byEntry.getOrDefault(operation.entryId, List.of()).stream()
@@ -583,7 +589,8 @@ final class AgendaSyncJournal {
             if (line.isEmpty()) continue;
             try {
                 AgendaOperation operation = gson.fromJson(line, AgendaOperation.class);
-                if (operation == null || !operation.isValid()) {
+                // Retain original historical records; a bad date must not erase history.
+                if (operation == null || !operation.isStructurallyValid()) {
                     throw new IOException("agenda.journal.error.004|" + (i + 1));
                 }
                 if (knownOperationIds.add(operation.operationId)) {

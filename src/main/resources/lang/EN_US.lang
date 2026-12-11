@@ -590,3 +590,5 @@ windows.icon.error.002=Could not encode the icon for Windows.
 
 platform.appDescription=the application “{0}”
 platform.themeDescription=the theme “{0}”
+agenda.date.invalid=Invalid date
+agenda.sync.error.invalidDateOrOperation=Invalid Agenda operation or date; sync stopped without acknowledging the batch.

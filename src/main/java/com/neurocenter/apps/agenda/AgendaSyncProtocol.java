@@ -203,7 +203,7 @@ final class AgendaSyncProtocol {
                     entry.deviceId + ":" + entry.counter, entry.deviceId,
                     entry.counter, entry.lamport, AgendaOperation.UPSERT,
                     entry.entry.id, entry.entry, entry.vectorClock);
-            if (!version.isValid()) {
+            if (!version.isAcceptableForSync()) {
                 throw new IOException("agenda.sync.error.007");
             }
             versions.add(version);

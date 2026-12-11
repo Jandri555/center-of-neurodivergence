@@ -590,3 +590,5 @@ windows.icon.error.002=No se pudo codificar el icono para Windows.
 
 platform.appDescription=la aplicación «{0}»
 platform.themeDescription=el tema «{0}»
+agenda.date.invalid=Fecha incorrecta
+agenda.sync.error.invalidDateOrOperation=Operación de Agenda o fecha no válida; sincronización interrumpida sin confirmar el lote.

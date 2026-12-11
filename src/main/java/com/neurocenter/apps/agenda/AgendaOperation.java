@@ -36,6 +36,18 @@ final class AgendaOperation {
     }
 
     boolean isValid() {
+        return isStructurallyValid() && (!UPSERT.equals(type) || AgendaDateFormat.isValidStored(entry.date));
+    }
+
+    /** Accept legacy ISO history unchanged, for subsequent repair by a new upsert. */
+    boolean isAcceptableForSync() {
+        if (isValid()) return true;
+        if (!isStructurallyValid() || !UPSERT.equals(type)) return false;
+        String repaired = AgendaDateFormat.repairIso(entry.date);
+        return !java.util.Objects.equals(entry.date, repaired) && AgendaDateFormat.isValidStored(repaired);
+    }
+
+    boolean isStructurallyValid() {
         if (operationId == null || deviceId == null || deviceId.trim().isEmpty()
                 || counter < 1 || lamport < 1 || entryId == null || entryId.trim().isEmpty()
                 || vectorClock == null) return false;
